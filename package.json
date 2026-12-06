@@ -8,6 +8,7 @@
     "dev": "next dev",
     "prebuild": "npm run assets",
     "build": "next build",
+    "postbuild": "node scripts/flatten-segments.mjs",
     "start": "npx serve@14 out",
     "lint": "eslint"
   },

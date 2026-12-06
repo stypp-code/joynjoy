@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Noto_Sans_Kannada, Nunito_Sans } from "next/font/google";
 import { LangProvider } from "@/components/LangProvider";
+import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
 
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
@@ -40,7 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" className={`${anton.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
       <body className="min-h-dvh">
-        <LangProvider>{children}</LangProvider>
+        <LangProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </LangProvider>
       </body>
     </html>
   );
