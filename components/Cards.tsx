@@ -48,14 +48,14 @@ export function ShopCard({ g, className }: { g: (typeof shopGroups)[number]; cla
   );
 }
 
-export function PickupNote({ className }: { className?: string }) {
+export function PickupNote({ className, href = "/food-and-shop/#shop" }: { className?: string; href?: string }) {
   return (
     <div className={cn("flex flex-col gap-3 rounded-card border-2 border-navy bg-lime p-4 sm:flex-row sm:items-center sm:justify-between", className)}>
       <p className="flex items-center gap-3 font-extrabold">
         <Icon name="bag" size={32} />
         {pickupNote}
       </p>
-      <Button href="/food-and-shop/#shop" variant="outline" size="sm" arrow>
+      <Button href={href} variant="outline" size="sm" arrow>
         Order online
       </Button>
     </div>
