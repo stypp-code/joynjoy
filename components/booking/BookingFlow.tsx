@@ -52,7 +52,11 @@ export function BookingFlow() {
   const top = useRef<HTMLDivElement>(null);
 
   const [step, setStep] = useState(0);
-  const [day, setDay] = useState<number | null>(null);
+  const [day, setDay] = useState<number | null>(() => {
+    // ?date=9 preselects a day of the sample month (used to preview the "Park closed" state).
+    const d = Number(params.get("date"));
+    return Number.isInteger(d) && d >= 7 && d <= 31 ? d : null;
+  });
   const [counts, setCounts] = useState<Record<TicketType, number>>({
     adult: clampInt(params.get("adults"), 2),
     child: clampInt(params.get("children"), 0),
