@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Joy n Joyy design tokens (section 4). These are the only colours,
+   fonts, radii and shadows the site uses. Tailwind's default palette
+   is switched off so nothing else can slip in.
+   ------------------------------------------------------------------ */
+@theme {
+  --color-*: initial;
+  --color-navy: #0a2540; /* text, outlines, shadows, dark bands, footer */
+  --color-aqua: #1ed6e6; /* water, links on dark, hover, info */
+  --color-sun: #ffc933; /* primary buttons and highlights only */
+  --color-coral: #ff6f59; /* offers, thrill rides, hot tags */
+  --color-lime: #b6f23b; /* New, Best value, Open now stickers; WhatsApp */
+  --color-orange: #ff7a1a; /* the top "Open all year" strip only */
+  --color-ground: #f2fbfd; /* page background */
+  --color-muted: #3f566b; /* secondary text on the ground */
+  --color-white: #ffffff;
+  --color-slot: #dde6ec; /* placeholder slots, disabled controls */
+  --color-line: #c3d2dc; /* hairlines inside dense admin tables */
+
+  --radius-card: 22px;
+  --radius-tile: 16px;
+
+  --shadow-hard: 5px 5px 0 0 #0a2540;
+  --shadow-hard-sun: 5px 5px 0 0 #ffc933;
+  --shadow-hard-white: 5px 5px 0 0 #ffffff;
+  --shadow-hard-sm: 3px 3px 0 0 #0a2540;
+
+  --text-shadow-hard: 4px 4px 0 #0a2540;
+  --text-shadow-hard-sm: 2px 2px 0 #0a2540;
+
+  --container-content: 1280px;
+
+  --animate-rise: rise 0.5s ease-out both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@theme inline {
+  --font-*: initial;
+  --font-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+  --font-body: var(--font-nunito), system-ui, sans-serif;
+  --font-kannada: var(--font-kannada-src), var(--font-nunito), sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-navy);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Focus ring: yellow with a navy outline, visible on every surface */
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 7px var(--color-navy);
+    border-radius: 6px;
+  }
+  [id] {
+    scroll-margin-top: 112px;
+  }
+  /* Grid children never push the page wider than the screen. */
+  .grid > * {
+    min-width: 0;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .kn {
+    font-family: var(--font-kannada);
+    font-weight: 700;
+  }
+  /* ticket notch on offer cards */
+  .ticket-notch {
+    --notch: 14px;
+    mask:
+      radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

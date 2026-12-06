@@ -1,0 +1,3 @@
+# Preview build with placeholders. Do not index until the park approves launch.
+User-agent: *
+Disallow: /

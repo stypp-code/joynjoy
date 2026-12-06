@@ -1,0 +1,55 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
+import { ChevronDown } from "./glyphs";
+
+export type AccordionItem = { id: string; title: string; body: ReactNode };
+
+/** One item open at a time by default; the first is open. */
+export function Accordion({
+  items,
+  defaultOpen,
+  className,
+}: {
+  items: AccordionItem[];
+  defaultOpen?: string | null;
+  className?: string;
+}) {
+  const [open, setOpen] = useState<string | null>(defaultOpen === undefined ? items[0]?.id ?? null : defaultOpen);
+  const base = useId();
+  return (
+    <ul className={cn("space-y-3", className)}>
+      {items.map((it) => {
+        const isOpen = open === it.id;
+        const panel = `${base}-${it.id}`;
+        return (
+          <li key={it.id} className={cn("rounded-tile border-2 border-navy bg-white", isOpen && "shadow-hard")}>
+            <h3>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panel}
+                onClick={() => setOpen(isOpen ? null : it.id)}
+                className="flex min-h-14 w-full items-center justify-between gap-4 rounded-tile px-4 py-3 text-left text-[17px] font-extrabold hover:bg-ground md:px-5"
+              >
+                {it.title}
+                <span
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-full border-2 border-navy transition",
+                    isOpen ? "rotate-180 bg-sun" : "bg-white",
+                  )}
+                >
+                  <ChevronDown />
+                </span>
+              </button>
+            </h3>
+            <div id={panel} hidden={!isOpen} className="px-4 pb-5 text-[17px] text-navy md:px-5">
+              {it.body}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
