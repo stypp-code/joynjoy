@@ -2,7 +2,7 @@
 
 A static website for Joy n Joyy Water Park, Honnavar, built from the "Joy n Joyy – UI build prompt". It is a **preview with placeholders**: every page is a real, working screen, but there is no backend, no payment, no login and no database. Forms check what you type and then say that nothing was sent.
 
-- Next.js 16 (App Router), TypeScript, Tailwind CSS 4, static export (`output: "export"`).
+- Next.js 16 (App Router), TypeScript, Tailwind CSS 4. Every page is prerendered at build time; static export was dropped so the built-in image optimizer can serve AVIF and WebP.
 - No API routes, no server code, no environment variables, no keys or secrets.
 - Every page is `noindex, nofollow`, and `public/robots.txt` disallows everything, until the park approves launch.
 - The staff panel lives under `/admin/` and is not linked from the visitor menu or footer.
@@ -22,13 +22,22 @@ Open http://localhost:3000.
 npm run build
 ```
 
-This writes the finished static site to `out/`. Other commands:
+This prerenders every page into `.next/`. Other commands:
 
 | Command | What it does |
 |---|---|
 | `npm run lint` | ESLint, must pass with no errors |
 | `npm run assets` | Rescans `public/assets` and rewrites `content/asset-manifest.json` (runs automatically before `dev` and `build`) |
-| `npm start` | Serves `out/` locally after a build (`npx serve@14 out`) |
+| `npm start` | Serves the built site locally (`next start`, port 3000) |
+
+## Homepage
+
+The homepage (`/`) is a copy of the nine design frames, stacked in this order and nothing else: hero, offers, rides, food, eat and shop, schools, resort, nearby, and the signup card with footer. It lives in its own route group, `app/(home)/`, so it has no announcement bar, site header, WhatsApp button or phone dock; the hero carries its own nav bar and frame 9 is the footer. Every other page keeps the shared chrome from `app/(site)/layout.tsx`.
+
+- Sections: `components/splash/` (`Hero`, `Offers`, `Rides`, `Food` for both food frames, `Schools`, `Resort`, `Nearby`, `Signup`), with all text in `content/home.ts`.
+- Images: the supplied files only, in `public/images/` (`photos/`, `food/`, `nearby/`, `frames/`, `joynjoyy-logo.png`). Each one sits where its frame puts it, cropped only with `object-fit: cover` and an `object-position`.
+- Motion is kept small: each section fades up 20 px over 0.5 s as it scrolls into view, cards and buttons lift 4 px on hover, and the ride cards scroll by swipe, drag or the arrow buttons. Nothing moves when the visitor prefers reduced motion.
+- Still to confirm with the park (marked `TODO(confirm with park)` in `content/home.ts`): there is no Dry Games page yet, so that hero card and footer link open `/rides/`; the birthday offer has no page of its own and opens `/offers/`; "Book your stay" opens the custom trip planner until a room booking page exists.
 
 ## Where the Gemini files and videos go
 
@@ -281,7 +290,7 @@ Values that are not facts but are needed to show a screen (today's hours card, w
 
 ## Routes
 
-Visitor site: `/`, `/rides/`, `/rides/[slug]/` (8 rides), `/tickets/`, `/book/`, `/book/confirmed/`, `/book/failed/`, `/offers/`, `/packages/`, `/plan-your-visit/`, `/park-map/`, `/food-and-shop/`, `/guest-services/`, `/nearby/`, `/stories/`, `/faq/`, `/about/`, `/contact/`, `/policies/`, `/policies/[slug]/` (10 policies), `/account/`, `/account/bookings/`, and the not-found page (`404.html`).
+Visitor site: `/`, `/rides/`, `/rides/[slug]/` (8 rides), `/tickets/`, `/book/`, `/book/confirmed/`, `/book/failed/`, `/offers/`, `/packages/`, `/plan-your-visit/`, `/park-map/`, `/food-and-shop/`, `/guest-services/`, `/nearby/`, `/stories/`, `/faq/`, `/about/`, `/contact/`, `/policies/`, `/policies/[slug]/` (10 policies), `/account/`, `/account/bookings/`, and the not-found page.
 
 Unlisted review page: `/states/` gathers the screens that normally appear only when something goes wrong (general error, not found, payment failed, park closed, empty offers, no rides match). `/book/?date=9` opens booking with a closed day picked.
 
@@ -291,21 +300,23 @@ Staff panel (not linked from the visitor site): `/admin/` (sign-in), `/admin/das
 
 | Folder | What is in it |
 |---|---|
+| `app/(home)/` | The homepage, built from the nine design frames (see Homepage above) |
 | `app/(site)/` | Visitor pages, wrapped in the shared header, footer and phone dock |
 | `app/admin/` | Staff sign-in, and `(panel)/` for the 12 staff screens with the navy sidebar |
 | `components/` | Shared parts: `Slot`, `Video`, `Button`, `Chip`, `Tabs`, `Accordion`, `Stepper`, `BookingCard`, `RideCard`, `OfferCard`, `ReelTile`, `PriceLadder`, header, footer and more |
 | `components/admin/` | Staff panel screens and their table, dialog and chart parts |
 | `content/` | All text and sample data as typed files. Facts from the brief live in `site.ts`, `prices.ts`, `seasons.ts`, `rides.ts` |
 | `public/assets/` | Drop folders for icons, art, photos and video |
-| `scripts/` | `scan-assets.mjs` (fills slots) and `flatten-segments.mjs` (Windows export fix, see below) |
+| `public/images/` | The supplied photos, cut-outs and logo used by the homepage |
+| `scripts/` | `scan-assets.mjs` (fills slots) |
 
 ## Deploy
 
-The site is plain static files, so any static host works.
+Every page is prerendered, but the image optimizer needs the Next.js server, so deploy to Vercel or any host that runs Node.
 
 **Vercel (free plan).** Import the GitHub repository in Vercel. It detects Next.js; keep the defaults (build command `npm run build`, output handled by Next). Add no environment variables. Every push to the main branch redeploys.
 
-**Any static host.** Run `npm run build` and upload the contents of `out/`. Serve `404.html` for missing pages.
+**Any Node host.** Run `npm run build`, then `npm start`.
 
 Before launch: remove the `robots` block in `app/layout.tsx`, change `public/robots.txt` to allow crawling, and replace every placeholder above.
 
@@ -326,5 +337,5 @@ The brief said to decide rather than ask. These are the calls made:
 11. **Booking amounts** in sample bookings follow the real prices (for example 2 Adult and 1 Child = Rs 2,214). Tax is never added; `[YOUR TAX RULE]` stands in.
 12. **Account sign-in** accepts any valid-looking Indian mobile number and any six digits, then opens My bookings. "Continue with Google" only shows a preview message.
 13. **Admin numbers** (tickets sold, revenue, chart, coupon use, stock) are invented sample values, always labelled Sample. Sample people are "Sample Guest A", phones are `+91 00000 000NN`, emails use `example.com`.
-14. **Windows build fix:** on Windows, `next build` with static export writes prefetch files into nested folders, which makes the router's prefetch requests fail. `scripts/flatten-segments.mjs` runs after every build and moves them to the names the router expects. On Linux and macOS (including Vercel) it finds nothing to do.
+14. **No static export:** it was dropped so `next/image` can resize photos and serve AVIF and WebP. Pages are still prerendered, and there is still no server code of our own.
 15. **System screens page** `/states/` is an extra, unlinked route so the park can review error screens without breaking anything.

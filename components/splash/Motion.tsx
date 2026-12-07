@@ -1,25 +1,14 @@
 "use client";
 
-import { LazyMotion, MotionConfig, domAnimation, m, type Variants } from "motion/react";
+import { LazyMotion, MotionConfig, domAnimation, m } from "motion/react";
 import type { ReactNode } from "react";
 
-/** House easing for every reveal: fast out, soft landing. */
+/** Soft landing for the fade-up. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
-export const VIEWPORT = { once: true, amount: 0.3 } as const;
-export const STAGGER = 0.08;
-
-export const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 40 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-};
-
-export function staggerParent(delayChildren = 0, staggerChildren = STAGGER): Variants {
-  return { hidden: {}, show: { transition: { delayChildren, staggerChildren } } };
-}
 
 /**
- * Loads the small DOM animation bundle once and turns off transform animations for
- * visitors who ask for reduced motion (fades still run, so nothing is left hidden).
+ * Loads the small DOM animation bundle once and skips the 20px rise for visitors who
+ * ask for reduced motion (the fade still runs, so nothing is left hidden).
  */
 export function MotionRoot({ children }: { children: ReactNode }) {
   return (
@@ -32,23 +21,21 @@ export function MotionRoot({ children }: { children: ReactNode }) {
 type RevealProps = {
   children: ReactNode;
   className?: string;
-  delay?: number;
-  /** Distance to rise, in px. */
-  y?: number;
-  as?: "div" | "li" | "p" | "header";
-  amount?: number;
+  as?: "div" | "header" | "p";
+  id?: string;
 };
 
-/** Default reveal: fade up 40px over 0.6s when 30% of it is on screen, once. */
-export function Reveal({ children, className, delay = 0, y = 40, as = "div", amount = 0.3 }: RevealProps) {
+/** The only scroll animation: fade up 20px over 0.5s, once, when 30% is on screen. */
+export function Reveal({ children, className, as = "div", id }: RevealProps) {
   const Tag = m[as];
   return (
     <Tag
+      id={id}
       className={className}
-      initial={{ opacity: 0, y }}
+      initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount }}
-      transition={{ duration: 0.6, ease: EASE, delay }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.5, ease: EASE }}
     >
       {children}
     </Tag>

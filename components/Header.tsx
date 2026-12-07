@@ -16,16 +16,11 @@ function isActive(pathname: string, item: NavItem) {
   return keys.some((k) => pathname === k || pathname.startsWith(k + "/") || pathname === k + "/");
 }
 
-/**
- * Sticky header. Slims down once the page scrolls. On the homepage the hero carries its own
- * frosted nav, so this header stays out of sight until the hero has scrolled away.
- */
+/** Sticky header. Slims down once the page scrolls. */
 export function Header() {
   const pathname = usePathname() ?? "/";
   const [slim, setSlim] = useState(false);
-  const [heroInView, setHeroInView] = useState(true);
   const dialog = useRef<HTMLDialogElement>(null);
-  const home = pathname === "/";
 
   useEffect(() => {
     const onScroll = () => setSlim(window.scrollY > 48);
@@ -33,24 +28,13 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    const hero = home ? document.getElementById("hero") : null;
-    if (!hero) return;
-    const io = new IntersectionObserver(([e]) => setHeroInView(e.isIntersecting), { rootMargin: "-120px 0px 0px 0px" });
-    io.observe(hero);
-    return () => io.disconnect();
-  }, [home]);
-  const tucked = home && heroInView;
-
   const openMenu = () => dialog.current?.showModal();
   const closeMenu = () => dialog.current?.close();
 
   return (
     <header
       className={cn(
-        "top-0 z-40 border-b-2 border-navy bg-white transition-[padding,translate,visibility] duration-300",
-        home ? "fixed inset-x-0" : "sticky",
-        tucked && "invisible -translate-y-full",
+        "sticky top-0 z-40 border-b-2 border-navy bg-white transition-[padding] duration-200",
         slim ? "py-1.5" : "py-2.5 md:py-3.5",
       )}
     >

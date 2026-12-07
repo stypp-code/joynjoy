@@ -1,9 +1,12 @@
-// Copy and photo paths for the redesigned homepage sections, taken word for word from the
-// approved design frames and the redesign brief. Change facts here only.
-// Photo paths are relative to public/images (unzip JoynJoyy-site-assets.zip there).
-// Where the brief names a folder but not a file, `match` lists file-name patterns to try.
+// Copy and images for the homepage, taken word for word from the nine design frames.
+// Every image path below is the exact file the brief assigns to that spot (public/images/...).
+// `pos` is the CSS object-position that gives the same crop as the frame.
 
-export type PhotoRef = { path?: string; match?: RegExp[]; label: string };
+export type Pic = { src: string; alt: string; pos?: string };
+
+export const logoSrc = "/images/joynjoyy-logo.png";
+
+/* ---------- 1. Hero (s0-hero.png) ---------- */
 
 export const heroNav = [
   { label: "Tickets", href: "/tickets/" },
@@ -13,54 +16,134 @@ export const heroNav = [
   { label: "Plan your visit", href: "/plan-your-visit/" },
 ];
 
-export const heroPanels: { photo: PhotoRef; alt: string }[] = [
-  { photo: { path: "photos/hero-slides.png", label: "photos/hero-slides.png" }, alt: "The slide tower with its red, yellow and green tubes" },
-  { photo: { path: "photos/hero-castle-gate.jpg", label: "photos/hero-castle-gate.jpg" }, alt: "The castle gate at the park entrance" },
-  { photo: { path: "photos/hero-tube-slide.png", label: "photos/hero-tube-slide.png" }, alt: "Friends on a tube coming out of a slide" },
+export const heroPanels: Pic[] = [
+  { src: "/images/photos/hero-slides.png", alt: "Children coming down the striped slides beside the slide tower", pos: "50% 50%" },
+  { src: "/images/photos/hero-castle-gate.jpg", alt: "The blue castle gate at the park entrance", pos: "50% 50%" },
+  { src: "/images/photos/hero-tube-slide.png", alt: "A family on a tube shooting out of the yellow tube slide", pos: "50% 50%" },
 ];
 
 export const heroPill = "Mavinakurva, Honnavar · Open 10:30 AM – 5:30 PM";
 
-export const pickYourSplash: { title: string; href: string; photo: PhotoRef }[] = [
-  { title: "Water Rides", href: "/rides/", photo: { path: "photos/13-thrill-rides.jpg", label: "photos/13-thrill-rides.jpg" } },
-  // TODO(confirm with park): the zipline photo's file name is not in the brief, and there is no Dry Games page yet.
-  { title: "Dry Games", href: "/rides/", photo: { match: [/zip/i, /dry/i], label: "Dry games photo (zipline)" } },
-  { title: "Kids Zone", href: "/rides/childrens-play-area/", photo: { path: "photos/10-kids-play-zone.jpg", label: "photos/10-kids-play-zone.jpg" } },
-  // TODO(confirm with park): the resort building photo's file name is not in the brief.
-  { title: "Adventure Resort", href: "/#resort", photo: { match: [/resort/i, /building/i, /3\d-.*(stay|resort|exterior)/i], label: "Resort building photo" } },
-  { title: "Food Courts", href: "/food-and-shop/#dining", photo: { match: [/thali/i, /^photos\/40-food-/i], label: "photos/40-food-… (thali)" } },
+export const pickYourSplash: { title: string; href: string; pic: Pic }[] = [
+  { title: "Water Rides", href: "/rides/", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "", pos: "50% 50%" } },
+  // TODO(confirm with park): there is no Dry Games page yet, so this opens the rides page.
+  { title: "Dry Games", href: "/rides/", pic: { src: "/images/photos/220-dry-zipline.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Kids Zone", href: "/rides/childrens-play-area/", pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Adventure Resort", href: "/#resort", pic: { src: "/images/photos/30-resort-exterior.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Food Courts", href: "/food-and-shop/#dining", pic: { src: "/images/photos/40-food-lunch.jpg", alt: "", pos: "50% 50%" } },
 ];
 
-// Rides wheel: stop -> the ride it points at.
-export type RideStop = { id: string; label: string; ride: string; slug: string; icon: "slide" | "wave" | "ring" | "duck" };
-export const rideStops: RideStop[] = [
-  { id: "thrill", label: "Thrill", ride: "Water Slide", slug: "water-slide", icon: "slide" },
-  { id: "family", label: "Family", ride: "Wave Pool", slug: "wave-pool", icon: "wave" },
-  { id: "chill", label: "Chill", ride: "Lazy Crazy River", slug: "lazy-crazy-river", icon: "ring" },
-  { id: "little", label: "Little Ones", ride: "Kids' Play Area", slug: "childrens-play-area", icon: "duck" },
-];
+/* ---------- 2. Offers (JoynJoyy-offers.png) ---------- */
 
-export type RideCardData = { slug: string; title: string; tag: string; dots: number; line?: string; photo: PhotoRef };
-export const rideCards: RideCardData[] = [
-  { slug: "water-slide", title: "Water Slide", tag: "Thrill · 120 cm+", dots: 5, line: "Twists, turns and a thrilling plunge.", photo: { path: "photos/13-thrill-rides.jpg", label: "photos/13-thrill-rides.jpg" } },
-  { slug: "wave-pool", title: "Wave Pool", tag: "Family · 100 cm+", dots: 3, line: "Ride the surf like real ocean waves.", photo: { path: "photos/14-wave-pool.jpg", label: "photos/14-wave-pool.jpg" } },
-  { slug: "lazy-crazy-river", title: "Lazy Crazy River", tag: "Chill · 100 cm+", dots: 2, line: "Drift along gentle, winding currents.", photo: { path: "photos/11-lazy-crazy-river.jpg", label: "photos/11-lazy-crazy-river.jpg" } },
-  { slug: "rain-dance", title: "Rain Dance", tag: "Party · All ages", dots: 3, line: "Dance to music under the showers.", photo: { path: "photos/15-rain-dance.jpg", label: "photos/15-rain-dance.jpg" } },
-  // TODO(confirm with park): no one-line description was given for the Children's Play Area card.
-  { slug: "childrens-play-area", title: "Children's Play Area", tag: "Kids · up to 120 cm", dots: 1, photo: { path: "photos/10-kids-play-zone.jpg", label: "photos/10-kids-play-zone.jpg" } },
-];
-
-export const offerTickets = {
-  weekday: { title: ["Weekday", "Splash"], sticker: "Ask us!", line: "Mon – Fri visits", href: "/offers/#weekday" },
-  birthday: {
-    title: ["Free", "Ticket"],
-    line: "in your birthday month*",
-    fine: ["*When the offer is shown on the website.", "Book before 8 AM · bring valid ID."],
+// The three tickets are cut-outs of the frame itself, so their words live in the alt text.
+export const offerCards = [
+  {
+    src: "/images/frames/offer-weekday.png",
+    w: 894,
+    h: 457,
+    alt: "Weekday Splash: Mon – Fri visits. Ask us!",
+    href: "/offers/#weekday",
+  },
+  {
+    src: "/images/frames/offer-birthday.png",
+    w: 464,
+    h: 457,
+    alt: "Free ticket in your birthday month. When the offer is shown on the website. Book before 8 AM, bring valid ID.",
     // TODO(confirm with park): there is no birthday offer on the Offers page yet.
     href: "/offers/",
   },
-  meals: { title: ["Pre-order", "Meals"], line: "add food when you book online", href: "/book/" },
+  {
+    src: "/images/frames/offer-meals.png",
+    w: 446,
+    h: 457,
+    alt: "Pre-order meals: add food when you book online",
+    href: "/book/",
+  },
+];
+
+/* ---------- 3. Rides (JoynJoyy-rides.png) ---------- */
+
+export const ridesNav = [
+  { label: "Tickets", href: "/tickets/" },
+  { label: "Park Map", href: "/park-map/" },
+  { label: "Offers", href: "/offers/" },
+  { label: "Info", href: "/plan-your-visit/" },
+];
+
+export const rideWheel = {
+  src: "/images/frames/lifebuoy-wheel.png",
+  w: 1100,
+  h: 1090,
+  alt: "Ride types on a lifebuoy: Thrill, Water Slide. Family, Wave Pool. Chill, Lazy Crazy River. Little Ones, Kids' Play Area.",
 };
+
+export type RideCardData = { slug: string; title: string; tag: string; dots: number; line: string; pic: Pic };
+export const rideCards: RideCardData[] = [
+  { slug: "water-slide", title: "Water Slide", tag: "Thrill · 120 cm+", dots: 5, line: "Twists, turns and a thrilling plunge.", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "The water slide tower", pos: "50% 50%" } },
+  { slug: "wave-pool", title: "Wave Pool", tag: "Family · 100 cm+", dots: 3, line: "Ride the surf like real ocean waves.", pic: { src: "/images/photos/14-wave-pool.jpg", alt: "Visitors in the wave pool", pos: "50% 50%" } },
+  { slug: "lazy-crazy-river", title: "Lazy Crazy River", tag: "Chill · 100 cm+", dots: 2, line: "Drift along gentle, winding currents.", pic: { src: "/images/photos/11-lazy-crazy-river.jpg", alt: "Rings floating down the lazy river", pos: "50% 50%" } },
+  { slug: "rain-dance", title: "Rain Dance", tag: "Party · All ages", dots: 3, line: "Dance to music under the showers.", pic: { src: "/images/photos/15-rain-dance.jpg", alt: "People dancing under the rain dance showers", pos: "50% 50%" } },
+];
+
+/* ---------- 4. Coastal Cravings (s3-food.png) ---------- */
+
+export const foodRows: Pic[][] = [
+  [
+    { src: "/images/photos/40-food-lunch.jpg", alt: "" },
+    { src: "/images/food/f_meal.jpg", alt: "" },
+    { src: "/images/photos/43-food-nonveg.jpg", alt: "" },
+    { src: "/images/food/f_rice.jpg", alt: "" },
+    { src: "/images/food/f_bajji.jpg", alt: "" },
+    { src: "/images/photos/41-food-snacks.jpg", alt: "" },
+  ],
+  [
+    { src: "/images/food/f_coconut.jpg", alt: "" },
+    { src: "/images/photos/42-food-beverages.jpg", alt: "" },
+    { src: "/images/food/f_corn.jpg", alt: "" },
+    { src: "/images/food/f_juice.jpg", alt: "" },
+    { src: "/images/photos/41-food-snacks.jpg", alt: "" },
+    { src: "/images/photos/40-food-lunch.jpg", alt: "" },
+  ],
+];
+
+/* ---------- 5. Eat, Shop & Chill (s4-eat-shop.png) ---------- */
+
+export const eatShopCards = [
+  {
+    title: "Veg Restaurant",
+    chips: ["Pure Veg", "Coastal meals"],
+    line: "A separate restaurant serving only vegetarian food.",
+    cta: "See menu",
+    href: "/food-and-shop/#dining",
+    pic: { src: "/images/photos/40-food-lunch.jpg", alt: "A vegetarian thali", pos: "50% 50%" },
+  },
+  {
+    title: "Non-Veg Restaurant",
+    chips: ["Non-Veg", "Coastal specials"],
+    line: "Non-vegetarian specialties and flavourful gravies.",
+    cta: "See menu",
+    href: "/food-and-shop/#dining",
+    pic: { src: "/images/photos/43-food-nonveg.jpg", alt: "A non-vegetarian meal", pos: "50% 50%" },
+  },
+  {
+    title: "Snacks & Beverages",
+    chips: ["Snacks", "Ice cream"],
+    line: "Chinese, fast food, fresh juices, coconut water and ice cream.",
+    cta: "See menu",
+    href: "/food-and-shop/#dining",
+    pic: { src: "/images/photos/41-food-snacks.jpg", alt: "Snacks from the snack counter", pos: "50% 50%" },
+  },
+  {
+    title: "Swim & Souvenir Shop",
+    chips: ["Swimwear", "Souvenirs"],
+    line: "Swimsuits from ₹100, rash guards ₹150, T-shirts from ₹140.",
+    cta: "Shop now",
+    href: "/food-and-shop/#shop",
+    pic: { src: "/images/photos/swim-shop.jpg", alt: "Swimwear on display in the shop", pos: "50% 50%" },
+  },
+];
+
+/* ---------- 6. Schools (s5-schools.png) ---------- */
 
 export const schoolRows = [
   { icon: "shield", title: "Supervised & safe environment", line: "A safe, supervised day out for every student." },
@@ -71,10 +154,12 @@ export const schoolRows = [
 ] as const;
 
 export const schoolPhotos = {
-  kids: { photo: { path: "photos/10-kids-play-zone.jpg", label: "photos/10-kids-play-zone.jpg" }, caption: "Kids play zone" },
-  dorm: { photo: { path: "photos/32-dormitory.jpg", label: "photos/32-dormitory.jpg" }, caption: "400-bed dormitory" },
-  wave: { photo: { path: "photos/14-wave-pool.jpg", label: "photos/14-wave-pool.jpg" }, caption: "Wave pool" },
+  kids: { pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "The kids play zone with its small slides", pos: "52% 50%" }, caption: "Kids play zone" },
+  dorm: { pic: { src: "/images/photos/32-dormitory.jpg", alt: "Bunk beds in the 400-bed dormitory", pos: "50% 50%" }, caption: "400-bed dormitory" },
+  wave: { pic: { src: "/images/photos/14-wave-pool.jpg", alt: "Visitors in the wave pool", pos: "50% 50%" }, caption: "Wave pool" },
 };
+
+/* ---------- 7. Resort (s6-resort.png) ---------- */
 
 export const resortRooms = [
   {
@@ -84,8 +169,7 @@ export const resortRooms = [
     line: "Ideal for schools, colleges and big groups.",
     cta: "Enquire for groups",
     href: "/packages/#schools",
-    photo: { path: "photos/32-dormitory.jpg", label: "photos/32-dormitory.jpg" },
-    alt: "Rows of bunk beds in the dormitory",
+    pic: { src: "/images/photos/32-dormitory.jpg", alt: "Rows of bunk beds in the dormitory", pos: "50% 50%" },
   },
   {
     title: "Deluxe Room",
@@ -95,8 +179,7 @@ export const resortRooms = [
     cta: "Book your stay",
     // TODO(confirm with park): there is no room booking page yet, so this opens the custom trip planner.
     href: "/contact/#custom-trip",
-    photo: { path: "photos/31-deluxe-room.jpg", label: "photos/31-deluxe-room.jpg" },
-    alt: "A deluxe room with a double bed",
+    pic: { src: "/images/photos/31-deluxe-room.jpg", alt: "A deluxe room with a double bed", pos: "50% 50%" },
   },
 ];
 
@@ -109,53 +192,24 @@ export const amenities = [
   { icon: "broom", label: "Housekeeping" },
 ] as const;
 
-export const eatShopCards = [
-  {
-    title: "Veg Restaurant",
-    chips: ["Pure Veg", "Coastal meals"],
-    line: "A separate restaurant serving only vegetarian food.",
-    cta: "See menu",
-    href: "/food-and-shop/#dining",
-    photo: { match: [/thali/i, /veg(?!.*non)/i, /^photos\/40-food-/i], label: "Veg thali photo" },
-  },
-  {
-    title: "Non-Veg Restaurant",
-    chips: ["Non-Veg", "Coastal specials"],
-    line: "Non-vegetarian specialties and flavourful gravies.",
-    cta: "See menu",
-    href: "/food-and-shop/#dining",
-    photo: { match: [/biryani/i, /non-?veg/i, /^photos\/41-food-/i], label: "Biryani photo" },
-  },
-  {
-    title: "Snacks & Beverages",
-    chips: ["Snacks", "Ice cream"],
-    line: "Chinese, fast food, fresh juices, coconut water and ice cream.",
-    cta: "See menu",
-    href: "/food-and-shop/#dining",
-    photo: { match: [/samosa/i, /snack/i, /^photos\/42-food-/i], label: "Snacks photo" },
-  },
-  {
-    title: "Swim & Souvenir Shop",
-    chips: ["Swimwear", "Souvenirs"],
-    line: "Swimsuits from ₹100, rash guards ₹150, T-shirts from ₹140.",
-    cta: "Shop now",
-    href: "/food-and-shop/#shop",
-    photo: { path: "photos/swim-shop.jpg", label: "photos/swim-shop.jpg" },
-  },
-];
+/* ---------- 8. Nearby (s7-nearby.png) ---------- */
 
-export const nearbyPlaces: { name: string; minutes: number; photo: PhotoRef }[] = [
-  { name: "Sharavati backwater boating", minutes: 2, photo: { match: [/^nearby\/.*(boat|backwater)/i], label: "nearby/… (backwater boating)" } },
-  { name: "Eco Beach, Kasarkod", minutes: 10, photo: { match: [/^nearby\/.*(eco|kasarkod)/i], label: "nearby/… (Eco Beach)" } },
-  { name: "Sharavati Kandla mangrove boardwalk", minutes: 10, photo: { match: [/^nearby\/.*(mangrove|kandla|boardwalk)/i], label: "nearby/… (mangrove boardwalk)" } },
-  { name: "Hanging Bridge", minutes: 15, photo: { match: [/^nearby\/.*bridge/i], label: "nearby/… (Hanging Bridge)" } },
-  { name: "Apsarakonda waterfalls", minutes: 20, photo: { match: [/^nearby\/.*(apsara|waterfall|falls)/i], label: "nearby/… (Apsarakonda)" } },
-  { name: "Idagunji Maha Ganapati temple", minutes: 25, photo: { match: [/^nearby\/.*(idagunji|ganapati|temple)/i], label: "nearby/… (Idagunji temple)" } },
-  { name: "Statue of Shiva, Murudeshwar", minutes: 25, photo: { match: [/^nearby\/.*(shiva|murudesh)/i], label: "nearby/… (Murudeshwar)" } },
-  { name: "Om Beach, Gokarna", minutes: 45, photo: { match: [/^nearby\/.*(om|gokarna)/i], label: "nearby/… (Om Beach)" } },
+export const nearbyPlaces: { name: string; minutes: number; pic: Pic }[] = [
+  { name: "Sharavati backwater boating", minutes: 2, pic: { src: "/images/nearby/n_boating.jpg", alt: "", pos: "50% 50%" } },
+  { name: "Eco Beach, Kasarkod", minutes: 10, pic: { src: "/images/nearby/n_eco.jpg", alt: "", pos: "50% 50%" } },
+  { name: "Sharavati Kandla mangrove boardwalk", minutes: 10, pic: { src: "/images/nearby/n_mangrove.jpg", alt: "", pos: "50% 50%" } },
+  { name: "Hanging Bridge", minutes: 15, pic: { src: "/images/nearby/n_bridge.jpg", alt: "", pos: "50% 50%" } },
+  { name: "Apsarakonda waterfalls", minutes: 20, pic: { src: "/images/nearby/n_apsara.jpg", alt: "", pos: "50% 50%" } },
+  { name: "Idagunji Maha Ganapati temple", minutes: 25, pic: { src: "/images/nearby/n_idagunji.jpg", alt: "", pos: "50% 50%" } },
+  { name: "Statue of Shiva, Murudeshwar", minutes: 25, pic: { src: "/images/nearby/n_shiva.jpg", alt: "", pos: "71% 50%" } },
+  { name: "Om Beach, Gokarna", minutes: 45, pic: { src: "/images/nearby/n_om.jpg", alt: "", pos: "78% 50%" } },
 ];
 
 export const directionsHref = "https://www.google.com/maps/place/JOY+N+JOYY+WATER+PARK/@14.2720495,74.4605375,17z";
+
+/* ---------- 9. Signup and footer (s8-footer.png) ---------- */
+
+export const signupPic: Pic = { src: "/images/photos/hero-tube-slide.png", alt: "", pos: "50% 64%" };
 
 export const footerExplore = [
   { label: "Water Rides", href: "/rides/" },
