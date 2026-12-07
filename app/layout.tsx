@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Noto_Sans_Kannada, Nunito_Sans } from "next/font/google";
+import { Anton, Lilita_One, Noto_Sans_Kannada, Nunito_Sans } from "next/font/google";
 import { LangProvider } from "@/components/LangProvider";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
 
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
+const lilita = Lilita_One({ weight: "400", subsets: ["latin"], variable: "--font-lilita", display: "swap" });
 const nunito = Nunito_Sans({
-  weight: ["400", "700", "800"],
+  weight: ["400", "600", "700", "800", "900"],
   subsets: ["latin"],
   variable: "--font-nunito",
   display: "swap",
@@ -32,14 +33,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a2540",
+  themeColor: "#0b1f4d",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${anton.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
+    <html lang="en-IN" className={`${anton.variable} ${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
       <body className="min-h-dvh">
         <LangProvider>
           <ToastProvider>{children}</ToastProvider>

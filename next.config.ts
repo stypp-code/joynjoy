@@ -1,11 +1,13 @@
 import type { NextConfig } from "next";
 
-// Static export: every route is prerendered to plain HTML in /out.
-// cacheComponents and partialPrefetching are not supported with output: "export".
+// Every route is still prerendered at build time (no request-time data).
+// Static export was dropped so the built-in image optimizer can serve AVIF and WebP.
 const nextConfig: NextConfig = {
-  output: "export",
   trailingSlash: true,
-  images: { unoptimized: true },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [75],
+  },
   turbopack: {
     rules: {
       "*.css": {

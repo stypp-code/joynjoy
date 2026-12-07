@@ -1,27 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Video } from "@/components/Video";
+import { Hero } from "@/components/splash/Hero";
+import { MotionRoot } from "@/components/splash/Motion";
+import { SmoothScroll } from "@/components/splash/SmoothScroll";
+import { Offers } from "@/components/splash/Offers";
+import { Schools } from "@/components/splash/Schools";
+import { Resort } from "@/components/splash/Resort";
+import { EatShop, FoodMarquee } from "@/components/splash/Food";
+import { Nearby } from "@/components/splash/Nearby";
 import { BookingCard, LiveChips } from "@/components/BookingCard";
 import { HomeRides } from "@/components/home/HomeRides";
 import { StickyPriceBar } from "@/components/home/StickyPriceBar";
 import { Container, SectionHeading, BookCTA, SwipeRow } from "@/components/Section";
 import { Button } from "@/components/Button";
-import { Badge } from "@/components/Chip";
 import { PriceLadder, SeasonTable } from "@/components/PriceLadder";
-import { OfferCard } from "@/components/OfferCard";
 import { ReelTile } from "@/components/ReelTile";
 import { Icon, Slot } from "@/components/Slot";
 import { ParkMap } from "@/components/ParkMap";
-import { DestinationCard, DiningCard, PickupNote, RouteCards, ShopCard } from "@/components/Cards";
 import { QuoteCard, RatingSlot } from "@/components/QuoteCard";
 import { Accordion } from "@/components/Accordion";
-import { KnLine } from "@/components/LangProvider";
 import { Wave } from "@/components/glyphs";
-import { offers } from "@/content/offers";
 import { reels, preOpeningQuotes } from "@/content/stories";
-import { dining, outsideFoodNote } from "@/content/dining";
-import { shopGroups } from "@/content/shop";
-import { destinations } from "@/content/destinations";
 import { faqs, homeFaqIds } from "@/content/faq";
 import { rainPolicy } from "@/content/seasons";
 
@@ -47,73 +46,22 @@ const planTiles = [
 export default function HomePage() {
   const homeFaqs = homeFaqIds.map((id) => faqs.find((f) => f.id === id)!);
   return (
-    <>
-      {/* 3. Hero */}
-      <section id="hero" aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-navy text-white">
-        <div className="absolute inset-0 hidden md:block">
-          <Video
-            id="VIDEO-hero-desktop"
-            poster="ART-hero-poster"
-            alt="A guest's reaction as the slide drops"
-            label="Hero video: a guest's reaction as the slide drops, muted loop"
-            controlsClassName="bottom-36"
-            priority
-          />
-        </div>
-        <div className="absolute inset-0 md:hidden">
-          <Video
-            id="VIDEO-hero-phone"
-            poster="ART-hero-poster"
-            alt="A guest's reaction as the slide drops"
-            label="Hero video (phone, 9:16)"
-            controlsClassName="bottom-auto top-4 right-4"
-          />
-        </div>
-        <div aria-hidden className="absolute inset-0 bg-navy/55" />
-        <Container className="relative z-10 flex min-h-[640px] flex-col justify-end pt-24 pb-40 md:min-h-[720px] md:justify-center md:pt-16 md:pb-48">
-          <div className="max-w-3xl">
-            <Badge tone="lime">North Kanara&apos;s first water park</Badge>
-            <h1
-              id="hero-title"
-              className="mt-4 font-display text-[56px] leading-[0.92] tracking-wide text-sun uppercase text-shadow-hard sm:text-[72px] md:text-[96px] xl:text-[112px]"
-            >
-              Ride the wave of excitement!
-            </h1>
-            <KnLine className="text-white" />
-            <p className="mt-4 max-w-xl text-[18px] font-bold md:text-[21px]">
-              Slides, a wave pool and a lazy river on the Sharavati river, 2.5 km from Honnavar.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Button href="/book/" size="lg" arrow>
-                Buy tickets
-              </Button>
-              <Button href="#reels" variant="light" size="lg">
-                Watch the fun
-              </Button>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Good to know">
-              {["Open all year", "Free parking", "Lockers and showers", "Honnavar 2.5 km"].map((c) => (
-                <li key={c}>
-                  <Badge tone="white">{c}</Badge>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Container>
-      </section>
+    <MotionRoot>
+      <SmoothScroll />
+      <Hero />
 
-      {/* 4. Quick booking, overlapping the hero */}
-      <div className="relative z-20 -mt-28 md:-mt-32">
+      {/* 2. Quick booking (kept) */}
+      <div className="relative z-20 pt-10 md:pt-14">
         <Container>
           <BookingCard />
           <LiveChips className="mt-4" />
         </Container>
       </div>
 
-      {/* 5 to 7 */}
+      {/* "What are you here for?" and the stats band (kept), then 3. Rides (new) */}
       <HomeRides />
 
-      {/* 8. Tickets night band */}
+      {/* 4. Price list (kept) */}
       <section aria-labelledby="tickets-h" className="relative bg-navy pt-10 pb-20 text-white md:pt-14">
         <Wave className="absolute -top-6 left-0 text-navy md:-top-10" />
         <Container>
@@ -149,33 +97,16 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* 9. Offers band */}
-      <section aria-labelledby="offers-h" className="relative bg-sun pt-10 pb-14 md:pt-14">
-        <Wave className="absolute -top-6 left-0 text-sun md:-top-10" />
-        <Container>
-          <SectionHeading
-            id="offers-h"
-            eyebrow="Offers for every crew"
-            title="Deals for your group"
-            line="Swipe to find yours. Each offer shows who it is for, the dates and the terms."
-            action={
-              <Button href="/offers/" variant="dark" arrow>
-                All offers
-              </Button>
-            }
-            className="[&_p:first-child]:text-navy"
-          />
-          <SwipeRow label="Offers">
-            {offers.map((o) => (
-              <div key={o.id} className="w-[84%] shrink-0 snap-start sm:w-[340px]">
-                <OfferCard offer={o} onBand="sun" />
-              </div>
-            ))}
-          </SwipeRow>
-        </Container>
-      </section>
+      {/* 5. Offers (new) */}
+      <Offers />
 
-      {/* 10. Reels */}
+      {/* 6. School and group trips (new) */}
+      <Schools />
+
+      {/* 7. Adventure Resort (new) */}
+      <Resort />
+
+      {/* 8. Reels (kept) */}
       <section id="reels" aria-labelledby="reels-h" className="py-14 md:py-20">
         <Container>
           <SectionHeading id="reels-h" eyebrow="See the fun" title="Reels from the river" line="Short clips from the park. Tap one to play with sound." action={<Button href="/stories/" variant="outline" arrow>Visitor stories</Button>} />
@@ -189,7 +120,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* 11. Choose your joy */}
+      {/* Choose your joy (kept) */}
       <section aria-labelledby="joy-h" className="pb-14 md:pb-20">
         <Container>
           <SectionHeading id="joy-h" eyebrow="Who is coming?" title="Choose your joy" />
@@ -223,7 +154,14 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* 12. Plan your day */}
+      {/* 9. Food marquee and Eat, Shop & Chill (new) */}
+      <FoodMarquee />
+      <EatShop />
+
+      {/* 10. Explore around Honnavar (new) */}
+      <Nearby />
+
+      {/* 11. Good to know (kept) */}
       <section aria-labelledby="plan-h" className="relative bg-white pt-10 pb-14 md:pt-14 md:pb-20">
         <Wave className="absolute -top-6 left-0 text-white md:-top-10" />
         <Container>
@@ -260,56 +198,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* 13. Eat and refuel, take a piece home */}
-      <section aria-labelledby="eat-h" className="py-14 md:py-20">
-        <Container>
-          <SectionHeading id="eat-h" eyebrow="Food" title="Eat and refuel" line={outsideFoodNote + " Four kitchens inside the park keep you going."} action={<Button href="/food-and-shop/" variant="outline" arrow>Food and shop</Button>} />
-          <SwipeRow label="Dining" className="lg:grid lg:grid-cols-4 lg:overflow-visible">
-            {dining.map((d) => (
-              <div key={d.id} className="w-[78%] shrink-0 snap-start sm:w-[300px] lg:w-auto">
-                <DiningCard d={d} />
-              </div>
-            ))}
-          </SwipeRow>
-
-          <h2 className="mt-10 mb-6 font-display text-[36px] leading-none tracking-wide uppercase md:text-[48px]">Take a piece home</h2>
-          <div className="grid gap-5 md:grid-cols-3">
-            {shopGroups.map((g) => (
-              <ShopCard key={g.id} g={g} />
-            ))}
-          </div>
-          <PickupNote className="mt-6" />
-        </Container>
-      </section>
-
-      {/* 14. Getting here, make it a trip */}
-      <section aria-labelledby="here-h" className="relative bg-aqua pt-10 pb-14 md:pt-14 md:pb-20">
-        <Wave className="absolute -top-6 left-0 text-aqua md:-top-10" />
-        <Container>
-          <SectionHeading id="here-h" eyebrow="Getting here" title="On the river, near Honnavar" line="Mavinakurva, 2.5 km from Honnavar town, on the Gokarna, Murudeshwara and Jog Falls route." className="[&_p:first-child]:text-navy [&_p:last-child]:text-navy" />
-          <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-            <div className="overflow-hidden rounded-card border-2 border-navy bg-white shadow-hard">
-              <Slot id="ART-route-map" alt="Map showing the park near Honnavar" caption="Use a real map export here." />
-            </div>
-            <RouteCards />
-          </div>
-
-          <h2 className="mt-12 mb-2 font-display text-[36px] leading-none tracking-wide uppercase md:text-[48px]">Make it a trip</h2>
-          <p className="mb-6 text-[17px] font-bold">Ten places worth a detour, before or after your splash.</p>
-          <SwipeRow label="Nearby places" className="lg:grid lg:grid-cols-5 lg:overflow-visible">
-            {destinations.map((d) => (
-              <div key={d.id} className="w-[58%] shrink-0 snap-start sm:w-[240px] lg:w-auto">
-                <DestinationCard d={d} small />
-              </div>
-            ))}
-          </SwipeRow>
-          <Button href="/nearby/" variant="outline" arrow className="mt-2">
-            All nearby places
-          </Button>
-        </Container>
-      </section>
-
-      {/* 15. Guest voices */}
+      {/* Testimonials (kept) */}
       <section aria-labelledby="voices-h" className="py-14 md:py-20">
         <Container>
           <SectionHeading id="voices-h" eyebrow="Guest voices" title="What people are saying" line="These were written before the park opened. Real visitor reviews replace them as they come in." />
@@ -322,7 +211,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* 16. FAQ */}
+      {/* FAQ (kept) */}
       <section aria-labelledby="faq-h" className="pb-20 md:pb-24">
         <Container className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
@@ -335,11 +224,11 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* 17. Final call */}
+      {/* Final CTA (kept). 12. Signup band and footer come from the site chrome. */}
       <BookCTA />
 
-      {/* 19. Floating: desktop price bar */}
+      {/* Floating desktop price bar (kept) */}
       <StickyPriceBar />
-    </>
+    </MotionRoot>
   );
 }

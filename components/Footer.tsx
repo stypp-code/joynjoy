@@ -1,107 +1,105 @@
 import Link from "next/link";
-import { footerColumns, site } from "@/content/site";
-import { seasons } from "@/content/seasons";
-import { Logo } from "./Logo";
-import { Wave } from "./glyphs";
-import { NewsletterForm } from "./forms";
+import { footerContact, footerExplore, footerLegal, footerPlan, footerSocial } from "@/content/home";
+import { site } from "@/content/site";
+import { BrandLogo } from "./splash/BrandLogo";
+import { Signup } from "./splash/Signup";
+import { ClockIcon, MailIcon, PhoneIcon, PinIcon, PlayIcon } from "./splash/icons";
 
+function Column({ title, links }: { title: string; links: { label: string; href: string }[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-[22px] font-extrabold text-sun">{title}</h2>
+      <ul className="mt-[14px] space-y-[3px]">
+        {links.map((l) => (
+          <li key={l.label}>
+            <Link href={l.href} className="inline-flex min-h-[28px] items-center text-[18px] text-white/95 transition hover:text-sun">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Signup band and footer, as drawn in the homepage frame. Shared by every visitor page. */
 export function Footer() {
   return (
-    <footer className="relative mt-0 bg-navy text-white">
-      <Wave className="absolute -top-6 left-0 text-navy md:-top-10" />
-      <div className="mx-auto max-w-content px-4 pt-12 pb-10 md:px-6 lg:px-8">
-        <div className="grid gap-8 border-b-2 border-white/20 pb-10 lg:grid-cols-[1.1fr_1fr] lg:items-end">
-          <div>
-            <Logo dark />
-            <p className="mt-4 max-w-md text-[17px]">
-              North Kanara&apos;s first water park, on the Sharavati river at Mavinakurva near Honnavar. Open all year.
-            </p>
-          </div>
-          <div>
-            <p id="news-heading" className="font-display text-[28px] leading-none tracking-wide text-sun uppercase">
-              News and updates
-            </p>
-            <p className="mt-2 mb-3 text-[16px]">New offers, events and closed days, sent to your inbox.</p>
-            <NewsletterForm dark labelledBy="news-heading" />
-          </div>
-        </div>
+    <footer className="relative isolate px-4 pt-10 text-white sm:px-6 md:pt-[40px]">
+      {/* navy from just under the middle of the signup card down */}
+      <div aria-hidden className="absolute inset-x-0 top-[260px] bottom-0 -z-10 bg-navy md:top-[250px]" />
 
-        <div className="grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
-          {footerColumns.map((col) => (
-            <nav key={col.title} aria-label={col.title}>
-              <p className="mb-3 font-display text-[22px] tracking-wide text-aqua uppercase">{col.title}</p>
-              <ul className="space-y-0.5">
-                {col.links.map((l) => (
-                  <li key={l.href}>
-                    <Link
-                      href={l.href}
-                      className="inline-flex min-h-11 items-center text-[16px] font-bold hover:text-aqua hover:underline hover:underline-offset-4"
-                    >
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
+      <Signup />
 
-        <div className="grid gap-8 border-t-2 border-white/20 pt-10 md:grid-cols-3">
+      <div className="mx-auto max-w-[1140px] pt-14 md:pt-[61px]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[282px_257px_259px_1fr] lg:gap-0">
           <div>
-            <p className="mb-2 font-extrabold text-aqua">Find us</p>
-            <address className="text-[16px] not-italic">{site.address}</address>
-          </div>
-          <div>
-            <p className="mb-2 font-extrabold text-aqua">Talk to us</p>
-            <p>
-              <a className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:text-aqua" href={site.phoneHref}>
-                Phone and WhatsApp {site.phone}
-              </a>
-            </p>
-            <p>
-              <a className="inline-flex min-h-11 items-center font-bold break-all underline underline-offset-4 hover:text-aqua" href={site.emailHref}>
-                {site.email}
-              </a>
-            </p>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {site.social.map((s) => (
+            <BrandLogo className="h-[120px] w-[115px]" />
+            <p className="mt-[18px] text-[18px] font-semibold text-[#b9c4de]">North Kanara&apos;s first water park</p>
+            <ul className="mt-[18px] flex gap-[10px]" aria-label="Follow us">
+              {footerSocial.map((s) => (
                 <li key={s.label}>
-                  {s.href ? (
-                    <a
-                      href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-12 items-center rounded-full border-2 border-white px-4 font-extrabold hover:bg-white hover:text-navy"
-                    >
-                      {s.label}
-                    </a>
-                  ) : (
-                    <span
-                      title={s.handle}
-                      className="inline-flex min-h-12 items-center rounded-full border-2 border-dashed border-white/70 px-4 font-extrabold"
-                    >
-                      {s.label} <span className="ml-1 text-[12px] text-sun">{s.handle}</span>
-                    </span>
-                  )}
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${s.label} (opens in a new tab)`}
+                    className="grid size-[40px] place-items-center rounded-full border-2 border-sun text-[14px] font-black text-sun transition hover:bg-sun hover:text-navy"
+                  >
+                    {s.short === "play" ? <PlayIcon className="ml-0.5 size-[18px]" /> : <span aria-hidden>{s.short}</span>}
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
+
+          <Column title="Explore" links={footerExplore} />
+          <Column title="Plan your visit" links={footerPlan} />
+
           <div>
-            <p className="mb-2 font-extrabold text-aqua">Hours by season</p>
-            <ul className="space-y-2 text-[15px]">
-              {seasons.map((s) => (
-                <li key={s.id}>
-                  <span className="font-extrabold">{s.name}</span> ({s.months}): weekdays {s.weekday}, weekends {s.weekend}
-                </li>
-              ))}
+            <h2 className="text-[22px] font-extrabold text-sun">Get in touch</h2>
+            <ul className="mt-[14px] space-y-[12px] text-[18px]">
+              <li className="flex gap-[14px]">
+                <PhoneIcon className="mt-[3px] size-[20px] shrink-0" />
+                <span className="flex flex-col">
+                  {footerContact.phones.map((p) => (
+                    <a key={p.href} href={p.href} className="transition hover:text-sun">
+                      {p.label}
+                    </a>
+                  ))}
+                </span>
+              </li>
+              <li className="flex gap-[14px]">
+                <MailIcon className="mt-[3px] size-[20px] shrink-0" />
+                <a href={`mailto:${footerContact.email}`} className="break-all transition hover:text-sun">
+                  {footerContact.email}
+                </a>
+              </li>
+              <li className="flex gap-[14px]">
+                <PinIcon className="mt-[2px] h-[22px] w-[20px] shrink-0" />
+                <address className="not-italic">{footerContact.address}</address>
+              </li>
+              <li className="flex gap-[14px]">
+                <ClockIcon className="mt-[3px] size-[20px] shrink-0" />
+                {footerContact.hours}
+              </li>
             </ul>
           </div>
         </div>
 
-        <p className="mt-10 border-t-2 border-white/20 pt-6 text-[14px]">
-          {site.venture} <span className="text-white/80">Preview build: every price, offer and picture marked in square brackets or &quot;Sample&quot; is a placeholder.</span>
-        </p>
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/15 pt-5 pb-9 text-[15px] text-[#b9c4de] md:flex-row md:items-center md:justify-between lg:mt-[49px] lg:pt-[12px]">
+          <p>© 2026 Joy n Joyy Water Park · {site.venture}</p>
+          <ul className="flex flex-wrap items-center">
+            {footerLegal.map((l, i) => (
+              <li key={l.href} className="flex items-center">
+                {i > 0 ? <span aria-hidden className="px-[6px]">·</span> : null}
+                <Link href={l.href} className="transition hover:text-sun">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       <div aria-hidden className="h-[84px] md:hidden" />
     </footer>
