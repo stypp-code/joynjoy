@@ -1,33 +1,38 @@
-// Offer cards by audience. Every number and term stays a placeholder until the park sets them.
+// Offers. The park changes these through the season and there are no live coupons,
+// so no card names a percentage or dates: each one asks visitors to call.
 
-export type Offer = {
-  id: string;
-  title: string;
-  audience: string;
-  tab: string;
-  percent: string;
-  term: string;
-  dates: string;
-  hot?: boolean;
-};
+export type Offer = { id: string; title: string; audience: string; tab: string; hot?: boolean };
 
 export const offers: Offer[] = [
-  { id: "inaugural", title: "Inaugural Offer", audience: "Everyone", tab: "everyone", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]", hot: true },
-  { id: "regional", title: "Regional Visitors", audience: "Visitors from North Kanara", tab: "regional", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]" },
-  { id: "school", title: "School groups", audience: "Schools", tab: "schools", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]" },
-  { id: "college", title: "College groups", audience: "Colleges", tab: "colleges", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]" },
-  { id: "weekday", title: "Weekday Offers", audience: "Monday to Friday visits", tab: "weekday", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]" },
-  { id: "bulk", title: "Bulk Booking", audience: "Large groups", tab: "bulk", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]" },
-  { id: "corporate", title: "Corporates", audience: "Companies", tab: "corporate", percent: "[XX]%", term: "[YOUR OFFER DETAILS]", dates: "[DATES]" },
+  { id: "inaugural", title: "Inaugural Offer", audience: "Everyone", tab: "everyone", hot: true },
+  { id: "regional", title: "Regional Visitors", audience: "Visitors from the region", tab: "regional" },
+  { id: "school", title: "School", audience: "School groups", tab: "schools" },
+  { id: "college", title: "College", audience: "College groups", tab: "colleges" },
+  { id: "bulk", title: "Bulk Booking", audience: "Large groups", tab: "bulk" },
+  { id: "corporate", title: "Corporates", audience: "Companies and teams", tab: "corporate" },
+  { id: "weekday", title: "Weekday Offers", audience: "Monday to Friday visits", tab: "weekday" },
 ];
+
+export const offerLine = "Ask our team about the current deal";
+export const offersNote =
+  "Offers change through the season. There are no live coupons right now. Call +91 97397 77566 for today's best deal.";
+
+export const birthdayOffer = {
+  title: "Birthday month free ticket",
+  lines: [
+    "A free ticket in your birth month, when the offer is shown on the website.",
+    "Book before 8 AM on the day.",
+    "Bring a valid ID.",
+  ],
+};
 
 export const offerTabs = [
   { id: "all", label: "All" },
   { id: "everyone", label: "Inaugural" },
   { id: "regional", label: "Regional" },
-  { id: "schools", label: "Schools" },
-  { id: "colleges", label: "Colleges" },
-  { id: "weekday", label: "Weekday" },
+  { id: "schools", label: "School" },
+  { id: "colleges", label: "College" },
   { id: "bulk", label: "Bulk booking" },
   { id: "corporate", label: "Corporates" },
+  { id: "weekday", label: "Weekday" },
 ];

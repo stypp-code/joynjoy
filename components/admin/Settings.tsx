@@ -9,7 +9,7 @@ import { Dialog } from "../Dialog";
 import { AdminHeader, ConfirmDialog, SampleCell, TableFrame, td, th, tr } from "./ui";
 import { PlusGlyph } from "../glyphs";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 
 export function Settings() {
   const toast = useToast();

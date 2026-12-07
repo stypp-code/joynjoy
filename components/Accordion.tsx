@@ -24,7 +24,7 @@ export function Accordion({
         const isOpen = open === it.id;
         const panel = `${base}-${it.id}`;
         return (
-          <li key={it.id} className={cn("rounded-tile border-2 border-navy bg-white", isOpen && "shadow-hard")}>
+          <li key={it.id} className={cn("rounded-tile bg-white transition-shadow", isOpen ? "shadow-[0_12px_32px_rgb(11_31_77/0.10)]" : "shadow-[0_4px_14px_rgb(11_31_77/0.05)]")}>
             <h3>
               <button
                 type="button"
@@ -36,15 +36,15 @@ export function Accordion({
                 {it.title}
                 <span
                   className={cn(
-                    "grid size-9 shrink-0 place-items-center rounded-full border-2 border-navy transition",
-                    isOpen ? "rotate-180 bg-sun" : "bg-white",
+                    "grid size-9 shrink-0 place-items-center rounded-full transition",
+                    isOpen ? "rotate-180 bg-sun" : "bg-ground",
                   )}
                 >
                   <ChevronDown />
                 </span>
               </button>
             </h3>
-            <div id={panel} hidden={!isOpen} className="px-4 pb-5 text-[17px] text-navy md:px-5">
+            <div id={panel} hidden={!isOpen} className="px-4 pb-5 text-[16px] leading-[1.6] text-navy md:px-5 md:text-[17px]">
               {it.body}
             </div>
           </li>

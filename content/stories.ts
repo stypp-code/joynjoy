@@ -1,5 +1,4 @@
-// Guest quotes. These four are the real quotes on the current site, written before opening.
-// They are marked "Pre-opening quote" until real visitor quotes replace them.
+// Guest quotes: the four real quotes on the park's current site, written before opening.
 
 export const preOpeningQuotes = [
   {
@@ -31,11 +30,3 @@ export const preOpeningQuotes = [
     place: "Student",
   },
 ];
-
-export const reels = [
-  { id: "01", title: "First drop on the slide" },
-  { id: "02", title: "Wave pool at noon" },
-  { id: "03", title: "Rain dance" },
-  { id: "04", title: "Lazy river" },
-  { id: "05", title: "Little ones at play" },
-].map((r) => ({ ...r, video: `VIDEO-reel-${r.id}`, poster: `ART-reel-poster-${r.id}` }));

@@ -4,9 +4,10 @@ import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 import { CheckGlyph } from "./glyphs";
+import { whatsappLink } from "@/lib/whatsapp";
 
 const inputCls =
-  "block w-full min-h-14 rounded-tile border-2 border-navy bg-white px-4 text-[17px] text-navy placeholder:text-muted/80 aria-[invalid=true]:border-coral aria-[invalid=true]:bg-coral/10 disabled:bg-slot";
+  "block w-full min-h-[52px] rounded-tile border-2 border-navy/15 bg-white px-4 text-[17px] text-navy placeholder:text-slate/70 focus:border-teal aria-[invalid=true]:border-coral aria-[invalid=true]:bg-coral/10 disabled:bg-slot";
 
 type FieldProps = {
   label: string;
@@ -57,7 +58,7 @@ export function Field({
     <div className={className}>
       <label htmlFor={id} className={cn("mb-1.5 block text-[16px] font-extrabold", dark && "text-white")}>
         {label}
-        {required ? <span className="font-bold text-muted"> (required)</span> : null}
+        {required ? <span className={cn("font-bold", dark ? "text-white/75" : "text-slate")}> (required)</span> : null}
       </label>
       {as === "textarea" ? (
         <textarea rows={4} placeholder={placeholder} {...common} />
@@ -71,12 +72,12 @@ export function Field({
         <input type={type} inputMode={inputMode} autoComplete={autoComplete} placeholder={placeholder} {...common} />
       )}
       {error ? (
-        <p id={`${id}-err`} className={cn("mt-1.5 border-l-4 border-coral pl-2 text-[15px] font-bold", dark ? "text-white" : "text-navy")}>
+        <p id={`${id}-err`} role="alert" className={cn("mt-1.5 border-l-4 border-coral pl-2 text-[15px] font-bold", dark ? "text-white" : "text-coral-ink")}>
           {error}
         </p>
       ) : null}
       {hint ? (
-        <p id={`${id}-hint`} className={cn("mt-1.5 text-[14px]", dark ? "text-white/85" : "text-muted")}>
+        <p id={`${id}-hint`} className={cn("mt-1.5 text-[14px]", dark ? "text-white/85" : "text-slate")}>
           {hint}
         </p>
       ) : null}
@@ -84,19 +85,23 @@ export function Field({
   );
 }
 
-/** Shown after any form "submits": this preview never sends data. */
-export function PreviewSent({ children, onReset }: { children?: ReactNode; onReset?: () => void }) {
+/** Shown after a form opens WhatsApp with the visitor's message. */
+export function WhatsAppSent({ href, onReset }: { href: string; onReset?: () => void }) {
   return (
-    <div role="status" className="rounded-card border-2 border-navy bg-lime p-5 shadow-hard">
+    <div role="status" className="rounded-card bg-teal/25 p-5">
       <p className="flex items-center gap-2 text-[18px] font-extrabold">
-        <CheckGlyph /> Looks good
+        <CheckGlyph /> WhatsApp is opening with your message
       </p>
-      <p className="mt-1 text-[16px]">
-        {children ?? "This is a preview, so nothing was sent. The form goes live when the site launches."}
+      <p className="mt-1 text-[16px] leading-relaxed">
+        Press send in WhatsApp and our team replies there. If it did not open,{" "}
+        <a href={href} target="_blank" rel="noopener noreferrer" className="font-extrabold underline underline-offset-4">
+          open WhatsApp
+        </a>{" "}
+        or call <a href="tel:+919739777566" className="font-extrabold underline underline-offset-4">+91 97397 77566</a>.
       </p>
       {onReset ? (
-        <button type="button" onClick={onReset} className="mt-3 min-h-12 font-extrabold underline underline-offset-4">
-          Start again
+        <button type="button" onClick={onReset} className="mt-3 min-h-11 font-extrabold underline underline-offset-4">
+          Write another message
         </button>
       ) : null}
     </div>
@@ -105,78 +110,66 @@ export function PreviewSent({ children, onReset }: { children?: ReactNode; onRes
 
 const phoneOk = (v: string) => /^(\+?91[\s-]?)?[6-9]\d{4}\s?\d{5}$/.test(v.trim());
 
-export function NewsletterForm({ dark, labelledBy }: { dark?: boolean; labelledBy?: string }) {
-  const [error, setError] = useState<string>();
-  const [sent, setSent] = useState(false);
-  if (sent)
-    return (
-      <p role="status" className={cn("rounded-tile border-2 p-4 font-bold", dark ? "border-white" : "border-navy bg-white")}>
-        Preview only: nothing was sent. Sign-up opens when the site goes live.
-      </p>
-    );
-  return (
-    <form
-      noValidate
-      aria-labelledby={labelledBy}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const email = String(new FormData(e.currentTarget).get("email") ?? "");
-        if (!/^\S+@\S+\.\S+$/.test(email)) setError("Enter an email address, like name@example.com.");
-        else setSent(true);
-      }}
-      className="flex flex-col gap-3 sm:flex-row sm:items-start"
-    >
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        error={error}
-        dark={dark}
-        className="flex-1"
-      />
-      <Button type="submit" variant={dark ? "primary" : "dark"} className="sm:mt-8">
-        Subscribe
-      </Button>
-    </form>
-  );
-}
+const labels: Record<string, string> = {
+  name: "Name",
+  phone: "Phone",
+  email: "Email",
+  group: "Group size",
+  date: "Preferred date",
+  role: "Role",
+  message: "Message",
+};
 
-/** Enquiry form used by Packages, Contact and Careers. Validates in the browser, sends nothing. */
+/**
+ * Enquiry form used by Packages, Contact, Careers and Custom trip. Checks the fields in the
+ * browser, then opens WhatsApp with them, ready to send to +91 97397 77566.
+ */
 export function EnquiryForm({
   subject,
+  title = "Enquiry",
   fields = ["name", "phone", "group", "date", "message"],
-  submitLabel = "Send enquiry",
+  submitLabel = "Send on WhatsApp",
   extra,
 }: {
   subject?: string;
-  fields?: ("name" | "phone" | "email" | "group" | "date" | "message" | "role" | "file")[];
+  title?: string;
+  fields?: ("name" | "phone" | "email" | "group" | "date" | "message" | "role")[];
   submitLabel?: string;
   extra?: ReactNode;
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [sent, setSent] = useState(false);
-  if (sent) return <PreviewSent onReset={() => setSent(false)} />;
+  const [sent, setSent] = useState<string>();
+  if (sent) return <WhatsAppSent href={sent} onReset={() => setSent(undefined)} />;
   return (
     <form
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
+        const get = (k: string) => String(data.get(k) ?? "").trim();
         const next: Record<string, string> = {};
-        if (fields.includes("name") && !String(data.get("name") ?? "").trim()) next.name = "Please enter your name.";
-        if (fields.includes("phone") && !phoneOk(String(data.get("phone") ?? "")))
-          next.phone = "Enter a 10-digit Indian mobile number, like 98765 43210.";
-        if (fields.includes("email") && !/^\S+@\S+\.\S+$/.test(String(data.get("email") ?? "")))
+        if (fields.includes("name") && !get("name")) next.name = "Please enter your name.";
+        if (fields.includes("phone") && !phoneOk(get("phone"))) next.phone = "Enter a 10-digit Indian mobile number, like 98765 43210.";
+        if (fields.includes("email") && get("email") && !/^\S+@\S+\.\S+$/.test(get("email")))
           next.email = "Enter an email address, like name@example.com.";
         setErrors(next);
-        if (Object.keys(next).length === 0) setSent(true);
+        if (Object.keys(next).length) {
+          const first = e.currentTarget.querySelector<HTMLElement>(`[name="${Object.keys(next)[0]}"]`);
+          first?.focus();
+          return;
+        }
+        const payload: Record<string, string> = {};
+        if (subject) payload.About = subject;
+        for (const k of fields) payload[labels[k]] = get(k);
+        for (const [k, v] of data.entries()) if (!fields.includes(k as never) && typeof v === "string") payload[k] = v.trim();
+        const href = whatsappLink(subject ? `${title}: ${subject}` : title, payload);
+        window.open(href, "_blank", "noopener");
+        setSent(href);
       }}
       className="grid gap-5"
     >
       {subject ? (
-        <p className="rounded-tile border-2 border-navy bg-aqua px-4 py-3 font-extrabold">
+        <p className="rounded-tile bg-teal/25 px-4 py-3 font-extrabold">
           About: <span className="font-bold">{subject}</span>
         </p>
       ) : null}
@@ -193,21 +186,17 @@ export function EnquiryForm({
           error={errors.phone}
         />
       )}
-      {fields.includes("email") && (
-        <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" required error={errors.email} />
-      )}
+      {fields.includes("email") && <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" error={errors.email} />}
+      {fields.includes("role") && <Field label="Role you are applying for" name="role" />}
       {fields.includes("group") && <Field label="Group size" name="group" inputMode="numeric" hint="Roughly is fine." />}
       {fields.includes("date") && <Field label="Preferred date" name="date" type="date" />}
-      {fields.includes("file") && (
-        <Field label="Resume (PDF)" name="file" type="file" hint="Upload opens when the site goes live." />
-      )}
       {extra}
       {fields.includes("message") && <Field label="Message" name="message" as="textarea" placeholder="Anything we should know?" />}
       <div>
-        <Button type="submit" variant="dark" arrow>
+        <Button type="submit" variant="primary" arrow className="w-full sm:w-auto">
           {submitLabel}
         </Button>
-        <p className="mt-2 text-[14px] text-muted">Preview: nothing is sent from this form yet.</p>
+        <p className="mt-2 text-[14px] text-slate">Opens WhatsApp with your message, ready to send to +91 97397 77566.</p>
       </div>
     </form>
   );

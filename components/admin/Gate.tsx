@@ -38,14 +38,14 @@ export function Gate() {
           <h1 className="font-display text-[34px] leading-none tracking-wide uppercase">Gate check-in</h1>
         </div>
       </div>
-      <p className="mb-4 flex items-center justify-between gap-2 rounded-tile border-2 border-navy bg-ground px-4 py-3 text-[16px] font-extrabold">
+      <p className="mb-4 flex items-center justify-between gap-2 rounded-tile border-2 border-navy/15 bg-ground px-4 py-3 text-[16px] font-extrabold">
         <span>Admitted today: {admitted}</span>
         <SampleTag />
       </p>
 
       {result === null ? (
         <>
-          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-card border-2 border-navy bg-navy text-white">
+          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-card border-2 border-navy/15 bg-navy text-white">
             <span aria-hidden className="absolute inset-10 rounded-tile border-4 border-dashed border-aqua" />
             <p className="relative max-w-[60%] text-center text-[16px] font-bold">Camera view. Point at the QR ticket.</p>
           </div>
@@ -55,15 +55,15 @@ export function Gate() {
           <p className="mt-3 text-center text-[14px] text-muted">Preview: each scan shows the next of the four results.</p>
         </>
       ) : (
-        <section aria-live="polite" className={cn("rounded-card border-2 border-navy p-5 shadow-hard", looks[result].tone)}>
+        <section aria-live="polite" className={cn("rounded-card border-2 border-navy/15 p-5 shadow-hard", looks[result].tone)}>
           <div className="flex items-center gap-3">
-            <span className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-navy bg-white">{looks[result].glyph}</span>
+            <span className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-navy/15 bg-white">{looks[result].glyph}</span>
             <div>
               <p className="text-[14px] font-extrabold uppercase">{looks[result].label}</p>
               <h2 className="font-display text-[32px] leading-none tracking-wide uppercase">{looks[result].title}</h2>
             </div>
           </div>
-          <div className="mt-5 rounded-tile border-2 border-navy bg-white p-4 text-[17px]">
+          <div className="mt-5 rounded-tile border-2 border-navy/15 bg-white p-4 text-[17px]">
             {result === "valid" ? (
               <dl className="grid gap-2">
                 <div className="flex justify-between gap-3"><dt className="font-bold">Guest</dt><dd className="font-extrabold">Sample Guest A</dd></div>
@@ -110,7 +110,7 @@ export function Gate() {
               type="button"
               aria-pressed={result === r}
               onClick={() => setResult(r)}
-              className={cn("min-h-12 rounded-full border-2 border-navy px-3 text-[14px] font-extrabold", result === r ? "bg-navy text-white" : "bg-white")}
+              className={cn("min-h-12 rounded-full border-2 border-navy/15 px-3 text-[14px] font-extrabold", result === r ? "bg-navy text-white" : "bg-white")}
             >
               {looks[r].label}
             </button>

@@ -1,63 +1,59 @@
 import type { Metadata } from "next";
-import { BookCTA, Container, PageHero, SectionHeading, SwipeRow } from "@/components/Section";
-import { QuoteCard, RatingSlot } from "@/components/QuoteCard";
-import { ReelTile } from "@/components/ReelTile";
-import { Slot } from "@/components/Slot";
-import { preOpeningQuotes, reels } from "@/content/stories";
+import { Container, PageHero } from "@/components/Section";
+import { QuoteCard } from "@/components/QuoteCard";
+import { Button } from "@/components/Button";
+import { Icon } from "@/components/Slot";
+import { preOpeningQuotes } from "@/content/stories";
+import { site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Visitor stories",
-  description: "Ratings, quotes and short videos from Joy n Joyy visitors.",
+  description: "What people from Karwar, Honnavar and Siddapur said about Joy n Joyy, and where to watch clips from the park.",
 };
+
+const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "youtube", Facebook: "facebook" };
 
 export default function StoriesPage() {
   return (
     <>
       <PageHero
         title="Visitor stories"
-        line="Real words and real clips. Until reviews come in, the quotes here are the ones people shared before opening."
+        highlight="stories"
+        line="What people from the coast said about the park, and where to watch clips from a day here."
         crumbs={[{ label: "Visitor stories" }]}
-        band="sun"
       />
-      <Container className="py-10 md:py-14">
-        <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-          <RatingSlot className="lg:self-start" />
-          <div className="grid gap-6 md:grid-cols-2">
-            {preOpeningQuotes.map((q, i) => (
-              <QuoteCard key={q.name} {...q} photo={`PHOTO-guest-0${i + 1}`} />
-            ))}
-          </div>
+      <Container className="py-12 md:py-16">
+        <div className="grid gap-6 md:grid-cols-2">
+          {preOpeningQuotes.map((q, i) => (
+            <QuoteCard key={q.name} {...q} index={i} />
+          ))}
         </div>
 
-        <section aria-labelledby="new-quotes" className="mt-12">
-          <SectionHeading id="new-quotes" title="Visitor quotes" line="Slots for the first real visitor quotes, with a photo if they agree to share one." />
-          <div className="grid gap-6 md:grid-cols-2">
-            {["05", "06"].map((n) => (
-              <figure key={n} className="flex items-center gap-4 rounded-card border-2 border-dashed border-navy bg-white p-5">
-                <div className="w-20 shrink-0 overflow-hidden rounded-full">
-                  <Slot id={`PHOTO-guest-${n}`} alt="Visitor photo" />
-                </div>
-                <div>
-                  <p className="text-[17px] font-bold">&ldquo;[VISITOR QUOTE]&rdquo;</p>
-                  <figcaption className="mt-1 text-[14px] text-muted">[NAME], [TOWN] · [DATE OF VISIT]</figcaption>
-                </div>
-              </figure>
+        <section aria-labelledby="watch" className="mt-12 rounded-card bg-navy p-6 text-white md:p-10">
+          <h2 id="watch" className="font-splash text-[clamp(30px,6vw,48px)] leading-none uppercase">
+            Watch the <span className="text-sun">fun</span>
+          </h2>
+          <p className="mt-3 max-w-xl text-[17px] text-white/85">Clips and photos from the park, on the park&rsquo;s own pages.</p>
+          <ul className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {site.social.map((s) => (
+              <li key={s.label}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 w-full items-center gap-2 rounded-full border-2 border-white px-5 font-extrabold hover:bg-white hover:text-navy sm:w-auto"
+                >
+                  <Icon name={socialIcon[s.label]} size={22} /> {s.label}
+                </a>
+              </li>
             ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="vlogs" className="mt-14 pb-10">
-          <SectionHeading id="vlogs" title="Visitor vlogs" line="Five short clips. Tap one to play with sound." />
-          <SwipeRow label="Visitor vlogs" className="xl:grid xl:grid-cols-5 xl:overflow-visible">
-            {reels.map((r) => (
-              <div key={r.id} className="w-[62%] shrink-0 snap-start sm:w-[250px] xl:w-auto">
-                <ReelTile title={r.title} video={r.video} poster={r.poster} />
-              </div>
-            ))}
-          </SwipeRow>
+          </ul>
+          <p className="mt-6 text-[16px] text-white/85">Visited the park? Send us your story on WhatsApp.</p>
+          <Button href={site.whatsappHref} variant="whatsapp" className="mt-3">
+            Share your story
+          </Button>
         </section>
       </Container>
-      <BookCTA />
     </>
   );
 }

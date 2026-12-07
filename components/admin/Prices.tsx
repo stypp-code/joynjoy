@@ -24,7 +24,7 @@ export function Prices() {
       <AdminHeader title="Ticket prices" icon="admin-price-tag" line="The same prices show online and at the gate. Changes go live for new bookings only." />
       <form
         noValidate
-        className="max-w-3xl rounded-card border-2 border-navy bg-white p-5 md:p-6"
+        className="max-w-3xl rounded-card border-2 border-navy/15 bg-white p-5 md:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           const next: Record<string, string> = {};
@@ -37,7 +37,7 @@ export function Prices() {
           {fields.map((f) => (
             <div key={f.id}>
               <label htmlFor={`price-${f.id}`} className="mb-1.5 block text-[16px] font-extrabold">{f.label}</label>
-              <div className="flex items-center rounded-tile border-2 border-navy bg-white has-[input[aria-invalid=true]]:border-coral">
+              <div className="flex items-center rounded-tile border-2 border-navy/15 bg-white has-[input[aria-invalid=true]]:border-coral">
                 <span className="pl-4 text-[17px] font-extrabold">Rs</span>
                 <input
                   id={`price-${f.id}`}
@@ -53,7 +53,7 @@ export function Prices() {
             </div>
           ))}
         </div>
-        <p className="mt-5 rounded-tile border-2 border-navy bg-ground p-4 text-[16px]">
+        <p className="mt-5 rounded-tile border-2 border-navy/15 bg-ground p-4 text-[16px]">
           Tax: <Ph>[YOUR TAX RULE]</Ph>
         </p>
         <div className="mt-5 flex flex-wrap gap-3">

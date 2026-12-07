@@ -1,98 +1,129 @@
-import { tickets, rs, ticketIncludes } from "@/content/prices";
-import { seasons, rainPolicy, refundRule } from "@/content/seasons";
+import { tickets, inr, ticketIncludes, extras, samePriceNote } from "@/content/prices";
+import { seasons, rainPolicy, ticketPolicy } from "@/content/seasons";
 import { cn } from "@/lib/cn";
 import { CheckGlyph } from "./glyphs";
 import { Icon } from "./Slot";
 
-/**
- * Price ladder. "compact" shows the two price steps (home night band);
- * the full version lists all four tickets with what they include.
- */
-export function PriceLadder({ compact, dark }: { compact?: boolean; dark?: boolean }) {
-  if (compact) {
-    return (
-      <div className="grid grid-cols-2 items-end gap-3 sm:gap-4">
-        <div className="rounded-card border-2 border-navy bg-sun p-4 text-navy shadow-hard-white sm:p-6">
-          <p className="text-[15px] font-extrabold">Adult</p>
-          <p className="font-display text-[48px] leading-none sm:text-[72px]">{rs(789)}</p>
-          <p className="mt-1 text-[14px] font-bold">per person, per day</p>
-        </div>
-        <div className="rounded-card border-2 border-navy bg-aqua p-4 text-navy shadow-hard-white sm:p-6">
-          <p className="text-[15px] leading-tight font-extrabold">Child, senior citizen, disabled</p>
-          <p className="font-display text-[40px] leading-none sm:text-[60px]">{rs(636)}</p>
-          <p className="mt-1 text-[14px] font-bold">per person, per day</p>
-        </div>
-      </div>
-    );
-  }
+/** Four day tickets: a 2 × 2 grid on phones, one row of four from tablet up. */
+export function PriceLadder({ className }: { className?: string }) {
   return (
-    <ol className="grid gap-4 md:grid-cols-4" aria-label="Day ticket prices">
-      {tickets.map((t, i) => (
-        <li
-          key={t.id}
-          className={cn(
-            "flex flex-col rounded-card border-2 border-navy p-5 shadow-hard",
-            i === 0 ? "bg-sun md:mt-0" : "bg-white",
-            i === 1 && "md:mt-6",
-            i === 2 && "md:mt-10",
-            i === 3 && "md:mt-14",
-            dark && i > 0 && "bg-white",
-          )}
-        >
-          <p className="text-[17px] font-extrabold">{t.label}</p>
-          <p className="font-display text-[52px] leading-none">{rs(t.price)}</p>
-          <p className="mt-1 text-[14px] font-bold text-navy/80">per person, per day</p>
-          <ul className="mt-4 space-y-1.5 text-[15px]">
-            {[t.note, ...ticketIncludes.slice(1)].map((line) => (
-              <li key={line} className="flex gap-2">
-                <CheckGlyph className="mt-0.5" />
-                <span>{line.includes("[") ? <span className="rounded bg-sun/45 px-1 font-bold">{line}</span> : line}</span>
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** One season table, used on every page that shows hours. */
-export function SeasonTable({ dark, className }: { dark?: boolean; className?: string }) {
-  return (
-    <div className={cn("overflow-x-auto rounded-card border-2", dark ? "border-white" : "border-navy bg-white shadow-hard", className)}>
-      <table className="w-full min-w-[480px] text-left text-[16px]">
-        <caption className="sr-only">Park hours by season</caption>
-        <thead>
-          <tr className={cn("border-b-2", dark ? "border-white bg-white/10" : "border-navy bg-ground")}>
-            <th scope="col" className="px-4 py-3 font-extrabold">Season</th>
-            <th scope="col" className="px-4 py-3 font-extrabold">Weekdays</th>
-            <th scope="col" className="px-4 py-3 font-extrabold">Weekends</th>
-          </tr>
-        </thead>
-        <tbody>
-          {seasons.map((s) => (
-            <tr key={s.id} className={cn("border-b last:border-0", dark ? "border-white/25" : "border-navy/20")}>
-              <th scope="row" className="px-4 py-3 align-top">
-                <span className="block font-extrabold">{s.name}</span>
-                <span className={cn("text-[14px] font-bold", dark ? "text-white/85" : "text-muted")}>{s.months}</span>
-              </th>
-              <td className="px-4 py-3 align-top">{s.weekday}</td>
-              <td className="px-4 py-3 align-top">{s.weekend}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className={className}>
+      <ol className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5" aria-label="Day ticket prices">
+        {tickets.map((t, i) => (
+          <li
+            key={t.id}
+            className={cn(
+              "relative flex flex-col overflow-hidden rounded-card p-4 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-6",
+              i === 0 ? "bg-sun text-navy" : "bg-white text-navy",
+            )}
+          >
+            <p className="text-[15px] font-extrabold md:text-[17px]">{t.label}</p>
+            <p className="mt-1 font-splash text-[38px] leading-none md:text-[56px]">{inr(t.price)}</p>
+            <p className="mt-1 text-[13px] font-bold text-navy/70 md:text-[14px]">per person, per day</p>
+            <p className="mt-3 text-[14px] leading-snug md:text-[15px]">{t.note}</p>
+            <span aria-hidden className={cn("absolute -right-6 -bottom-6 size-20 rounded-full border-[6px] opacity-30", i === 0 ? "border-white" : "border-teal")} />
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-teal/20 px-4 py-2 text-[15px] font-bold text-navy">
+        <CheckGlyph className="text-navy" /> {samePriceNote}
+      </p>
     </div>
   );
 }
 
-export function RainNote({ dark, className }: { dark?: boolean; className?: string }) {
+/** What a ticket includes, and the two paid extras. */
+export function TicketExtras({ className }: { className?: string }) {
   return (
-    <div className={cn("flex gap-3 rounded-card border-2 p-4", dark ? "border-aqua" : "border-navy bg-aqua", className)}>
-      <Icon name="rain-cloud" size={36} />
+    <ul className={cn("grid gap-4 md:grid-cols-3", className)}>
+      <li className="rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
+        <span className="grid size-12 place-items-center rounded-full bg-teal/25 text-navy">
+          <Icon name="lifebuoy" size={26} />
+        </span>
+        <p className="mt-3 text-[18px] font-extrabold">Every ticket includes</p>
+        <ul className="mt-2 space-y-1.5 text-[16px]">
+          {ticketIncludes.map((l) => (
+            <li key={l} className="flex gap-2">
+              <CheckGlyph className="mt-0.5 text-teal" />
+              <span>{l}</span>
+            </li>
+          ))}
+        </ul>
+      </li>
+      {extras.map((x, i) => (
+        <li key={x.title} className="rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
+          <span className="grid size-12 place-items-center rounded-full bg-coral/20 text-navy">
+            <Icon name={i === 0 ? "locker" : "wrist-band"} size={26} />
+          </span>
+          <p className="mt-3 text-[18px] font-extrabold">{x.title}</p>
+          <p className="mt-2 text-[16px] leading-relaxed">{x.line}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Park hours by season. A table from tablet up; three stacked cards on phones.
+ */
+export function SeasonTable({ dark, className }: { dark?: boolean; className?: string }) {
+  return (
+    <div className={className}>
+      <ul className="grid gap-3 md:hidden" aria-label="Park hours by season">
+        {seasons.map((s) => (
+          <li key={s.id} className={cn("rounded-card p-4", dark ? "bg-white/10 text-white" : "bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)]")}>
+            <p className="font-splash text-[24px] leading-none uppercase">{s.name}</p>
+            <p className={cn("text-[14px] font-bold", dark ? "text-white/80" : "text-slate")}>{s.months}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-[15px]">
+              <div className={cn("rounded-tile px-3 py-2", dark ? "bg-white/10" : "bg-ground")}>
+                <dt className="text-[12px] font-extrabold tracking-wide uppercase opacity-75">Weekdays</dt>
+                <dd className="font-bold">{s.weekday}</dd>
+              </div>
+              <div className={cn("rounded-tile px-3 py-2", dark ? "bg-white/10" : "bg-sun/30")}>
+                <dt className="text-[12px] font-extrabold tracking-wide uppercase opacity-75">Weekends & holidays</dt>
+                <dd className="font-bold">{s.weekend}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className={cn("hidden overflow-hidden rounded-card md:block", dark ? "bg-white/10" : "bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)]")}>
+        <table className="w-full text-left text-[17px]">
+          <caption className="sr-only">Park hours by season</caption>
+          <thead>
+            <tr className={dark ? "bg-white/10" : "bg-navy text-white"}>
+              <th scope="col" className="px-5 py-3.5 font-extrabold">Season</th>
+              <th scope="col" className="px-5 py-3.5 font-extrabold">Weekdays</th>
+              <th scope="col" className="px-5 py-3.5 font-extrabold">Weekends & holidays</th>
+            </tr>
+          </thead>
+          <tbody>
+            {seasons.map((s) => (
+              <tr key={s.id} className={cn("border-b last:border-0", dark ? "border-white/20" : "border-navy/10")}>
+                <th scope="row" className="px-5 py-4 align-top">
+                  <span className="block font-extrabold">{s.name}</span>
+                  <span className={cn("text-[14px] font-bold", dark ? "text-white/80" : "text-slate")}>{s.months}</span>
+                </th>
+                <td className="px-5 py-4 align-top">{s.weekday}</td>
+                <td className="px-5 py-4 align-top">{s.weekend}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function RainNote({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex gap-4 rounded-card bg-teal/20 p-5", className)}>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-navy">
+        <Icon name="rain-cloud" size={26} />
+      </span>
       <div>
-        <p className="font-extrabold">If it rains</p>
-        <ul className="mt-1 space-y-0.5 text-[16px]">
+        <p className="text-[18px] font-extrabold">If it rains</p>
+        <ul className="mt-1 space-y-1 text-[16px] leading-relaxed">
           {rainPolicy.lines.map((l) => (
             <li key={l}>{l}</li>
           ))}
@@ -102,15 +133,43 @@ export function RainNote({ dark, className }: { dark?: boolean; className?: stri
   );
 }
 
-/** The one refund block. Shown wherever a ticket is bought. */
-export function RefundBlock({ className }: { className?: string }) {
+/** Reschedule, cancellation and refund rules: shown wherever a ticket is bought. */
+export function RefundBlock({ className, compact, stacked }: { className?: string; compact?: boolean; stacked?: boolean }) {
+  const { reschedule, cancellation, refund } = ticketPolicy;
+  if (compact) {
+    return (
+      <div className={cn("rounded-card bg-white p-4 text-[15px] leading-relaxed shadow-[0_12px_32px_rgb(11_31_77/0.08)]", className)}>
+        <p className="font-extrabold">Reschedule, cancellation and refunds</p>
+        <p className="mt-1">Reschedule once, free, up to 12 AM the day before your visit. Cancel 48 hours or more ahead for a 95% refund, or later for 85%; no cancellation on the visit day. Refunds take 4–7 working days.</p>
+      </div>
+    );
+  }
   return (
-    <div className={cn("rounded-card border-2 border-dashed border-navy bg-white p-4", className)}>
-      <p className="font-extrabold">Cancellation and refund</p>
-      <p className="mt-1 text-[16px]">
-        <span className="rounded bg-sun/45 px-1 font-extrabold">{refundRule}</span>
-      </p>
-      <p className="mt-1 text-[14px] text-muted">Online tickets can be rescheduled free.</p>
+    <div className={cn("grid gap-4", !stacked && "md:grid-cols-3", className)}>
+      {[
+        { ...reschedule, how: reschedule.how as string | undefined },
+        { ...cancellation, how: undefined },
+        { ...refund, how: undefined },
+      ].map((b, i) => (
+        <section key={b.title} className="rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
+          <span className={cn("inline-flex rounded-full px-3 py-1 text-[13px] font-extrabold", i === 0 ? "bg-teal text-navy" : i === 1 ? "bg-coral text-navy" : "bg-sun text-navy")}>
+            {b.title}
+          </span>
+          <ul className="mt-3 space-y-2 text-[16px] leading-[1.6]">
+            {b.lines.map((l) => (
+              <li key={l} className="flex gap-2">
+                <CheckGlyph className="mt-1 text-teal" />
+                <span>{l}</span>
+              </li>
+            ))}
+          </ul>
+          {b.how ? (
+            <p className="mt-3 rounded-tile bg-ground p-3 text-[15px] leading-[1.6]">
+              <strong>How:</strong> {b.how}
+            </p>
+          ) : null}
+        </section>
+      ))}
     </div>
   );
 }

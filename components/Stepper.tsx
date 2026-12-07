@@ -16,7 +16,7 @@ export function Stepper({
   className?: string;
 }) {
   return (
-    <ol className={cn("no-scrollbar flex gap-2 overflow-x-auto pb-2", className)} aria-label="Progress">
+    <ol className={cn("no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0", className)} aria-label="Progress">
       {steps.map((s, i) => {
         const done = i < current;
         const now = i === current;
@@ -24,13 +24,13 @@ export function Stepper({
           <>
             <span
               className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-full border-2 border-navy text-[14px] font-extrabold",
-                done ? "bg-lime" : now ? "bg-sun" : "bg-white",
+                "grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-extrabold",
+                done ? "bg-teal" : now ? "bg-sun" : "bg-white ring-2 ring-navy/15",
               )}
             >
               {done ? <CheckGlyph /> : i + 1}
             </span>
-            <span className={cn("text-[15px] font-extrabold whitespace-nowrap", !now && !done && "text-muted")}>{s}</span>
+            <span className={cn("text-[15px] font-extrabold whitespace-nowrap", !now && !done && "text-slate")}>{s}</span>
           </>
         );
         return (
@@ -68,14 +68,14 @@ export function Counter({
 }) {
   const btn = cn(
     "grid size-12 place-items-center rounded-full border-2 transition active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40",
-    dark ? "border-white text-white hover:bg-white hover:text-navy" : "border-navy bg-white text-navy hover:bg-aqua",
+    dark ? "border-white text-white hover:bg-white hover:text-navy" : "border-navy bg-white text-navy hover:bg-teal/20",
   );
   return (
     <div className="flex items-center gap-2" role="group" aria-label={`${label} tickets`}>
       <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`One less ${label.toLowerCase()} ticket`}>
         <MinusGlyph />
       </button>
-      <output aria-live="polite" className="w-8 text-center font-display text-[26px] leading-none">
+      <output aria-live="polite" className="w-8 text-center font-splash text-[26px] leading-none">
         {value}
       </output>
       <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`One more ${label.toLowerCase()} ticket`}>
@@ -106,10 +106,10 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cn("inline-flex min-h-12 items-center gap-2 rounded-full font-extrabold", className)}
     >
-      <span className={cn("relative h-8 w-14 rounded-full border-2 border-navy transition", checked ? "bg-lime" : "bg-slot")}>
+      <span className={cn("relative h-8 w-14 rounded-full transition", checked ? "bg-teal" : "bg-slot")}>
         <span
           className={cn(
-            "absolute top-0.5 left-0.5 size-6 rounded-full border-2 border-navy bg-white transition",
+            "absolute top-1 left-1 size-6 rounded-full bg-white shadow transition",
             checked && "translate-x-6",
           )}
         />

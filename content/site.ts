@@ -9,6 +9,11 @@ export const site = {
   phone: "+91 97397 77566",
   phoneHref: "tel:+919739777566",
   whatsappHref: "https://wa.me/919739777566",
+  phones: [
+    { label: "+91 97397 77566", href: "tel:+919739777566", note: "Phone and WhatsApp" },
+    { label: "+91 63668 69961", href: "tel:+916366869961" },
+    { label: "+91 63668 69958", href: "tel:+916366869958" },
+  ],
   email: "joynjoyy2024@gmail.com",
   emailHref: "mailto:joynjoyy2024@gmail.com",
   company: "Atharva Adventures and Resorts Pvt. Ltd.",
@@ -24,12 +29,38 @@ export const site = {
       handle: "@JoynjoyyWaterpark",
       href: "https://www.youtube.com/@JoynjoyyWaterpark",
     },
-    // The Facebook page address is not in the brief.
-    { label: "Facebook", handle: "[FACEBOOK PAGE URL]", href: null },
+    {
+      label: "Facebook",
+      handle: "Joy n Joyy Water Park",
+      href: "https://www.facebook.com/profile.php?id=61573875244052",
+    },
   ],
 } as const;
 
 export type NavItem = { label: string; href: string; match?: string[] };
+
+/** The floating header, from 1024px up: the hero frame's five links, then Login and Book Tickets. */
+export const headerNav: NavItem[] = [
+  { label: "Tickets", href: "/tickets/", match: ["/tickets", "/book"] },
+  { label: "Rides", href: "/rides/" },
+  { label: "Offers", href: "/offers/", match: ["/offers", "/packages"] },
+  { label: "Food", href: "/food-and-shop/" },
+  { label: "Plan your visit", href: "/plan-your-visit/", match: ["/plan-your-visit", "/park-map", "/nearby", "/faq"] },
+];
+
+/** The full-screen menu below 1024px. */
+export const drawerNav: NavItem[] = [
+  { label: "Tickets", href: "/tickets/" },
+  { label: "Rides", href: "/rides/" },
+  { label: "Offers", href: "/offers/" },
+  { label: "Food & Shop", href: "/food-and-shop/" },
+  { label: "Packages", href: "/packages/" },
+  { label: "Plan your visit", href: "/plan-your-visit/" },
+  { label: "Nearby", href: "/nearby/" },
+  { label: "FAQ", href: "/faq/" },
+  { label: "Contact", href: "/contact/" },
+  { label: "Login", href: "/account/" },
+];
 
 export const mainNav: NavItem[] = [
   { label: "Rides", href: "/rides/" },

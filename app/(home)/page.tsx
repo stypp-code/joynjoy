@@ -10,7 +10,7 @@ import { Nearby } from "@/components/splash/Nearby";
 export const metadata: Metadata = {
   title: { absolute: "Joy n Joyy Water Park, Honnavar | Ride the wave of excitement" },
   description:
-    "North Kanara's first water park on the Sharavati river, 2.5 km from Honnavar. Slides, a wave pool and a lazy river. Adult Rs 789, child Rs 636. Open all year.",
+    "North Kanara's first water park on the Sharavati river, 2.5 km from Honnavar. Slides, a wave pool and a lazy river. Adult ₹789, child ₹636. Open all year.",
 };
 
 /** The homepage: design frames 1 to 8 in order. Frame 9 (signup and footer) comes from the layout. */

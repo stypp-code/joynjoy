@@ -1,5 +1,5 @@
-// The eight attractions. Height limits are the per-ride limits from the brief,
-// marked [CONFIRM HEIGHT LIMITS]. Thrill levels (1 to 5) are a design assumption.
+// The eight attractions, with the park's height rules. Thrill levels (1 to 5) only drive the
+// little thrill meter on the cards.
 
 export type RideTag = "slides" | "pools" | "kids" | "calm" | "waves" | "soon";
 export type Audience = "For action fans" | "For little ones" | "For the whole family" | "Calm";
@@ -25,7 +25,6 @@ export type Ride = {
   bands: Record<HeightBand, { status: RideStatus; note: string }>;
 };
 
-const UNDER_12 = "Under 12: with an adult";
 
 export const rides: Ride[] = [
   {
@@ -34,8 +33,8 @@ export const rides: Ride[] = [
     short: "Slide",
     promise: "Twists, turns and one big splash into the pool below.",
     thrill: 5,
-    height: "120 cm minimum",
-    age: UNDER_12,
+    height: "120 cm (4 ft) minimum",
+    age: "Riders must be at least 120 cm tall",
     audience: "For action fans",
     tags: ["slides"],
     art: "ART-ride-slide",
@@ -43,9 +42,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-01",
     icon: "water-slide",
     bands: {
-      under100: { status: "no", note: "From 120 cm" },
-      "100to119": { status: "no", note: "From 120 cm" },
-      "120plus": { status: "yes", note: "Under 12 with an adult" },
+      under100: { status: "no", note: "From 120 cm (4 ft)" },
+      "100to119": { status: "no", note: "From 120 cm (4 ft)" },
+      "120plus": { status: "yes", note: "Can ride" },
     },
   },
   {
@@ -55,7 +54,7 @@ export const rides: Ride[] = [
     promise: "Ride rolling waves or float at the shallow edge.",
     thrill: 3,
     height: "100 cm minimum",
-    age: UNDER_12,
+    age: "Under 100 cm: with adult supervision",
     audience: "For the whole family",
     tags: ["waves", "pools"],
     art: "ART-ride-wavepool",
@@ -63,9 +62,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-02",
     icon: "wave-pool",
     bands: {
-      under100: { status: "no", note: "From 100 cm" },
-      "100to119": { status: "adult", note: "Under 12 with an adult" },
-      "120plus": { status: "yes", note: "Under 12 with an adult" },
+      under100: { status: "adult", note: "With adult supervision" },
+      "100to119": { status: "yes", note: "Can ride" },
+      "120plus": { status: "yes", note: "Can ride" },
     },
   },
   {
@@ -75,7 +74,7 @@ export const rides: Ride[] = [
     promise: "Drift on a tube along a winding river, with a few surprises.",
     thrill: 2,
     height: "100 cm minimum",
-    age: UNDER_12,
+    age: "Under 100 cm: with a life jacket and an adult",
     audience: "Calm",
     tags: ["pools", "calm"],
     art: "ART-ride-river",
@@ -83,9 +82,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-03",
     icon: "lazy-river",
     bands: {
-      under100: { status: "no", note: "From 100 cm" },
-      "100to119": { status: "adult", note: "Under 12 with an adult" },
-      "120plus": { status: "yes", note: "Under 12 with an adult" },
+      under100: { status: "adult", note: "With a life jacket and an adult" },
+      "100to119": { status: "yes", note: "Can ride" },
+      "120plus": { status: "yes", note: "Can ride" },
     },
   },
   {
@@ -94,8 +93,8 @@ export const rides: Ride[] = [
     short: "Rain dance",
     promise: "Dance to the music under a cool shower.",
     thrill: 2,
-    height: "No height limit",
-    age: UNDER_12,
+    height: "No height restriction",
+    age: "Everyone",
     audience: "For the whole family",
     tags: ["waves"],
     art: "ART-ride-raindance",
@@ -103,9 +102,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-04",
     icon: "rain-dance",
     bands: {
-      under100: { status: "adult", note: "With an adult" },
-      "100to119": { status: "adult", note: "Under 12 with an adult" },
-      "120plus": { status: "yes", note: "Under 12 with an adult" },
+      under100: { status: "yes", note: "No height restriction" },
+      "100to119": { status: "yes", note: "No height restriction" },
+      "120plus": { status: "yes", note: "No height restriction" },
     },
   },
   {
@@ -114,8 +113,8 @@ export const rides: Ride[] = [
     short: "Pools",
     promise: "Shallow ends for kids, deeper water for confident swimmers.",
     thrill: 1,
-    height: "No height limit",
-    age: "Under 100 cm: floats and an adult",
+    height: "No height restriction",
+    age: "Everyone",
     audience: "Calm",
     tags: ["pools", "calm"],
     art: "ART-ride-pools",
@@ -123,9 +122,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-05",
     icon: "swimming-pool",
     bands: {
-      under100: { status: "adult", note: "Floats and an adult" },
-      "100to119": { status: "adult", note: "Under 12 with an adult" },
-      "120plus": { status: "yes", note: "Under 12 with an adult" },
+      under100: { status: "yes", note: "No height restriction" },
+      "100to119": { status: "yes", note: "No height restriction" },
+      "120plus": { status: "yes", note: "No height restriction" },
     },
   },
   {
@@ -135,7 +134,7 @@ export const rides: Ride[] = [
     promise: "Small slides, climbing frames and water jets for little ones.",
     thrill: 1,
     height: "120 cm maximum",
-    age: UNDER_12,
+    age: "Kids only",
     audience: "For little ones",
     tags: ["kids"],
     art: "ART-ride-kids",
@@ -143,8 +142,8 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-06",
     icon: "kids-play",
     bands: {
-      under100: { status: "adult", note: "With an adult" },
-      "100to119": { status: "adult", note: "With an adult" },
+      under100: { status: "yes", note: "Kids only" },
+      "100to119": { status: "yes", note: "Kids only" },
       "120plus": { status: "no", note: "Up to 120 cm" },
     },
   },
@@ -155,7 +154,7 @@ export const rides: Ride[] = [
     promise: "A virtual reality show. Opening later.",
     thrill: 3,
     height: "100 cm minimum",
-    age: UNDER_12,
+    age: "Under 100 cm: with an adult",
     audience: "For action fans",
     tags: ["soon"],
     comingSoon: true,
@@ -164,9 +163,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-07",
     icon: "vr-headset",
     bands: {
-      under100: { status: "no", note: "From 100 cm" },
-      "100to119": { status: "yes", note: "Under 12 with an adult" },
-      "120plus": { status: "yes", note: "Under 12 with an adult" },
+      under100: { status: "adult", note: "With an adult" },
+      "100to119": { status: "yes", note: "Can ride" },
+      "120plus": { status: "yes", note: "Can ride" },
     },
   },
   {
@@ -176,7 +175,7 @@ export const rides: Ride[] = [
     promise: "Bumper cars. Opening later.",
     thrill: 3,
     height: "110 cm to drive alone",
-    age: UNDER_12,
+    age: "Under 110 cm: ride with an adult",
     audience: "For the whole family",
     tags: ["soon"],
     comingSoon: true,
@@ -185,8 +184,8 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-08",
     icon: "bumper-car",
     bands: {
-      under100: { status: "check", note: "Drive alone from 110 cm" },
-      "100to119": { status: "check", note: "Drive alone from 110 cm" },
+      under100: { status: "adult", note: "Ride with an adult" },
+      "100to119": { status: "check", note: "Drive alone from 110 cm; below that ride with an adult" },
       "120plus": { status: "yes", note: "Can drive alone" },
     },
   },
@@ -204,13 +203,12 @@ export const statusText: Record<RideStatus, string> = {
   yes: "Can ride",
   adult: "With an adult",
   no: "Not yet",
-  check: "Ask at entrance",
+  check: "Depends on height",
 };
 
 export const heightRules = [
-  "Children under 12 need an adult in every water attraction.",
-  "Life jackets are free.",
-  "Staff check height at each entrance.",
+  "Life jackets are free at designated areas.",
+  "Questions about a ride? Ask our team: +91 97397 77566.",
 ];
 
 // Home "What are you here for?" cards
@@ -234,7 +232,7 @@ export const rideFilters = [
 ] as const;
 
 export const dressCode = {
-  wear: "Nylon or Lycra swimwear.",
+  wear: "100% nylon or synthetic clothing: T-shirts, shorts, bermudas, capris or swimsuits.",
   notAllowed: [
     "Sarees",
     "Salwar kameez",

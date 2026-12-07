@@ -10,7 +10,7 @@ import { SampleTag } from "../Chip";
 import { AdminHeader, ConfirmDialog, Ph } from "./ui";
 import { CloseGlyph, PlusGlyph } from "../glyphs";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 const places = ["Announcement bar", "Home strip"];
 
 function BannerPreview({ text, where }: { text: string; where: string }) {
@@ -20,7 +20,7 @@ function BannerPreview({ text, where }: { text: string; where: string }) {
       <CloseGlyph className="size-4 shrink-0" />
     </div>
   ) : (
-    <div className="rounded-md border-2 border-navy bg-sun px-4 py-3">
+    <div className="rounded-md border-2 border-navy/15 bg-sun px-4 py-3">
       <p className="font-display text-[22px] leading-tight tracking-wide break-words uppercase">{text || "Banner text"}</p>
     </div>
   );
@@ -43,7 +43,7 @@ export function Banners() {
       />
       <ul className="grid gap-4">
         {rows.map((b) => (
-          <li key={b.id} className="grid gap-4 rounded-card border-2 border-navy bg-white p-4 md:grid-cols-[1.4fr_1fr_auto] md:items-center">
+          <li key={b.id} className="grid gap-4 rounded-card border-2 border-navy/15 bg-white p-4 md:grid-cols-[1.4fr_1fr_auto] md:items-center">
             <div className="min-w-0">
               <BannerPreview text={b.text} where={b.where} />
             </div>
@@ -87,7 +87,7 @@ export function Banners() {
             <legend className="mb-1 text-[14px] font-extrabold">Where it shows</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {places.map((p) => (
-                <label key={p} className="flex min-h-12 items-center gap-3 rounded-tile border-2 border-navy bg-white px-3 font-bold">
+                <label key={p} className="flex min-h-12 items-center gap-3 rounded-tile border-2 border-navy/15 bg-white px-3 font-bold">
                   <input type="radio" name="where" checked={draft.where === p} onChange={() => setDraft({ ...draft, where: p })} className="size-5 accent-navy" />
                   {p}
                 </label>

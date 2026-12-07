@@ -1,78 +1,74 @@
-// Policies hub: ten policies, each with an "In one line" summary.
-// Where the brief gives facts they are used; the rest stays as a placeholder for the park.
+// Policies hub: each policy with an "In one line" summary, then the park's full text (content/policy-texts.ts).
+//
+// TODO(confirm with park): joynjoyy.com Terms & Conditions and Refund/Return page say tickets are non-refundable, and FAQ says full refund 24h before; this conflicts with the Cancellation page used here.
 
-export type PolicyBlock = { heading?: string; text?: string; list?: string[]; placeholder?: boolean };
-export type Policy = { slug: string; title: string; oneLine: string; blocks: PolicyBlock[] };
+import { ticketPolicy } from "./seasons";
+import { policyTexts, type PolicyText } from "./policy-texts";
 
-const supply = (what: string): PolicyBlock => ({ text: `[${what}: park to supply]`, placeholder: true });
+export type PolicyBlock = { heading?: string; text?: string; list?: string[] };
+export type Policy = { slug: string; title: string; oneLine: string; text?: PolicyText; blocks?: PolicyBlock[] };
 
 export const policies: Policy[] = [
   {
     slug: "safety-and-hygiene",
     title: "Safety and hygiene",
-    oneLine: "Follow the lifeguards, keep children under 12 with an adult, and shower before you swim.",
-    blocks: [
-      { heading: "In the water", list: ["Children under 12 need an adult in every water attraction.", "Life jackets are free. Ask at any attraction.", "Staff check height at each entrance."] },
-      { heading: "Hygiene", list: ["Wear nylon or Lycra swimwear in the water.", "Use the changing rooms and showers inside the park."] },
-      supply("SAFETY AND HYGIENE POLICY TEXT"),
-    ],
+    oneLine: "Lifeguards at every pool and ride, free life jackets, clean water, and an adult with every child under 12.",
+    text: policyTexts["safety-and-hygiene"],
   },
   {
     slug: "rules-and-regulations",
     title: "Rules and regulations",
-    oneLine: "No outside food, swimwear in the water, and staff decisions at each ride are final.",
-    blocks: [
-      { list: ["Outside food is not allowed.", "Nylon or Lycra swimwear only in the water.", "Follow height limits at each attraction."] },
-      supply("RULES AND REGULATIONS TEXT"),
-    ],
+    oneLine: "One person per ticket, no outside food or alcohol, the right swimwear, and follow the staff at every ride.",
+    text: policyTexts["rules-and-regulations"],
   },
   {
     slug: "dress-code",
     title: "Dress code",
-    oneLine: "Nylon or Lycra swimwear in the water. No sarees, jeans or uniforms.",
-    blocks: [
-      { heading: "Allowed in the water", list: ["Nylon swimwear", "Lycra swimwear"] },
-      { heading: "Not allowed in the water", list: ["Sarees", "Salwar kameez", "Dupattas", "Jeans", "Formal trousers", "Dress shirts", "Burkhas", "Shawls", "Scarves", "School uniforms"] },
-      { text: "Swimwear is sold in the park shop if you forget yours." },
-    ],
+    oneLine: "100% nylon or synthetic clothing in the water. No sarees, jeans or uniforms.",
+    text: policyTexts["dress-code"],
   },
   {
     slug: "height-requirements",
     title: "Height requirements",
-    oneLine: "Every ride has its own height limit. Staff check height at each entrance.",
-    blocks: [
-      { list: ["Water Slide: 120 cm minimum", "Lazy Crazy River: 100 cm minimum", "Wave Pool: 100 cm minimum", "Rain Dance: no limit", "Children's Play Area: 120 cm maximum", "Dashing Cars: 110 cm to drive alone", "Virtual Reality Theatre: 100 cm minimum", "Swimming Pools: no limit (under 100 cm: floats and an adult)"] },
-      { text: "Children under 12 need an adult in every water attraction. Life jackets are free." },
-      { text: "[CONFIRM HEIGHT LIMITS]", placeholder: true },
-    ],
+    oneLine: "Every ride has its own height rule, and staff check it at each ride entrance.",
+    text: policyTexts["height-requirements"],
   },
   {
     slug: "cancellation-and-refund",
     title: "Cancellation and refund",
-    oneLine: "[YOUR REFUND RULE]",
+    oneLine: "Reschedule once, free. Cancel 48 hours ahead for 95% back, or later for 85%; no cancellation on the visit day.",
     blocks: [
-      { heading: "Refund", text: "[YOUR REFUND RULE]", placeholder: true },
-      { heading: "Rain", text: "Online tickets can be rescheduled free. Weekends stay open in the rain; on weekdays, gates open when weather allows." },
+      { heading: ticketPolicy.reschedule.title, list: ticketPolicy.reschedule.lines, text: `How: ${ticketPolicy.reschedule.how}` },
+      { heading: ticketPolicy.cancellation.title, list: ticketPolicy.cancellation.lines },
+      { heading: ticketPolicy.refund.title, list: ticketPolicy.refund.lines },
+      { heading: "Rain", text: "Weekends stay open in the rain; on weekdays, gates open when the weather allows." },
     ],
   },
   {
-    slug: "food-and-merchandise",
-    title: "Refund, return and shipping for food and merchandise",
-    oneLine: "Shop orders are collected at the park. There is no home delivery.",
-    blocks: [
-      { list: ["Order online, collect at the park.", "There is no home delivery."] },
-      supply("RETURN AND REFUND RULE FOR FOOD AND SHOP ORDERS"),
-    ],
+    slug: "refund-and-return",
+    title: "Refund, return, shipping and cancellation",
+    oneLine: "Pre-ordered food and collected merchandise are not refunded, faulty items can be exchanged, and nothing is shipped.",
+    text: policyTexts["refund-and-return"],
   },
-  { slug: "terms-and-conditions", title: "Terms and conditions", oneLine: "[ONE-LINE SUMMARY: park to supply]", blocks: [supply("TERMS AND CONDITIONS")] },
-  { slug: "privacy", title: "Privacy", oneLine: "[ONE-LINE SUMMARY: park to supply]", blocks: [supply("PRIVACY POLICY")] },
+  {
+    slug: "terms-and-conditions",
+    title: "Terms and conditions",
+    oneLine: "Up to 20 tickets per online booking, one entry per ticket, photo ID at the gate, and the dress code in the water.",
+    text: policyTexts["terms-and-conditions"],
+  },
+  {
+    slug: "privacy",
+    title: "Privacy",
+    oneLine: "What details the park collects, how they are used and protected, and how to ask for a copy or deletion.",
+    text: policyTexts["privacy"],
+  },
   {
     slug: "environmental-health-and-safety",
     title: "Environmental and occupational health and safety",
-    oneLine: "[ONE-LINE SUMMARY: park to supply]",
-    blocks: [supply("ENVIRONMENTAL AND OCCUPATIONAL HEALTH AND SAFETY POLICY")],
+    oneLine: "How the park looks after its staff, its visitors and the Sharavati riverside.",
+    text: policyTexts["environmental-health-and-safety"],
   },
-  { slug: "services", title: "Services", oneLine: "Fifteen guest services, from lockers to first aid.", blocks: [{ text: "See the full list on the Guest services page." }, supply("SERVICES POLICY TEXT")] },
+  { slug: "services", title: "Services", oneLine: "Fifteen guest services, from lockers to first aid.", blocks: [{ text: "See the full list on the Guest services page." }] },
 ];
 
 export const policyBySlug = (slug: string) => policies.find((p) => p.slug === slug);

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
 import type { Ride, RideStatus } from "@/content/rides";
 import { statusText } from "@/content/rides";
 import { imageFor } from "@/lib/assets";
@@ -10,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { Slot } from "./Slot";
 import { Badge } from "./Chip";
 import { ArrowRight, CheckGlyph, CloseGlyph } from "./glyphs";
+import { whatsappLink } from "@/lib/whatsapp";
 
 /** Thrill meter, one to five. Uses ICON-thrill-bolt once supplied, plain segments until then. */
 export function ThrillMeter({ level, dark, className }: { level: number; dark?: boolean; className?: string }) {
@@ -33,7 +33,7 @@ export function ThrillMeter({ level, dark, className }: { level: number; dark?: 
           ),
         )}
       </span>
-      <span aria-hidden className={cn("text-[13px] font-extrabold", dark ? "text-white" : "text-muted")}>
+      <span aria-hidden className={cn("text-[13px] font-extrabold", dark ? "text-white" : "text-slate")}>
         Thrill {level}/5
       </span>
     </div>
@@ -41,15 +41,15 @@ export function ThrillMeter({ level, dark, className }: { level: number; dark?: 
 }
 
 const statusTone: Record<RideStatus, string> = {
-  yes: "bg-lime",
-  adult: "bg-aqua",
-  no: "bg-white",
-  check: "bg-sun",
+  yes: "bg-teal/35",
+  adult: "bg-sun/45",
+  no: "bg-coral/15",
+  check: "bg-ground",
 };
 
 export function RideStatusBadge({ status, note }: { status: RideStatus; note: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border-2 border-navy px-3 py-1 text-[13px] font-extrabold", statusTone[status])}>
+    <span className={cn("inline-flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1 text-[13px] font-extrabold", statusTone[status])}>
       {status === "no" ? <CloseGlyph className="size-4" /> : <CheckGlyph className="size-4" />}
       {statusText[status]}
       <span className="font-bold">· {note}</span>
@@ -58,7 +58,7 @@ export function RideStatusBadge({ status, note }: { status: RideStatus; note: st
 }
 
 const audienceTone = (a: Ride["audience"]) =>
-  a === "For action fans" ? "coral" : a === "For little ones" ? "lime" : a === "Calm" ? "aqua" : "sun";
+  a === "For action fans" ? "coral" : a === "For little ones" || a === "Calm" ? "aqua" : "sun";
 
 /**
  * Ride card: picture slot, name, thrill meter, height limit, who it is for, one-line promise.
@@ -73,18 +73,16 @@ export function RideCard({
   check?: { status: RideStatus; note: string };
   className?: string;
 }) {
-  const [notified, setNotified] = useState(false);
   const soon = ride.comingSoon;
   return (
     <article
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-card border-2 border-navy shadow-hard transition duration-200 hover:-translate-y-1",
-        soon ? "bg-slot" : "bg-white",
+        "group relative flex h-full flex-col overflow-hidden rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgb(11_31_77/0.14)]",
         className,
       )}
     >
-      <div className={cn("relative border-b-2 border-navy", soon && "opacity-70 grayscale")}>
-        <Slot id={ride.art} alt={`Illustration of the ${ride.name}`} />
+      <div className="relative overflow-hidden">
+        <Slot id={ride.art} alt={`The ${ride.name}`} caption={ride.name} className="transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute top-3 left-3 flex flex-wrap gap-2">
           {soon ? (
             <Badge tone="navy" size="sm">Coming soon</Badge>
@@ -95,12 +93,12 @@ export function RideCard({
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4 md:p-5">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-display text-[26px] leading-none tracking-wide uppercase">{ride.name}</h3>
+          <h3 className="font-splash text-[26px] leading-none uppercase">{ride.name}</h3>
         </div>
-        <p className="text-[16px] text-muted">{ride.promise}</p>
+        <p className="text-[16px] text-slate">{ride.promise}</p>
         <ThrillMeter level={ride.thrill} />
         <dl className="flex flex-wrap gap-2 text-[14px] font-extrabold">
-          <div className="rounded-full border-2 border-navy bg-ground px-3 py-1">
+          <div className="rounded-full bg-ground px-3 py-1">
             <dt className="sr-only">Height</dt>
             <dd>{ride.height}</dd>
           </div>
@@ -116,18 +114,14 @@ export function RideCard({
         {check ? <RideStatusBadge {...check} /> : null}
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
           {soon ? (
-            <>
-              <button
-                type="button"
-                aria-pressed={notified}
-                onClick={() => setNotified((v) => !v)}
-                className="relative z-10 inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-navy bg-white px-5 font-extrabold hover:bg-aqua"
-              >
-                {notified ? <CheckGlyph /> : null}
-                {notified ? "We will tell you" : "Notify me"}
-              </button>
-              {notified ? <span className="text-[13px] text-muted">Preview: no alert is set up yet.</span> : null}
-            </>
+            <a
+              href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-navy px-5 text-[15px] font-extrabold hover:bg-navy hover:text-white"
+            >
+              Ask when it opens
+            </a>
           ) : null}
           <Link
             href={`/rides/${ride.slug}/`}

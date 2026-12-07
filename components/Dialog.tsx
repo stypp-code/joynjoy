@@ -41,7 +41,7 @@ export function Dialog({
         if (e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        "max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl rounded-card border-2 border-navy bg-ground p-0 text-navy shadow-hard backdrop:bg-navy/60",
+        "max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl rounded-card border-2 border-navy/15 bg-ground p-0 text-navy shadow-hard backdrop:bg-navy/60",
         side && "md:mr-0 md:ml-auto md:h-dvh md:max-h-none md:rounded-none md:border-y-0 md:border-r-0",
         className,
       )}
@@ -52,7 +52,7 @@ export function Dialog({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-navy bg-white hover:bg-aqua"
+          className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-navy/15 bg-white hover:bg-aqua"
         >
           <CloseGlyph />
         </button>

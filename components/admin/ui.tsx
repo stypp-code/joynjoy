@@ -60,7 +60,7 @@ export function OnOff({ on }: { on: boolean }) {
 /** Scrolling table frame with a sticky header and 48 px rows. */
 export function TableFrame({ children, label, minWidth = 760, className }: { children: ReactNode; label: string; minWidth?: number; className?: string }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className={cn("max-h-[560px] overflow-auto rounded-tile border-2 border-navy bg-white", className)}>
+    <div role="region" aria-label={label} tabIndex={0} className={cn("max-h-[560px] overflow-auto rounded-tile border-2 border-navy/15 bg-white", className)}>
       <table className="w-full text-left text-[15px]" style={{ minWidth }}>
         {children}
       </table>
@@ -98,9 +98,9 @@ export function EmptyState({ title, line, action }: { title: string; line: strin
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-col gap-4 rounded-tile border-2 border-navy bg-coral/15 p-5 md:flex-row md:items-center md:justify-between">
+    <div role="alert" className="flex flex-col gap-4 rounded-tile border-2 border-navy/15 bg-coral/15 p-5 md:flex-row md:items-center md:justify-between">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-navy bg-coral">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-navy/15 bg-coral">
           <CloseGlyph />
         </span>
         <div>
@@ -154,7 +154,7 @@ export function ConfirmDialog({
 
 export function StatCard({ label, value, line, icon }: { label: string; value: string; line?: string; icon: string }) {
   return (
-    <div className="rounded-card border-2 border-navy bg-white p-5 shadow-hard-sm">
+    <div className="rounded-card border-2 border-navy/15 bg-white p-5 shadow-hard-sm">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[15px] font-extrabold">{label}</p>
         <Icon name={icon} size={32} />

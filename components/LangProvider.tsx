@@ -32,7 +32,7 @@ export function LangSwitch({ className, dark }: { className?: string; dark?: boo
     <div
       role="group"
       aria-label="Language"
-      className={cn("inline-flex items-center gap-1 rounded-full border-2 border-navy p-0.5", dark && "border-white", className)}
+      className={cn("inline-flex items-center gap-1 rounded-full border-2 border-navy/15 p-0.5", dark && "border-white", className)}
     >
       <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")} className={item(lang === "en")}>
         EN

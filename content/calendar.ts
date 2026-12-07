@@ -1,4 +1,4 @@
-// Sample calendar used by Tickets, Booking and Admin. Closed and busy days are samples.
+// Sample calendar for the staff panel mock only (admin). Closed and busy days are samples; visitor pages do not use it.
 
 export const sampleMonth = { year: 2026, month: 11, label: "December 2026" }; // month is 0-based
 export const closedDays = [9, 23];

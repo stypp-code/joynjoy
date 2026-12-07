@@ -26,8 +26,7 @@ export const heroPill = "Mavinakurva, Honnavar · Open 10:30 AM – 5:30 PM";
 
 export const pickYourSplash: { title: string; href: string; pic: Pic }[] = [
   { title: "Water Rides", href: "/rides/", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "", pos: "50% 50%" } },
-  // TODO(confirm with park): there is no Dry Games page yet, so this opens the rides page.
-  { title: "Dry Games", href: "/rides/", pic: { src: "/images/photos/220-dry-zipline.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Dry Games", href: "/dry-games/", pic: { src: "/images/photos/220-dry-zipline.jpg", alt: "", pos: "50% 50%" } },
   { title: "Kids Zone", href: "/rides/childrens-play-area/", pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "", pos: "50% 50%" } },
   { title: "Adventure Resort", href: "/#resort", pic: { src: "/images/photos/30-resort-exterior.jpg", alt: "", pos: "50% 50%" } },
   { title: "Food Courts", href: "/food-and-shop/#dining", pic: { src: "/images/photos/40-food-lunch.jpg", alt: "", pos: "50% 50%" } },
@@ -36,24 +35,40 @@ export const pickYourSplash: { title: string; href: string; pic: Pic }[] = [
 /* ---------- 2. Offers (JoynJoyy-offers.png) ---------- */
 
 // The three tickets are cut-outs of the frame itself, so their words live in the alt text.
-export const offerCards = [
+// `src` is the ticket with the frame's background cut away. `layer` is a part that moves on its own,
+// lifted off the ticket (ASK US! sticker, confetti): ticket + layer at rest is exactly the frame.
+export type OfferCard = {
+  id: string;
+  src: string;
+  w: number;
+  h: number;
+  alt: string;
+  href: string;
+  layer?: { src: string; kind: "sticker" | "confetti"; origin?: string };
+};
+export const offerCards: OfferCard[] = [
   {
-    src: "/images/frames/offer-weekday.png",
+    id: "weekday",
+    src: "/images/frames/offer-weekday-card.png",
     w: 894,
     h: 457,
     alt: "Weekday Splash: Mon – Fri visits. Ask us!",
     href: "/offers/#weekday",
+    // sticker centre in the image: 716.5 x 324.5 of 894 x 457
+    layer: { src: "/images/frames/offer-weekday-sticker.png", kind: "sticker", origin: "80.15% 71.01%" },
   },
   {
-    src: "/images/frames/offer-birthday.png",
+    id: "birthday",
+    src: "/images/frames/offer-birthday-card.png",
     w: 464,
     h: 457,
     alt: "Free ticket in your birthday month. When the offer is shown on the website. Book before 8 AM, bring valid ID.",
-    // TODO(confirm with park): there is no birthday offer on the Offers page yet.
-    href: "/offers/",
+    href: "/offers/#birthday",
+    layer: { src: "/images/frames/offer-birthday-confetti.png", kind: "confetti" },
   },
   {
-    src: "/images/frames/offer-meals.png",
+    id: "meals",
+    src: "/images/frames/offer-meals-card.png",
     w: 446,
     h: 457,
     alt: "Pre-order meals: add food when you book online",
@@ -63,13 +78,6 @@ export const offerCards = [
 
 /* ---------- 3. Rides (JoynJoyy-rides.png) ---------- */
 
-export const ridesNav = [
-  { label: "Tickets", href: "/tickets/" },
-  { label: "Park Map", href: "/park-map/" },
-  { label: "Offers", href: "/offers/" },
-  { label: "Info", href: "/plan-your-visit/" },
-];
-
 export const rideWheel = {
   src: "/images/frames/lifebuoy-wheel.png",
   w: 1100,
@@ -77,12 +85,23 @@ export const rideWheel = {
   alt: "Ride types on a lifebuoy: Thrill, Water Slide. Family, Wave Pool. Chill, Lazy Crazy River. Little Ones, Kids' Play Area.",
 };
 
-export type RideCardData = { slug: string; title: string; tag: string; dots: number; line: string; pic: Pic };
+/** The four ride types drawn on the lifebuoy. Each one filters the ride cards. */
+export type RideCategory = "thrill" | "family" | "chill" | "little";
+export const rideCategories: { id: RideCategory; label: string }[] = [
+  { id: "thrill", label: "Thrill" },
+  { id: "family", label: "Family" },
+  { id: "chill", label: "Chill" },
+  { id: "little", label: "Little Ones" },
+];
+
+export type RideCardData = { slug: string; title: string; tag: string; dots: number; line: string; pic: Pic; category: RideCategory };
 export const rideCards: RideCardData[] = [
-  { slug: "water-slide", title: "Water Slide", tag: "Thrill · 120 cm+", dots: 5, line: "Twists, turns and a thrilling plunge.", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "The water slide tower", pos: "50% 50%" } },
-  { slug: "wave-pool", title: "Wave Pool", tag: "Family · 100 cm+", dots: 3, line: "Ride the surf like real ocean waves.", pic: { src: "/images/photos/14-wave-pool.jpg", alt: "Visitors in the wave pool", pos: "50% 50%" } },
-  { slug: "lazy-crazy-river", title: "Lazy Crazy River", tag: "Chill · 100 cm+", dots: 2, line: "Drift along gentle, winding currents.", pic: { src: "/images/photos/11-lazy-crazy-river.jpg", alt: "Rings floating down the lazy river", pos: "50% 50%" } },
-  { slug: "rain-dance", title: "Rain Dance", tag: "Party · All ages", dots: 3, line: "Dance to music under the showers.", pic: { src: "/images/photos/15-rain-dance.jpg", alt: "People dancing under the rain dance showers", pos: "50% 50%" } },
+  { category: "thrill", slug: "water-slide", title: "Water Slide", tag: "Thrill · 120 cm+", dots: 5, line: "Twists, turns and a thrilling plunge.", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "The water slide tower", pos: "50% 50%" } },
+  { category: "family", slug: "wave-pool", title: "Wave Pool", tag: "Family · 100 cm+", dots: 3, line: "Ride the surf like real ocean waves.", pic: { src: "/images/photos/14-wave-pool.jpg", alt: "Visitors in the wave pool", pos: "50% 50%" } },
+  { category: "chill", slug: "lazy-crazy-river", title: "Lazy Crazy River", tag: "Chill · 100 cm+", dots: 2, line: "Drift along gentle, winding currents.", pic: { src: "/images/photos/11-lazy-crazy-river.jpg", alt: "Rings floating down the lazy river", pos: "50% 50%" } },
+  { category: "family", slug: "rain-dance", title: "Rain Dance", tag: "Party · All ages", dots: 3, line: "Dance to music under the showers.", pic: { src: "/images/photos/15-rain-dance.jpg", alt: "People dancing under the rain dance showers", pos: "50% 50%" } },
+  // Not drawn in the frame: it sits to the right of the four cards, and is what "Little Ones" shows.
+  { category: "little", slug: "childrens-play-area", title: "Children's Play Area", tag: "Kids · up to 120 cm", dots: 1, line: "Small slides, climbing frames and water jets for little ones.", pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "Small slides and climbing frames in the kids' play area", pos: "50% 50%" } },
 ];
 
 /* ---------- 4. Coastal Cravings (s3-food.png) ---------- */
@@ -168,7 +187,8 @@ export const resortRooms = [
     tone: "coral" as const,
     line: "Ideal for schools, colleges and big groups.",
     cta: "Enquire for groups",
-    href: "/packages/#schools",
+    // No room booking page yet: the button opens WhatsApp with this message.
+    whatsapp: "Hi! I'd like to ask about a group stay in the dormitory at Joy n Joyy Adventure Resort.\nGroup size: \nDates: \nSchool, college or company: ",
     pic: { src: "/images/photos/32-dormitory.jpg", alt: "Rows of bunk beds in the dormitory", pos: "50% 50%" },
   },
   {
@@ -177,8 +197,8 @@ export const resortRooms = [
     tone: "teal" as const,
     line: "Comfortable rooms for couples and small families.",
     cta: "Book your stay",
-    // TODO(confirm with park): there is no room booking page yet, so this opens the custom trip planner.
-    href: "/contact/#custom-trip",
+    // TODO(confirm with park): no room booking page yet, so the button opens WhatsApp with this message.
+    whatsapp: "Hi! I'd like to book a Deluxe Room at Joy n Joyy Adventure Resort.\nDates: \nNumber of guests: ",
     pic: { src: "/images/photos/31-deluxe-room.jpg", alt: "A deluxe room with a double bed", pos: "50% 50%" },
   },
 ];
@@ -213,8 +233,7 @@ export const signupPic: Pic = { src: "/images/photos/hero-tube-slide.png", alt: 
 
 export const footerExplore = [
   { label: "Water Rides", href: "/rides/" },
-  // TODO(confirm with park): there is no Dry Games page yet.
-  { label: "Dry Games", href: "/rides/" },
+  { label: "Dry Games", href: "/dry-games/" },
   { label: "Adventure Resort", href: "/#resort" },
   { label: "Dining", href: "/food-and-shop/#dining" },
   { label: "Shopping", href: "/food-and-shop/#shop" },

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { BookCTA, Container, PageHero } from "@/components/Section";
+import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
-import { DiningCard, PickupNote, ShopCard } from "@/components/Cards";
+import { DiningCard, PickupNote, ShopCard, ShopPriceCard } from "@/components/Cards";
 import { Icon } from "@/components/Slot";
 import { dining, outsideFoodNote } from "@/content/dining";
-import { shopGroups } from "@/content/shop";
+import { shopCards, shopGroups, shopPhoto } from "@/content/shop";
 
 export const metadata: Metadata = {
   title: "Food and shop",
   description:
-    "Four ways to eat at Joy n Joyy (outside food is not allowed) and a park shop for swimwear, toys and souvenirs. Order online, collect at the park.",
+    "Two restaurants (veg and non-veg) with local coastal food, Taste of China, and snacks, drinks and ice cream. Outside food is not allowed. Park shop price list: swimwear, essentials and souvenirs.",
 };
 
 export default function FoodShopPage() {
@@ -17,11 +17,11 @@ export default function FoodShopPage() {
     <>
       <PageHero
         title="Food and shop"
-        line="Four kitchens inside the park, and a shop for everything you forgot to pack."
+        highlight="Food"
+        line="Coastal meals, Chinese, snacks and ice cream inside the park, and a shop for everything you forgot to pack."
         crumbs={[{ label: "Food and shop" }]}
-        band="coral"
       />
-      <Container className="py-10 pb-20 md:py-14 md:pb-24">
+      <Container className="py-12 md:py-16">
         <Tabs
           label="Food or shop"
           syncHash
@@ -31,8 +31,11 @@ export default function FoodShopPage() {
               label: "Dining",
               content: (
                 <>
-                  <p className="mb-6 flex items-center gap-3 rounded-tile border-2 border-navy bg-white p-4 text-[17px] font-extrabold">
-                    <Icon name="veg-plate" size={32} /> {outsideFoodNote} Menus and prices: [YOUR MEAL PRICES].
+                  <p className="mb-6 flex items-center gap-3 rounded-card bg-coral/15 p-4 text-[16px] font-extrabold md:text-[17px]">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-coral text-white">
+                      <Icon name="veg-plate" size={22} />
+                    </span>
+                    {outsideFoodNote}
                   </p>
                   <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
                     {dining.map((d) => (
@@ -47,22 +50,24 @@ export default function FoodShopPage() {
               label: "Shop",
               content: (
                 <>
-                  <PickupNote className="mb-6" href="/book/" />
+                  <PickupNote className="mb-6" />
                   <div className="grid gap-6 md:grid-cols-3">
-                    {shopGroups.map((g) => (
-                      <ShopCard key={g.id} g={g} />
+                    {shopCards.map((c) => (
+                      <ShopCard key={c.id} name={c.name} line={c.line} photo={shopPhoto} />
                     ))}
                   </div>
-                  <p className="mt-6 text-[16px] text-muted">
-                    About 35 items in all. The full list and prices go live with the online shop: [YOUR PRICES].
-                  </p>
+                  <SectionHeading className="mt-12" title="Shop price list" line="Prices in rupees." />
+                  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                    {shopGroups.map((g) => (
+                      <ShopPriceCard key={g.id} g={g} />
+                    ))}
+                  </div>
                 </>
               ),
             },
           ]}
         />
       </Container>
-      <BookCTA />
     </>
   );
 }

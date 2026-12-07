@@ -192,3 +192,42 @@ export const PlayIcon = ({ className }: P) => (
     <path d="M8 5.5v13l11-6.5z" />
   </svg>
 );
+
+/* Brand and UI glyphs for the shared header, drawer and action bar */
+export const WhatsAppIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.8l5.1-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.7 2.6 4.1 3.6 1.5.7 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.4z" />
+  </svg>
+);
+export const InstagramIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const FacebookIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21z" />
+  </svg>
+);
+export const YouTubeIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z" />
+  </svg>
+);
+export const MenuIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+export const CloseIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round">
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);
+export const CallIcon = ({ className }: P) => (
+  <svg {...base} viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M6.6 3.5l2.7-.6 1.9 4.4-1.8 1.5a12 12 0 0 0 5.8 5.8l1.5-1.8 4.4 1.9-.6 2.7c-.2.9-1 1.6-2 1.6C10.3 19 5 13.7 5 5.5c0-1 .7-1.8 1.6-2z" />
+  </svg>
+);

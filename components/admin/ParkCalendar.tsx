@@ -10,7 +10,7 @@ import { SampleTag } from "../Chip";
 import { AdminHeader, ConfirmDialog } from "./ui";
 import { CloseGlyph } from "../glyphs";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 
 export function ParkCalendar() {
   const toast = useToast();
@@ -25,12 +25,12 @@ export function ParkCalendar() {
   return (
     <>
       <AdminHeader title="Park calendar" icon="admin-calendar-cross" line="Click a day to close it or open it again." />
-      <p className="mb-5 flex items-start gap-3 rounded-tile border-2 border-navy bg-sun/40 p-4 text-[16px] font-bold">
+      <p className="mb-5 flex items-start gap-3 rounded-tile border-2 border-navy/15 bg-sun/40 p-4 text-[16px] font-bold">
         <CloseGlyph className="mt-1 shrink-0" /> Booking is switched off for closed days.
       </p>
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <section aria-labelledby="month-h" className="rounded-card border-2 border-navy bg-white p-4 md:p-5">
+        <section aria-labelledby="month-h" className="rounded-card border-2 border-navy/15 bg-white p-4 md:p-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 id="month-h" className="text-[20px] font-extrabold">{label}</h2>
             <SampleTag />
@@ -63,7 +63,7 @@ export function ParkCalendar() {
           </div>
         </section>
 
-        <section aria-labelledby="day-h" className="self-start rounded-card border-2 border-navy bg-white p-5">
+        <section aria-labelledby="day-h" className="self-start rounded-card border-2 border-navy/15 bg-white p-5">
           {day ? (
             <>
               <h2 id="day-h" className="text-[20px] font-extrabold">{dayLabel(day)} 2026</h2>
@@ -119,7 +119,7 @@ export function ParkCalendar() {
           }}
         >
           {seasons.map((s) => (
-            <fieldset key={s.id} className="rounded-card border-2 border-navy bg-white p-4">
+            <fieldset key={s.id} className="rounded-card border-2 border-navy/15 bg-white p-4">
               <legend className="px-1 text-[17px] font-extrabold">{s.name}</legend>
               <p className="text-[14px] text-muted">{s.months}</p>
               <label className="mt-3 block">

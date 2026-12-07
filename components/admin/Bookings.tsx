@@ -18,7 +18,7 @@ import { Dialog } from "../Dialog";
 import { SampleTag } from "../Chip";
 import { AdminHeader, ConfirmDialog, EmptyState, ErrorState, SampleCell, StatePreview, StatusChip, TableFrame, td, th, tr } from "./ui";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 
 export function Bookings() {
   const toast = useToast();
@@ -128,7 +128,7 @@ export function Bookings() {
               <div><dt className="text-[13px] font-extrabold text-muted">Visit date</dt><dd className="font-extrabold">{dateLabel(open.date)} 2026</dd></div>
               <div><dt className="text-[13px] font-extrabold text-muted">Booking</dt><dd className="font-extrabold break-all">{open.id}</dd></div>
             </dl>
-            <section className="rounded-tile border-2 border-navy bg-white p-4">
+            <section className="rounded-tile border-2 border-navy/15 bg-white p-4">
               <h3 className="font-extrabold">Tickets</h3>
               <ul className="mt-2 grid gap-1 text-[15px]">
                 {open.adult ? <li>{open.adult} x Adult, Rs 789</li> : null}

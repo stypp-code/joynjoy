@@ -9,20 +9,9 @@ import { Button } from "./Button";
 import { Icon } from "./Slot";
 import { CloseGlyph } from "./glyphs";
 
-const answer = (a: string) =>
-  a.split(/(\[[^\]]+\])/).map((part, i) =>
-    part.startsWith("[") ? (
-      <span key={i} className="rounded bg-sun/45 px-1 font-bold">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
+const toItems = (list: typeof faqs) => list.map((f) => ({ id: f.id, title: f.q, body: <p>{f.a}</p> }));
 
-const toItems = (list: typeof faqs) => list.map((f) => ({ id: f.id, title: f.q, body: <p>{answer(f.a)}</p> }));
-
-/** Search filters all twenty answers in the browser; with no search, three group tabs. */
+/** Search filters every answer in the browser; with no search, three group tabs. */
 export function FaqBrowser() {
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
@@ -38,8 +27,8 @@ export function FaqBrowser() {
           Search questions
         </label>
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
-            <Icon name="search" size={28} />
+          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate">
+            <Icon name="search" size={24} />
           </span>
           <input
             id="faq-search"
@@ -47,7 +36,7 @@ export function FaqBrowser() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Try: lockers, rain, height"
-            className="block min-h-14 w-full rounded-tile border-2 border-navy bg-white pr-14 pl-14 text-[17px] placeholder:text-muted/80"
+            className="block min-h-[52px] w-full rounded-full border-2 border-navy/15 bg-white pr-14 pl-12 text-[17px] placeholder:text-slate/70 focus:border-teal"
           />
           {q ? (
             <button
@@ -60,8 +49,8 @@ export function FaqBrowser() {
             </button>
           ) : null}
         </div>
-        <p aria-live="polite" className="mt-2 text-[15px] text-muted">
-          {query ? `${hits.length} ${hits.length === 1 ? "answer" : "answers"} for "${q.trim()}"` : "20 answers in three groups."}
+        <p aria-live="polite" className="mt-2 text-[15px] text-slate">
+          {query ? `${hits.length} ${hits.length === 1 ? "answer" : "answers"} for "${q.trim()}"` : `${faqs.length} answers in three groups.`}
         </p>
       </div>
 
@@ -69,11 +58,11 @@ export function FaqBrowser() {
         hits.length ? (
           <Accordion key={query} items={toItems(hits)} />
         ) : (
-          <div className="rounded-card border-2 border-navy bg-white p-6 shadow-hard md:p-8">
-            <p className="font-display text-[30px] leading-none tracking-wide uppercase">No answer for that yet</p>
+          <div className="rounded-card bg-white p-6 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-8">
+            <p className="font-splash text-[30px] leading-none uppercase">No answer for that yet</p>
             <p className="mt-3 text-[17px]">Try a shorter word, or ask us. We reply on WhatsApp.</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Button variant="dark" onClick={() => setQ("")}>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button variant="outline" onClick={() => setQ("")}>
                 Clear search
               </Button>
               <Button href={site.whatsappHref} variant="whatsapp">

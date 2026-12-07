@@ -2,10 +2,11 @@ import Image from "next/image";
 import { imageFor } from "@/lib/assets";
 import { cn } from "@/lib/cn";
 import { slotDef } from "@/content/slots";
+import { iconPaths } from "./icons";
 
 type SlotProps = {
   id: string;
-  /** Alt text for the finished picture. Required: every image gets an alt text slot. */
+  /** Alt text for the picture. Also the label on the navy card when there is no photo. */
   alt: string;
   className?: string;
   /** Fill the positioned parent instead of keeping the slot's own aspect ratio. */
@@ -14,29 +15,36 @@ type SlotProps = {
   decorative?: boolean;
   priority?: boolean;
   sizes?: string;
-  /** Extra line shown in the empty box, such as the hero video note. */
+  /** Short name shown on the navy card when there is no photo. */
   caption?: string;
+  /** Icon for the navy card. */
+  icon?: string;
 };
 
+/** Icon to show on the navy card for slots the park has no photo for. */
+function iconForSlot(id: string) {
+  if (id.includes("cars")) return "bumper-car";
+  if (id.includes("route-map") || id.includes("park-map")) return "map-pin";
+  if (id.includes("qr")) return "qr-code";
+  if (id.includes("confirmed")) return "check-badge";
+  if (id.includes("failed")) return "help-ring";
+  if (id.includes("offers")) return "gift-tag";
+  if (id.includes("team") || id.includes("guest")) return "family";
+  return "lifebuoy";
+}
+
 /**
- * A picture slot. If public/assets/<folder>/<id>.<ext> exists at build time it shows the file;
- * otherwise a labelled grey "Sample" box at the slot's exact aspect ratio.
+ * A picture slot. Shows the park's own photo when there is one; otherwise a navy card with an
+ * icon and a short name (no stock or generated pictures).
  */
-export function Slot({ id, alt, className, fill, decorative, priority, sizes, caption }: SlotProps) {
+export function Slot({ id, alt, className, fill, decorative, priority, sizes, caption, icon }: SlotProps) {
   const def = slotDef(id);
   const src = imageFor(id);
   const ratio = { aspectRatio: `${def.w} / ${def.h}` };
 
   if (src) {
     return fill ? (
-      <Image
-        src={src}
-        alt={decorative ? "" : alt}
-        fill
-        priority={priority}
-        sizes={sizes ?? "100vw"}
-        className={cn("object-cover", className)}
-      />
+      <Image src={src} alt={decorative ? "" : alt} fill priority={priority} sizes={sizes ?? "100vw"} className={cn("object-cover", className)} />
     ) : (
       <Image
         src={src}
@@ -51,55 +59,76 @@ export function Slot({ id, alt, className, fill, decorative, priority, sizes, ca
     );
   }
 
-  const real = def.kind === "photo";
+  return (
+    <NavyCard
+      icon={icon ?? iconForSlot(id)}
+      label={caption}
+      alt={decorative ? undefined : alt}
+      className={cn(fill ? "absolute inset-0" : "w-full", className)}
+      style={fill ? undefined : ratio}
+    />
+  );
+}
+
+/** Navy panel with a teal-ringed icon and an optional name: stands in where there is no photo. */
+export function NavyCard({
+  icon,
+  label,
+  alt,
+  className,
+  style,
+}: {
+  icon: string;
+  label?: string;
+  alt?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <div
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : `${alt} (placeholder ${id})`}
-      aria-hidden={decorative || undefined}
-      data-slot={id}
-      className={cn(
-        "grid place-items-center overflow-hidden border-2 border-dashed border-muted/60 bg-slot text-center",
-        fill ? "absolute inset-0 md:justify-items-end md:pr-[10%]" : "w-full",
-        className,
-      )}
-      style={fill ? undefined : ratio}
+      role={alt ? "img" : undefined}
+      aria-label={alt}
+      aria-hidden={alt ? undefined : true}
+      className={cn("relative isolate grid place-items-center overflow-hidden bg-navy text-center text-white", className)}
+      style={style}
     >
-      <div className="max-w-full px-3 py-2">
-        <p className="text-[13px] font-extrabold leading-tight break-all text-navy">{id}</p>
-        <p className="mt-0.5 text-[12px] font-bold text-muted">
-          {real ? "Real photo" : "Sample"} · {def.w}×{def.h}
-        </p>
-        {caption ? <p className="mx-auto mt-1 max-w-xs text-[12px] text-muted">{caption}</p> : null}
+      <svg aria-hidden className="absolute inset-x-0 bottom-[12%] -z-10 h-[40%] w-full opacity-[0.12]" preserveAspectRatio="none" viewBox="0 0 400 80">
+        {[10, 34, 58].map((y) => (
+          <path key={y} d={`M0 ${y} q 25 -10 50 0 t 50 0 t 50 0 t 50 0 t 50 0 t 50 0 t 50 0 t 50 0`} fill="none" stroke="#fff" strokeWidth="2" />
+        ))}
+      </svg>
+      <div className="flex flex-col items-center gap-3 px-4 py-5">
+        <span className="grid size-[64px] place-items-center rounded-full border-[3px] border-teal bg-white/5 text-sun">
+          <Icon name={icon} size={32} />
+        </span>
+        {label ? <span className="font-splash text-[20px] leading-tight tracking-[0.01em] uppercase">{label}</span> : null}
       </div>
     </div>
   );
 }
 
-/**
- * An icon slot (ICON-<name>). Icons sit next to a text label, so they are decorative.
- * Until the Gemini file arrives it shows a small dashed box; hover shows the slot ID.
- */
+/** A line icon from the site's own set. Icons sit next to a text label, so they are decorative. */
 export function Icon({ name, size = 32, className }: { name: string; size?: number; className?: string }) {
   const id = `ICON-${name}`;
   const src = imageFor(id);
   if (src) {
-    return (
-      <Image src={src} alt="" width={size} height={size} className={cn("shrink-0", className)} aria-hidden />
-    );
+    return <Image src={src} alt="" width={size} height={size} className={cn("shrink-0", className)} aria-hidden />;
   }
+  const d = iconPaths[name] ?? iconPaths["lifebuoy"];
   return (
-    <span
+    <svg
       aria-hidden
-      title={id}
-      data-slot={id}
-      className={cn(
-        "inline-grid shrink-0 place-items-center rounded-lg border-2 border-dashed border-current/45 text-[12px] leading-none font-extrabold opacity-80",
-        className,
-      )}
-      style={{ width: size, height: size }}
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn("shrink-0", className)}
     >
-      {size >= 56 ? <span className="px-1 break-all">{name}</span> : null}
-    </span>
+      <path d={d} />
+    </svg>
   );
 }

@@ -69,7 +69,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-white lg:grid lg:grid-cols-[260px_1fr]">
       <a
         href="#admin-main"
-        className="sr-only z-50 rounded-full border-2 border-navy bg-sun px-4 py-3 font-extrabold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-full border-2 border-navy/15 bg-sun px-4 py-3 font-extrabold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>

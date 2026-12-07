@@ -1,42 +1,45 @@
 import type { Metadata } from "next";
-import { BookCTA, Container, PageHero } from "@/components/Section";
+import { Container, PageHero } from "@/components/Section";
 import { DestinationCard } from "@/components/Cards";
-import { Slot } from "@/components/Slot";
+import { MapEmbed } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
 import { destinations } from "@/content/destinations";
 
 export const metadata: Metadata = {
   title: "Nearby places",
   description:
-    "Ten places near Joy n Joyy: Apsarakonda, Murudeshwara, Yana Caves, Idagunji, Mirjan Fort, OM Beach Gokarna and more. Make a day of it.",
+    "Ten places near Joy n Joyy, from Kandla Walk (5 km) and Apsarakonda (6 km) to Murudeshwara (30 km), OM Beach Gokarna (35 km) and Yana Caves (40 km).",
 };
 
 export default function NearbyPage() {
   return (
     <>
       <PageHero
-        title="Nearby"
-        line="Make it a trip. Ten places on the coast and in the hills, before or after your splash."
-        crumbs={[{ label: "Nearby places" }]}
-        band="lime"
+        title="Nearby places"
+        highlight="Nearby"
+        line="Make it a trip. Ten places on the coast and in the hills, from 5 to 40 km away."
+        crumbs={[{ label: "Plan your visit", href: "/plan-your-visit/" }, { label: "Nearby places" }]}
       />
-      <Container className="py-10 pb-20 md:py-14 md:pb-24">
-        <div className="mb-10 overflow-hidden rounded-card border-2 border-navy shadow-hard">
-          <Slot id="ART-route-map" alt="Map of the park and the ten nearby places" caption="Use a real map export with the ten places marked." />
-        </div>
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <Container className="py-12 md:py-16">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-5">
           {destinations.map((d) => (
             <li key={d.id}>
               <DestinationCard d={d} />
             </li>
           ))}
         </ul>
-        <div className="mt-10 flex flex-col gap-4 rounded-card border-2 border-navy bg-coral p-5 md:flex-row md:items-center md:justify-between">
-          <p className="text-[18px] font-extrabold">Want us to plan the whole trip, stay and all?</p>
-          <Button href="/contact/#custom-trip" variant="dark" arrow>Plan a custom trip</Button>
+        <p className="mt-4 text-[15px] text-slate">Distances are from the park, by road.</p>
+        <h2 className="mt-12 mb-5 font-splash text-[clamp(28px,6vw,44px)] leading-none uppercase">Where the park is</h2>
+        <MapEmbed />
+        <div className="mt-10 flex flex-col gap-4 rounded-card bg-navy p-6 text-white md:flex-row md:items-center md:justify-between md:p-8">
+          <p className="font-splash text-[26px] leading-tight uppercase md:text-[32px]">
+            Want help planning the <span className="text-sun">whole trip?</span>
+          </p>
+          <Button href="/contact/#custom-trip" arrow>
+            Plan a custom trip
+          </Button>
         </div>
       </Container>
-      <BookCTA />
     </>
   );
 }

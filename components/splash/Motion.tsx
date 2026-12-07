@@ -1,7 +1,18 @@
 "use client";
 
-import { LazyMotion, MotionConfig, domAnimation, m } from "motion/react";
-import type { ReactNode } from "react";
+import { LazyMotion, MotionConfig, domAnimation, m, useReducedMotion, type Variants } from "motion/react";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+
+/**
+ * Reduced-motion preference, read only after the first render so the server HTML and the
+ * first client render match (reading it straight away causes a hydration mismatch).
+ */
+export function useReducedAfterMount() {
+  const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted && !!reduce;
+}
 
 /** Soft landing for the fade-up. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
@@ -39,5 +50,124 @@ export function Reveal({ children, className, as = "div", id }: RevealProps) {
     >
       {children}
     </Tag>
+  );
+}
+
+/* ------------------------------------------------------------------
+   Stage and Item: gentle, once-only scroll animations for the homepage
+   sections. A Stage starts when 30% of it is on screen; each Item inside
+   plays one preset. Transform and opacity only (plus a clip-path wipe).
+   Phones (below 768px) play everything in about half the time.
+   ------------------------------------------------------------------ */
+
+const SpeedContext = createContext(1);
+
+type StageTag = "section" | "div" | "footer";
+export function Stage({
+  as = "div",
+  children,
+  className,
+  style,
+  id,
+  amount = 0.3,
+  ...aria
+}: {
+  as?: StageTag;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  id?: string;
+  amount?: number;
+  "aria-labelledby"?: string;
+  "aria-label"?: string;
+}) {
+  const reduce = useReducedAfterMount();
+  const [speed, setSpeed] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) setSpeed(0.55);
+  }, []);
+  const Tag = m[as];
+  return (
+    <SpeedContext.Provider value={speed}>
+      <Tag
+        id={id}
+        className={className}
+        style={style}
+        {...aria}
+        initial={reduce ? false : "hidden"}
+        whileInView="show"
+        viewport={{ once: true, amount }}
+      >
+        {children}
+      </Tag>
+    </SpeedContext.Provider>
+  );
+}
+
+export type Preset = "rise" | "fade" | "right" | "pop" | "wipe" | "spin" | "fly" | "pulse" | "ripple";
+
+const presets: Record<Preset, (from?: { x?: number; y?: number; r?: number }) => { hidden: object; show: object }> = {
+  rise: () => ({ hidden: { opacity: 0, y: 28 }, show: { opacity: 1, y: 0 } }),
+  fade: () => ({ hidden: { opacity: 0 }, show: { opacity: 1 } }),
+  right: () => ({ hidden: { opacity: 0, x: 56 }, show: { opacity: 1, x: 0 } }),
+  pop: () => ({ hidden: { opacity: 0, scale: 0.3 }, show: { opacity: 1, scale: 1 } }),
+  wipe: () => ({ hidden: { clipPath: "inset(100% 0% 0% 0%)" }, show: { clipPath: "inset(0% 0% 0% 0%)" } }),
+  spin: () => ({ hidden: { opacity: 0, scale: 0.4, rotate: -180 }, show: { opacity: 1, scale: 1, rotate: 0 } }),
+  fly: (f = {}) => ({ hidden: { opacity: 0, x: f.x ?? 0, y: f.y ?? 60, rotate: f.r ?? 0 }, show: { opacity: 1, x: 0, y: 0, rotate: 0 } }),
+  pulse: () => ({ hidden: { scale: 1 }, show: { scale: [1, 1.07, 1] } }),
+  ripple: () => ({ hidden: { opacity: 0, scale: 1 }, show: { opacity: [0, 0.9, 0], scale: [1, 1.05, 1.55] } }),
+};
+
+type ItemTag = "div" | "li" | "span" | "p" | "figure" | "header" | "ul";
+export function Item({
+  as = "div",
+  v = "rise",
+  delay = 0,
+  duration = 0.55,
+  from,
+  children,
+  className,
+  style,
+  ...rest
+}: {
+  as?: ItemTag;
+  v?: Preset;
+  delay?: number;
+  duration?: number;
+  from?: { x?: number; y?: number; r?: number };
+  children?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  "aria-hidden"?: boolean;
+  "aria-label"?: string;
+  role?: string;
+}) {
+  const k = useContext(SpeedContext);
+  const reduce = useReducedAfterMount();
+  if (v === "ripple" && reduce) return null;
+  const p = presets[v](from);
+  const variants: Variants = {
+    hidden: p.hidden as Variants[string],
+    show: { ...(p.show as object), transition: { duration: duration * k, delay: delay * k, ease: EASE } },
+  };
+  const Tag = m[as];
+  return (
+    <Tag className={className} style={style} variants={variants} {...rest}>
+      {children}
+    </Tag>
+  );
+}
+
+/** A path that draws itself in (stroke-dashoffset) when its Stage plays. */
+export function DrawPath({ d, duration = 1, delay = 0, ...props }: { d: string; duration?: number; delay?: number } & React.SVGProps<SVGPathElement>) {
+  const k = useContext(SpeedContext);
+  const { style, ...rest } = props;
+  void style;
+  return (
+    <m.path
+      d={d}
+      {...(rest as object)}
+      variants={{ hidden: { pathLength: 0 }, show: { pathLength: 1, transition: { duration: duration * k, delay: delay * k, ease: "easeInOut" } } }}
+    />
   );
 }

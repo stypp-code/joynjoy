@@ -6,11 +6,11 @@ export type Tone = "white" | "lime" | "aqua" | "coral" | "sun" | "orange" | "nav
 
 const tones: Record<Tone, string> = {
   white: "bg-white text-navy",
-  lime: "bg-lime text-navy",
-  aqua: "bg-aqua text-navy",
+  lime: "bg-teal text-navy",
+  aqua: "bg-teal text-navy",
   coral: "bg-coral text-navy",
   sun: "bg-sun text-navy",
-  orange: "bg-orange text-navy",
+  orange: "bg-coral text-navy",
   navy: "bg-navy text-white",
   ground: "bg-ground text-navy",
   slot: "bg-slot text-navy",
@@ -31,7 +31,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border-2 border-navy font-extrabold whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full font-extrabold whitespace-nowrap",
         size === "sm" ? "px-2.5 py-0.5 text-[12px]" : "px-3.5 py-1 text-[14px]",
         tones[tone],
         className,
@@ -78,9 +78,8 @@ export function ChipButton({
       aria-controls={controls}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border-2 border-navy px-4 text-[15px] font-extrabold whitespace-nowrap transition",
-        "active:translate-x-0.5 active:translate-y-0.5",
-        selected ? "bg-navy text-white shadow-hard-sm" : "bg-white text-navy hover:bg-aqua",
+        "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 text-[15px] font-extrabold whitespace-nowrap transition-colors",
+        selected ? "border-navy bg-navy text-white" : "border-navy/15 bg-white text-navy hover:border-teal hover:bg-teal/15",
         className,
       )}
     >

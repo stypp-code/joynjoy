@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookCTA, Container, PageHero } from "@/components/Section";
+import { Container, PageHero } from "@/components/Section";
 import { PackagesBrowser } from "@/components/PackagesBrowser";
 
 export const metadata: Metadata = {
   title: "Packages",
   description:
-    "Time passes (Wave Rider Rs 50,000, Tide Surfer Rs 1,00,000, Splash Master Rs 2,00,000), school and college tiers, corporate packages and associate plans.",
+    "Time-sharing plans (Wave Rider ₹50,000, Tide Surfer ₹1,00,000, Splash Master ₹2,00,000), corporate plans, school and college plans, and partner plans.",
 };
 
 export default function PackagesPage() {
@@ -14,19 +14,21 @@ export default function PackagesPage() {
     <>
       <PageHero
         title="Packages"
-        line="Time passes, school and college groups, corporate days and associate plans. Each has a short enquiry form."
+        line="Time-sharing plans, corporate plans, schools and colleges, and partners. Ask about any of them on WhatsApp."
         crumbs={[{ label: "Offers", href: "/offers/" }, { label: "Packages" }]}
-        band="aqua"
       >
         <nav aria-label="Offers and packages" className="flex flex-wrap gap-2">
-          <Link href="/offers/" className="inline-flex min-h-12 items-center rounded-full border-2 border-navy bg-white px-5 font-extrabold hover:bg-sun">Offers</Link>
-          <span aria-current="page" className="inline-flex min-h-12 items-center rounded-full border-2 border-navy bg-navy px-5 font-extrabold text-white">Packages</span>
+          <Link href="/offers/" className="inline-flex min-h-12 items-center rounded-full border-2 border-white px-5 font-extrabold text-white hover:bg-white hover:text-navy">
+            Offers
+          </Link>
+          <span aria-current="page" className="inline-flex min-h-12 items-center rounded-full bg-sun px-5 font-extrabold text-navy">
+            Packages
+          </span>
         </nav>
       </PageHero>
-      <Container className="py-10 pb-20 md:py-14 md:pb-24">
+      <Container className="py-12 md:py-16">
         <PackagesBrowser />
       </Container>
-      <BookCTA />
     </>
   );
 }

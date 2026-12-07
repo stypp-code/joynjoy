@@ -8,12 +8,12 @@
 @theme {
   --color-*: initial;
   --color-navy: #0b1f4d; /* text, outlines, shadows, dark bands, footer */
-  --color-aqua: #36c2ee; /* water, links on dark, hover, info, the aqua band */
+  --color-aqua: #5ccccc; /* inner pages: hover, info and selected states (the same teal as the homepage) */
   --color-sun: #fcb424; /* primary buttons and highlights only */
   --color-coral: #f96c54; /* offers, thrill rides, hot tags */
-  --color-lime: #b8f23a; /* New, Best value, Open now stickers; WhatsApp */
-  --color-orange: #ff7a1a; /* the top "Open all year" strip only */
-  --color-ground: #f2fbfd; /* page background */
+  --color-lime: #5ccccc; /* retired: lime is now the homepage teal */
+  --color-orange: #f96c54; /* retired: the orange strip is gone; anything left on it shows as coral */
+  --color-ground: #f6f8fc; /* page background (off-white) */
   --color-muted: #3f566b; /* secondary text on the ground */
   --color-white: #ffffff;
   --color-slot: #dde6ec; /* placeholder slots, disabled controls */
@@ -30,10 +30,11 @@
   --radius-card: 22px;
   --radius-tile: 16px;
 
-  --shadow-hard: 5px 5px 0 0 #0b1f4d;
-  --shadow-hard-sun: 5px 5px 0 0 #fcb424;
-  --shadow-hard-white: 5px 5px 0 0 #ffffff;
-  --shadow-hard-sm: 3px 3px 0 0 #0b1f4d;
+  /* Soft shadows, as on the homepage cards (the old hard offset shadows are retired) */
+  --shadow-hard: 0 12px 32px rgb(11 31 77 / 0.1);
+  --shadow-hard-sun: 0 10px 24px rgb(252 180 36 / 0.35);
+  --shadow-hard-white: 0 12px 32px rgb(0 0 0 / 0.25);
+  --shadow-hard-sm: 0 6px 16px rgb(11 31 77 / 0.12);
 
   --text-shadow-hard: 4px 4px 0 #0b1f4d;
   --text-shadow-hard-sm: 2px 2px 0 #0b1f4d;
@@ -55,9 +56,10 @@
 
 @theme inline {
   --font-*: initial;
-  --font-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+  /* Uppercase headings everywhere use Lilita One, as on the homepage */
+  --font-display: var(--font-lilita), Impact, sans-serif;
   /* Lilita One: uppercase display headings in the new homepage sections */
-  --font-splash: var(--font-lilita), var(--font-anton), Impact, sans-serif;
+  --font-splash: var(--font-lilita), Impact, sans-serif;
   --font-body: var(--font-nunito), system-ui, sans-serif;
   --font-kannada: var(--font-kannada-src), var(--font-nunito), sans-serif;
 }
@@ -109,6 +111,15 @@
 }
 
 @layer utilities {
+  /* Chip rows on phones fade out at the edges, so the next chip hints there is more */
+  .edge-fade {
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 36px), transparent 100%);
+  }
+  @media (min-width: 768px) {
+    .edge-fade {
+      mask-image: none;
+    }
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }
@@ -164,5 +175,202 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Shared header: the full-screen phone menu. Links slide in 40ms apart.
+   ------------------------------------------------------------------ */
+@layer utilities {
+  .drawer::backdrop {
+    background: rgb(11 31 77 / 0.7);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .drawer[open] {
+      animation: drawer-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .drawer[open] .drawer-item {
+      animation: drawer-item 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      opacity: 0;
+      translate: 24px 0;
+    }
+  }
+  @keyframes drawer-item {
+    from {
+      opacity: 0;
+      translate: 28px 0;
+    }
+  }
+}
+
+/* Homepage rides: the lifebuoy floats, the water lines drift, a hovered ride type pulses. */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .buoy-float {
+      animation: buoy-float 4s ease-in-out 1.4s infinite;
+    }
+    .wave-drift {
+      animation: wave-drift 12s linear infinite alternate;
+    }
+  }
+  @keyframes buoy-float {
+    0%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    50% {
+      translate: 0 -6px;
+      rotate: 1.5deg;
+    }
+  }
+  @keyframes wave-drift {
+    to {
+      translate: -40px 0;
+    }
+  }
+  @keyframes ring-pulse {
+    0%,
+    100% {
+      scale: 1;
+    }
+    50% {
+      scale: 1.05;
+    }
+  }
+}
+
+/* Homepage offers: the birthday ticket's confetti drifts 6px down and back. */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .confetti-drift {
+      animation: confetti-drift 4s ease-in-out 1.6s infinite;
+    }
+  }
+  @keyframes confetti-drift {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 6px;
+    }
+  }
+}
+
+/* Homepage hero, on load: panels slide in (left, up, right) then zoom slowly; words pop; cards rise; the wave breathes. */
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-in-l {
+      animation:
+        hero-in-l 0.8s cubic-bezier(0.22, 1, 0.36, 1) both,
+        hero-zoom 12s ease-out 0.8s both;
+    }
+    .hero-in-u {
+      animation:
+        hero-in-u 0.8s cubic-bezier(0.22, 1, 0.36, 1) both,
+        hero-zoom 12s ease-out 0.8s both;
+    }
+    .hero-in-r {
+      animation:
+        hero-in-r 0.8s cubic-bezier(0.22, 1, 0.36, 1) both,
+        hero-zoom 12s ease-out 0.8s both;
+    }
+    .hero-pop {
+      animation: hero-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .hero-rise {
+      animation: hero-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .hero-wave {
+      transform-origin: 50% 60%;
+      animation: hero-wave 5s ease-in-out 1s infinite alternate;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+    .hero-in-l,
+    .hero-in-u,
+    .hero-in-r {
+      animation-duration: 0.4s, 12s;
+      animation-delay: 0s, 0.4s;
+    }
+    .hero-pop,
+    .hero-rise {
+      animation-duration: 0.4s;
+    }
+  }
+  @keyframes hero-in-l {
+    from {
+      translate: -30px 0;
+    }
+  }
+  @keyframes hero-in-u {
+    from {
+      translate: 0 30px;
+    }
+  }
+  @keyframes hero-in-r {
+    from {
+      translate: 30px 0;
+    }
+  }
+  @keyframes hero-zoom {
+    from {
+      scale: 1;
+    }
+    to {
+      scale: 1.05;
+    }
+  }
+  @keyframes hero-pop {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      translate: 0 28px;
+    }
+  }
+  @keyframes hero-wave {
+    to {
+      translate: 0 3px;
+      scale: 1 0.82;
+    }
+  }
+  /* Coastal cravings: dish rows glide in opposite directions; hovering pauses them. */
+  @media (prefers-reduced-motion: no-preference) {
+    .marquee-l {
+      animation: marquee-l 40s linear infinite;
+    }
+    .marquee-r {
+      animation: marquee-r 40s linear infinite;
+    }
+    .marquee:hover .marquee-l,
+    .marquee:hover .marquee-r {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes marquee-l {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: -50% 0;
+    }
+  }
+  @keyframes marquee-r {
+    from {
+      translate: -50% 0;
+    }
+    to {
+      translate: 0 0;
+    }
   }
 }

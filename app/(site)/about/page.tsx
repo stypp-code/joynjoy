@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { BookCTA, Container, PageHero, SectionHeading } from "@/components/Section";
+import Image from "next/image";
+import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
-import { Slot, Icon } from "@/components/Slot";
+import { Icon } from "@/components/Slot";
 import { Button } from "@/components/Button";
 import { CareersList } from "@/components/CareersList";
+import { careersEmail, careersIntro, jobCount, jobTeams } from "@/content/jobs";
 import { site } from "@/content/site";
 import { rides } from "@/content/rides";
 import { services } from "@/content/services";
-import { dining } from "@/content/dining";
 
 export const metadata: Metadata = {
   title: "About us",
   description:
-    "Joy n Joyy is North Kanara's first water park, at Mavinakurva near Honnavar on the Sharavati river. Meet the team, see green design plans and open jobs.",
+    "Joy n Joyy is North Kanara's first water park, at Mavinakurva near Honnavar on the Sharavati river. A venture of Atharva Adventures and Resorts Pvt. Ltd. See the park and open jobs.",
 };
 
 const openRides = rides.filter((r) => !r.comingSoon).length;
@@ -22,20 +23,18 @@ const facts = [
   { icon: "open-sign", big: "All year", line: "Open every season" },
   { icon: "water-slide", big: `${openRides} + ${soonRides}`, line: `${openRides} attractions open, ${soonRides} coming soon` },
   { icon: "help-ring", big: String(services.length), line: "Guest services" },
-  { icon: "veg-plate", big: String(dining.length), line: "Places to eat" },
   { icon: "map-pin", big: "2.5 km", line: "From Honnavar" },
 ];
 
-function Placeholder({ label, children }: { label: string; children?: React.ReactNode }) {
-  return (
-    <div className="rounded-card border-2 border-dashed border-navy bg-white p-5 md:p-6">
-      <p className="text-[17px]">
-        <span className="rounded bg-sun/45 px-1 font-bold">{label}</span>
-      </p>
-      {children}
-    </div>
-  );
-}
+const gallery = [
+  { src: "/images/photos/01-castle-entrance-gate.jpg", alt: "The castle entrance gate" },
+  { src: "/images/photos/14-wave-pool.jpg", alt: "The wave pool" },
+  { src: "/images/photos/11-lazy-crazy-river.jpg", alt: "The Lazy Crazy River" },
+  { src: "/images/photos/15-rain-dance.jpg", alt: "The rain dance" },
+  { src: "/images/photos/30-resort-exterior.jpg", alt: "The resort" },
+];
+
+const shadow = "shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
 
 export default function AboutPage() {
   const park = (
@@ -45,48 +44,33 @@ export default function AboutPage() {
           <p className="text-[20px] leading-snug font-bold md:text-[24px]">
             Joy n Joyy is North Kanara&rsquo;s first water park, at Mavinakurva near Honnavar, Karnataka, on the Sharavati river.
           </p>
-          <p className="mt-4 text-[17px]">It is run by {site.company} It is open all year.</p>
-          <p className="mt-4 text-[16px] text-muted">{site.address}</p>
+          <p className="mt-4 text-[17px]">{site.venture} It is open all year.</p>
+          <p className="mt-4 text-[16px] text-slate">{site.address}</p>
         </div>
-        <div className="overflow-hidden rounded-card border-2 border-navy shadow-hard">
-          <Slot id="PHOTO-gallery-01" alt="The park from the river side" />
+        <div className={`relative aspect-[4/3] overflow-hidden rounded-card ${shadow}`}>
+          <Image src={gallery[0].src} alt={gallery[0].alt} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
         </div>
       </div>
 
-      <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+      <ul className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
         {facts.map((f) => (
-          <li key={f.line} className="flex flex-col gap-2 rounded-card border-2 border-navy bg-white p-4 shadow-hard-sm">
-            <Icon name={f.icon} size={40} />
-            <span className="font-display text-[34px] leading-none">{f.big}</span>
+          <li key={f.line} className={`flex flex-col gap-2 rounded-card bg-white p-4 ${shadow}`}>
+            <span className="grid size-11 place-items-center rounded-full bg-teal/25 text-navy">
+              <Icon name={f.icon} size={24} />
+            </span>
+            <span className="font-splash text-[32px] leading-none">{f.big}</span>
             <span className="text-[15px] font-bold">{f.line}</span>
           </li>
         ))}
       </ul>
 
-      <section aria-labelledby="team" className="mt-14">
-        <SectionHeading id="team" title="The team" line="Six people behind the park. Real photos and names go in when the team approves them." />
-        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-          {["01", "02", "03", "04", "05", "06"].map((n) => (
-            <li key={n} className="overflow-hidden rounded-card border-2 border-navy bg-white shadow-hard-sm">
-              <div className="border-b-2 border-navy">
-                <Slot id={`PHOTO-team-${n}`} alt="Team member photo" />
-              </div>
-              <div className="p-3">
-                <p className="text-[16px] font-extrabold">[NAME]</p>
-                <p className="text-[14px] text-muted">[ROLE]</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section aria-labelledby="gallery" className="mt-14">
-        <SectionHeading id="gallery" title="Gallery" line="Real photos of the park, added when the park sends them." />
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {["02", "03", "04", "05"].map((n, i) => (
-            <li key={n} className={i === 0 ? "sm:col-span-2 sm:row-span-2" : undefined}>
-              <div className="h-full overflow-hidden rounded-card border-2 border-navy">
-                <Slot id={`PHOTO-gallery-${n}`} alt={`Park photo ${n}`} />
+        <SectionHeading id="gallery" title="Gallery" line="Photos from the park." />
+        <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          {gallery.slice(1).map((g, i) => (
+            <li key={g.src} className={i === 0 ? "col-span-2 row-span-2" : undefined}>
+              <div className={`relative h-full overflow-hidden rounded-card ${i === 0 ? "aspect-[4/3]" : "aspect-[4/3] lg:aspect-auto lg:min-h-[140px]"}`}>
+                <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
               </div>
             </li>
           ))}
@@ -95,44 +79,16 @@ export default function AboutPage() {
     </>
   );
 
-  const green = (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <div>
-        <h2 className="font-display text-[34px] leading-none tracking-wide uppercase md:text-[44px]">Green design</h2>
-        <p className="mt-4 text-[17px]">
-          How the park is built to save water and energy, and to sit lightly by the Sharavati river.
-        </p>
-      </div>
-      <Placeholder label="[GREEN DESIGN DETAILS: park to supply]">
-        <p className="mt-3 text-[15px] text-muted">
-          Replace this with what the park actually does, for example how pool water is treated and reused. Nothing is filled in until the park confirms it.
-        </p>
-      </Placeholder>
-    </div>
-  );
-
-  const environment = (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <div>
-        <h2 className="font-display text-[34px] leading-none tracking-wide uppercase md:text-[44px]">Environment</h2>
-        <p className="mt-4 text-[17px]">The park&rsquo;s environmental and occupational health and safety policy, in short.</p>
-        <Button href="/policies/environmental-health-and-safety/" variant="outline" className="mt-5" arrow>
-          Read the full policy
-        </Button>
-      </div>
-      <Placeholder label="[ENVIRONMENT POLICY SUMMARY: park to supply]" />
-    </div>
-  );
-
   const careers = (
     <>
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="font-display text-[34px] leading-none tracking-wide uppercase md:text-[44px]">Work with us</h2>
-          <p className="mt-3 max-w-2xl text-[17px]">Open roles by team. Every job is at the park in Mavinakurva, Honnavar.</p>
+          <h2 className="font-splash text-[clamp(30px,6vw,44px)] leading-none uppercase">Work with us</h2>
+          <p className="mt-3 max-w-2xl text-[17px]">{careersIntro}</p>
+          <p className="mt-2 text-[16px] font-extrabold">{jobCount} open positions in {jobTeams.length} teams.</p>
         </div>
-        <Button href={`mailto:${site.email}`} variant="ghost">
-          Or email {site.email}
+        <Button href={`mailto:${careersEmail}?subject=${encodeURIComponent("Job application")}`} variant="ghost">
+          Or email your CV to {careersEmail}
         </Button>
       </div>
       <CareersList />
@@ -143,23 +99,20 @@ export default function AboutPage() {
     <>
       <PageHero
         title="About us"
+        highlight="us"
         line="A water park on the Sharavati river, built for families, schools and teams from the coast and beyond."
         crumbs={[{ label: "About us" }]}
-        band="coral"
       />
-      <Container className="py-10 pb-20 md:py-14 md:pb-24">
+      <Container className="py-12 md:py-16">
         <Tabs
           label="About sections"
           syncHash
           tabs={[
             { id: "the-park", label: "The park", content: park },
-            { id: "green-design", label: "Green design", content: green },
-            { id: "environment", label: "Environment", content: environment },
             { id: "careers", label: "Careers", content: careers },
           ]}
         />
       </Container>
-      <BookCTA />
     </>
   );
 }

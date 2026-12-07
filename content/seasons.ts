@@ -1,45 +1,47 @@
-// One set of hours (section 9). The "10:00 AM to 6:00 PM" line on one old page is not used.
+// Park hours by season. Open all year; only the closing time changes.
 
 export const seasons = [
-  {
-    id: "summer",
-    name: "Summer",
-    months: "March to June 15",
-    weekday: "10:30 AM to 5:30 PM",
-    weekend: "10:30 AM to 6:00 PM",
-  },
-  {
-    id: "monsoon",
-    name: "Monsoon",
-    months: "June 16 to September",
-    weekday: "10:30 AM to 5:00 PM",
-    weekend: "10:30 AM to 5:30 PM",
-  },
-  {
-    id: "winter",
-    name: "Winter",
-    months: "October to February",
-    weekday: "10:30 AM to 5:30 PM",
-    weekend: "10:30 AM to 6:00 PM",
-  },
+  { id: "summer", name: "Summer", months: "Mar – Jun 15", weekday: "10:30 AM – 5:30 PM", weekend: "10:30 AM – 6:00 PM" },
+  { id: "monsoon", name: "Monsoon", months: "Jun 16 – Sep", weekday: "10:30 AM – 5:00 PM", weekend: "10:30 AM – 5:30 PM" },
+  { id: "winter", name: "Winter", months: "Oct – Feb", weekday: "10:30 AM – 5:30 PM", weekend: "10:30 AM – 6:00 PM" },
 ] as const;
 
-// Sample "today" for the strip: a winter weekend.
-export const today = {
-  hours: "10:30 AM to 6:00 PM",
-  label: "Open all year. Today 10:30 AM to 6:00 PM",
-  status: "Open now",
-  rain: "No rain",
-  crowd: "Crowd: moderate",
-};
-
 export const rainPolicy = {
-  short: "Weekends stay open in the rain. Online tickets can be rescheduled free.",
+  short: "Weekends stay open in the rain. Online tickets can be rescheduled (see the reschedule rules).",
   lines: [
     "Weekends stay open in the rain.",
-    "Weekdays: gates open when weather allows.",
-    "Online tickets can be rescheduled free.",
+    "Weekdays: gates open when the weather allows.",
+    "Online tickets can be rescheduled once, free, up to 12 AM the day before your visit.",
   ],
 };
 
-export const refundRule = "[YOUR REFUND RULE]";
+// TODO(confirm with park): joynjoyy.com Terms & Conditions and Refund/Return page say tickets are non-refundable, and FAQ says full refund 24h before; this conflicts with the Cancellation page used here.
+export const ticketPolicy = {
+  reschedule: {
+    title: "Reschedule",
+    lines: [
+      "Free, with one change per booking.",
+      "Up to 12 AM on the day before your visit.",
+      "Pick a new date within 90 days.",
+      "If the new ticket costs more, pay the difference. If it costs less, the difference is not refunded.",
+      "A rescheduled booking can't be cancelled.",
+    ],
+    how: "On joynjoyy.com go to My Bookings, enter your mobile number and the OTP, then select the booking.",
+  },
+  cancellation: {
+    title: "Cancellation",
+    lines: [
+      "48 hours or more before your visit: 95% refund.",
+      "Less than 48 hours before your visit: 85% refund.",
+      "No cancellation on the day of the visit.",
+      "No refund if you don't come.",
+    ],
+  },
+  refund: {
+    title: "Refunds",
+    lines: ["Refunds take 4–7 working days.", "They go back to the original payment method."],
+  },
+};
+
+/** One-line summary for small spaces. */
+export const refundRule = "95% refund up to 48 hours before your visit, 85% after that; no cancellation on the visit day.";

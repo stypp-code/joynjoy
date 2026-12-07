@@ -9,7 +9,7 @@ import { Slot } from "../Slot";
 import { AdminHeader, ConfirmDialog, EmptyState, Ph, SampleCell, StatePreview, TableFrame, td, th, tr } from "./ui";
 import { PlusGlyph } from "../glyphs";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 
 type Item = { name: string; group: string; price: string; on: boolean; sizes?: string; stock?: number };
 
@@ -55,7 +55,7 @@ export function ItemsScreen({
         }
       />
       {preview === "error" ? (
-        <div className="rounded-tile border-2 border-navy bg-coral/15 p-5" role="alert">
+        <div className="rounded-tile border-2 border-navy/15 bg-coral/15 p-5" role="alert">
           <p className="text-[18px] font-extrabold">Could not load the items</p>
           <p className="text-[15px]">Check the connection and try again. Nothing was changed.</p>
           <Button variant="dark" size="sm" className="mt-3" onClick={() => setPreview("normal")}>Try again</Button>
@@ -123,7 +123,7 @@ export function ItemsScreen({
               toast("Changes saved");
             }}
           >
-            <div className="w-40 overflow-hidden rounded-tile border-2 border-navy">
+            <div className="w-40 overflow-hidden rounded-tile border-2 border-navy/15">
               <Slot id={photoSlot} alt="Item photo" />
             </div>
             <p className="-mt-2 text-[14px] text-muted">Photo upload opens when the panel is live.</p>

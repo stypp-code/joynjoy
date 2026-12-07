@@ -76,7 +76,7 @@ export function Enquiries() {
               <div><dt className="text-[13px] font-extrabold text-muted">Phone</dt><dd className="font-extrabold tabular-nums">{open.phone}</dd></div>
               <div><dt className="text-[13px] font-extrabold text-muted">About</dt><dd className="font-extrabold">{open.about}</dd></div>
               <div><dt className="text-[13px] font-extrabold text-muted">Received</dt><dd>{open.received}</dd></div>
-              <div><dt className="text-[13px] font-extrabold text-muted">Message</dt><dd className="rounded-tile border-2 border-navy bg-white p-3">{open.message}</dd></div>
+              <div><dt className="text-[13px] font-extrabold text-muted">Message</dt><dd className="rounded-tile border-2 border-navy/15 bg-white p-3">{open.message}</dd></div>
             </dl>
             <div className="flex flex-wrap gap-3">
               <Button

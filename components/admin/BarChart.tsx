@@ -94,7 +94,7 @@ export function BarChart({
                     {hover === i ? (
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-tile border-2 border-navy bg-white px-3 py-2 text-left whitespace-nowrap shadow-hard-sm"
+                        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-tile border-2 border-navy/15 bg-white px-3 py-2 text-left whitespace-nowrap shadow-hard-sm"
                       >
                         <span className="block text-[18px] leading-none font-extrabold tabular-nums">{d.value}</span>
                         <span className="mt-1 block text-[13px] text-muted">

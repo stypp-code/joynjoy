@@ -29,8 +29,8 @@ export function SignInForm() {
       }}
     >
       {failed ? (
-        <div role="alert" className="flex gap-3 rounded-tile border-2 border-navy bg-coral/15 p-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-navy bg-coral">
+        <div role="alert" className="flex gap-3 rounded-tile border-2 border-navy/15 bg-coral/15 p-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-navy/15 bg-coral">
             <CloseGlyph />
           </span>
           <div>

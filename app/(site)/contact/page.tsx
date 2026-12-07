@@ -1,121 +1,123 @@
 import type { Metadata } from "next";
-import { BookCTA, Container, PageHero, SectionHeading } from "@/components/Section";
+import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
 import { EnquiryForm } from "@/components/forms";
 import { CustomTrip } from "@/components/CustomTrip";
-import { Slot, Icon } from "@/components/Slot";
+import { Icon } from "@/components/Slot";
+import { MapEmbed } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Contact and custom trip",
   description:
-    "Call, WhatsApp or email Joy n Joyy Water Park, send a general or bulk booking enquiry, or ask for a custom trip in seven steps.",
+    "Call or WhatsApp +91 97397 77566, email joynjoyy2024@gmail.com, send a general or bulk booking enquiry, or plan a custom trip.",
 };
+
+const shadow = "shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
+const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "youtube", Facebook: "facebook" };
 
 export default function ContactPage() {
   return (
     <>
       <PageHero
-        title="Contact"
-        line="Call, WhatsApp or write to us. For groups and trips, send a request and we call you back."
+        title="Contact us"
+        highlight="us"
+        line="Call, WhatsApp or write to us. For groups and trips, send a request and we reply on WhatsApp."
         crumbs={[{ label: "Contact" }]}
-        band="sun"
       />
-      <Container className="py-10 md:py-14">
-        <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
-          <div className="grid content-start gap-4">
-            <address className="rounded-card border-2 border-navy bg-white p-5 not-italic shadow-hard">
-              <p className="flex items-center gap-2 text-[18px] font-extrabold">
-                <Icon name="map-pin" size={28} /> Address
+      <Container className="py-12 md:py-16">
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+          <div className="grid content-start gap-5">
+            <address className={`rounded-card bg-white p-5 not-italic md:p-6 ${shadow}`}>
+              <p className="flex items-center gap-3 text-[18px] font-extrabold">
+                <span className="grid size-10 place-items-center rounded-full bg-coral/15 text-coral"><Icon name="map-pin" size={22} /></span>
+                Address
               </p>
-              <p className="mt-2 text-[17px]">{site.address}</p>
-              <dl className="mt-4 grid gap-3 border-t-2 border-navy/15 pt-4 text-[17px]">
+              <p className="mt-2 text-[17px] leading-relaxed">{site.address}</p>
+              <dl className="mt-4 grid gap-3 border-t border-navy/10 pt-4 text-[17px]">
                 <div>
-                  <dt className="text-[14px] font-extrabold tracking-wide text-muted uppercase">Phone and WhatsApp</dt>
-                  <dd>
-                    <a href={site.phoneHref} className="inline-flex min-h-12 items-center font-extrabold underline underline-offset-4">
-                      {site.phone}
-                    </a>
-                  </dd>
+                  <dt className="text-[13px] font-extrabold tracking-wide text-slate uppercase">Phone</dt>
+                  {site.phones.map((p) => (
+                    <dd key={p.href}>
+                      <a href={p.href} className="inline-flex min-h-11 items-center gap-2 font-extrabold underline underline-offset-4">
+                        {p.label}
+                        {"note" in p ? <span className="text-[14px] font-bold text-slate no-underline">({p.note})</span> : null}
+                      </a>
+                    </dd>
+                  ))}
                 </div>
                 <div>
-                  <dt className="text-[14px] font-extrabold tracking-wide text-muted uppercase">Email</dt>
+                  <dt className="text-[13px] font-extrabold tracking-wide text-slate uppercase">Email</dt>
                   <dd>
-                    <a href={site.emailHref} className="inline-flex min-h-12 items-center font-extrabold break-all underline underline-offset-4">
+                    <a href={site.emailHref} className="inline-flex min-h-11 items-center font-extrabold break-all underline underline-offset-4">
                       {site.email}
                     </a>
                   </dd>
                 </div>
               </dl>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Button href={site.whatsappHref} variant="whatsapp">WhatsApp us</Button>
-                <Button href={site.phoneHref} variant="outline">Call now</Button>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                <Button href={site.whatsappHref} variant="whatsapp">
+                  WhatsApp us
+                </Button>
+                <Button href={site.phoneHref} variant="outline">
+                  Call now
+                </Button>
               </div>
             </address>
-            <div className="rounded-card border-2 border-navy bg-white p-5">
+            <div className={`rounded-card bg-white p-5 md:p-6 ${shadow}`}>
               <p className="text-[18px] font-extrabold">Follow the park</p>
               <ul className="mt-3 flex flex-wrap gap-3">
                 {site.social.map((s) => (
                   <li key={s.label}>
-                    {s.href ? (
-                      <a
-                        href={s.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-12 items-center rounded-full border-2 border-navy bg-white px-4 font-extrabold hover:bg-aqua"
-                      >
-                        {s.label}
-                      </a>
-                    ) : (
-                      <span className="inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-dashed border-navy px-4 font-extrabold">
-                        {s.label} <span className="rounded bg-sun/45 px-1 text-[14px]">{s.handle}</span>
-                      </span>
-                    )}
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-navy/15 bg-white px-4 font-extrabold hover:border-teal hover:bg-teal/15"
+                    >
+                      <Icon name={socialIcon[s.label]} size={20} /> {s.label}
+                    </a>
                   </li>
                 ))}
               </ul>
+              <p className="mt-4 text-[15px] text-slate">{site.venture}</p>
             </div>
           </div>
-          <div className="overflow-hidden rounded-card border-2 border-navy shadow-hard lg:self-start">
-            <Slot id="ART-route-map" alt="Map showing the park near Honnavar" caption="Use a real map export with the park marked." />
-          </div>
+          <MapEmbed className="lg:self-start" />
         </div>
 
         <section aria-labelledby="write" className="mt-14">
-          <SectionHeading id="write" title="Write to us" line="General questions, or a booking for a big group." />
-          <div className="rounded-card border-2 border-navy bg-white p-5 shadow-hard md:p-8">
+          <SectionHeading id="write" title="Write to us" line="General questions, or a booking for a big group. Your message opens in WhatsApp, ready to send." />
+          <div className={`rounded-card bg-white p-5 md:p-8 ${shadow}`}>
             <Tabs
               label="Enquiry type"
               tabs={[
                 {
                   id: "general",
                   label: "General",
-                  content: <EnquiryForm fields={["name", "phone", "email", "message"]} submitLabel="Send message" />,
+                  content: <EnquiryForm title="General enquiry" fields={["name", "phone", "email", "message"]} />,
                 },
                 {
                   id: "bulk",
                   label: "Bulk booking",
-                  content: (
-                    <EnquiryForm subject="Bulk booking" fields={["name", "phone", "email", "group", "date", "message"]} submitLabel="Send bulk enquiry" />
-                  ),
+                  content: <EnquiryForm title="Bulk booking enquiry" fields={["name", "phone", "email", "group", "date", "message"]} />,
                 },
               ]}
             />
           </div>
         </section>
 
-        <section id="custom-trip" aria-labelledby="custom-trip-h" className="mt-14 pb-10">
+        <section id="custom-trip" aria-labelledby="custom-trip-h" className="mt-14 scroll-mt-28">
           <SectionHeading
             id="custom-trip-h"
             eyebrow="Tailor your joy"
             title="Plan a custom trip"
-            line="Seven quick steps. Pick what you want, and we call you back with a plan and a price."
+            line="Seven quick steps. Pick what you want and send it to our team on WhatsApp."
           />
           <CustomTrip />
         </section>
       </Container>
-      <BookCTA />
     </>
   );
 }

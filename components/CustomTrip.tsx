@@ -5,12 +5,13 @@ import { cn } from "@/lib/cn";
 import { destinations } from "@/content/destinations";
 import { Stepper } from "./Stepper";
 import { Button } from "./Button";
-import { SampleTag } from "./Chip";
 import { EnquiryForm } from "./forms";
 import { CheckGlyph } from "./glyphs";
 import { Icon } from "./Slot";
 
 type Row = { label: string; price: string; icon?: string };
+
+const ASK = "Ask our team";
 
 const steps: { name: string; title: string; line: string; rows?: Row[]; pick?: "one" | "many" }[] = [
   {
@@ -20,45 +21,45 @@ const steps: { name: string; title: string; line: string; rows?: Row[]; pick?: "
     pick: "one",
     rows: [
       { label: "Family or friends", price: "Day tickets", icon: "family" },
-      { label: "School or college group", price: "[YOUR PRICES]", icon: "graduation-cap" },
-      { label: "Company team", price: "[YOUR PRICES]", icon: "briefcase" },
+      { label: "School or college group", price: "Price on enquiry", icon: "graduation-cap" },
+      { label: "Company team", price: "See corporate plans", icon: "briefcase" },
     ],
   },
   {
     name: "When",
     title: "When do you want to come?",
-    line: "Pick a rough date. We confirm it on the call, and the park is open all year.",
+    line: "Pick a rough date. We confirm it with you, and the park is open all year.",
   },
   {
     name: "Tickets",
     title: "Park tickets",
-    line: "Day tickets at the gate price.",
+    line: "The same price online and at the gate.",
     pick: "many",
     rows: [
-      { label: "Adult day ticket", price: "Rs 789 each", icon: "ticket" },
-      { label: "Child, senior citizen or disabled", price: "Rs 636 each", icon: "ticket" },
+      { label: "Adult day ticket", price: "₹789 each", icon: "ticket" },
+      { label: "Child, senior citizen or disabled", price: "₹636 each", icon: "ticket" },
     ],
   },
   {
     name: "Food",
     title: "Meals in the park",
-    line: "Outside food is not allowed, so add meals here.",
+    line: "Outside food is not allowed, so tell us what your group would like.",
     pick: "many",
     rows: [
-      { label: "Lunch: Vegetarian Delights", price: "[YOUR MEAL PRICES]", icon: "veg-plate" },
-      { label: "Lunch: Non-Vegetarian Feasts", price: "[YOUR MEAL PRICES]", icon: "chicken-leg" },
-      { label: "Snacks and cold drinks", price: "[YOUR MEAL PRICES]", icon: "cold-drink" },
+      { label: "Vegetarian meals", price: ASK, icon: "veg-plate" },
+      { label: "Non-vegetarian meals", price: ASK, icon: "chicken-leg" },
+      { label: "Taste of China", price: ASK, icon: "noodle-bowl" },
+      { label: "Snacks, drinks and ice cream", price: ASK, icon: "ice-cream" },
     ],
   },
   {
     name: "Extras",
-    title: "Lockers and extras",
+    title: "Lockers and wrist bands",
     line: "Add what your group needs on the day.",
     pick: "many",
     rows: [
-      { label: "Lockers", price: "[YOUR PRICES]", icon: "locker" },
-      { label: "Wrist bands", price: "[YOUR PRICES]", icon: "wrist-band" },
-      { label: "Photos of your day", price: "[YOUR PRICES]", icon: "camera" },
+      { label: "Lockers", price: "For rent", icon: "locker" },
+      { label: "Prepaid wrist bands", price: "Refundable deposit", icon: "wrist-band" },
     ],
   },
   {
@@ -67,18 +68,20 @@ const steps: { name: string; title: string; line: string; rows?: Row[]; pick?: "
     line: "Make it a trip. Pick what you want us to help with.",
     pick: "many",
     rows: [
-      { label: "Stay for the night", price: "[YOUR PRICES]", icon: "palm-tree" },
-      { label: "Bus for the group", price: "[YOUR PRICES]", icon: "bus" },
-      ...destinations.slice(0, 4).map((d) => ({ label: `Visit ${d.name}`, price: "[YOUR PRICES]", icon: "map-pin" })),
+      { label: "Stay for the night", price: ASK, icon: "palm-tree" },
+      { label: "Shuttle from Honnavar station", price: ASK, icon: "bus" },
+      ...destinations.slice(0, 4).map((d) => ({ label: `Visit ${d.name}`, price: `${d.km} km`, icon: "map-pin" })),
     ],
   },
-  { name: "Send", title: "Your details", line: "We call or WhatsApp you back with a plan and a price." },
+  { name: "Send", title: "Your details", line: "Send your plan on WhatsApp and our team replies with the details." },
 ];
 
-/** Seven-step custom trip request. The priced rows are a visual sample; the form sends nothing. */
+/** Seven-step custom trip request. The last step sends the choices to the park on WhatsApp. */
 export function CustomTrip() {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<Record<number, string[]>>({ 0: ["Family or friends"] });
+  const [when, setWhen] = useState("");
+  const [people, setPeople] = useState("");
   const s = steps[step];
 
   const toggle = (label: string) =>
@@ -91,25 +94,26 @@ export function CustomTrip() {
   const summary = steps
     .map((st, i) => ({ name: st.name, items: picked[i] ?? [] }))
     .filter((x) => x.items.length);
+  const all = [
+    ...summary,
+    ...(when ? [{ name: "Date", items: [when] }] : []),
+    ...(people ? [{ name: "People", items: [people] }] : []),
+  ];
 
   return (
-    <div className="rounded-card border-2 border-navy bg-white p-5 shadow-hard md:p-8">
+    <div className="rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-8">
       <Stepper steps={steps.map((x) => x.name)} current={step} onSelect={setStep} />
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_300px]">
         <div>
-          <p className="text-[14px] font-extrabold tracking-[0.14em] text-muted uppercase">
+          <p className="text-[14px] font-extrabold tracking-[0.14em] text-slate uppercase">
             Step {step + 1} of {steps.length}
           </p>
-          <h3 className="mt-1 font-display text-[32px] leading-none tracking-wide uppercase md:text-[40px]">{s.title}</h3>
-          <p className="mt-2 text-[17px] text-muted">{s.line}</p>
+          <h3 className="mt-1 font-splash text-[30px] leading-none uppercase md:text-[38px]">{s.title}</h3>
+          <p className="mt-2 text-[17px] text-slate">{s.line}</p>
 
           {s.rows ? (
             <fieldset className="mt-5">
               <legend className="sr-only">{s.title}</legend>
-              <div className="mb-2 flex items-center gap-2">
-                <SampleTag />
-                <span className="text-[14px] text-muted">Prices shown as a preview. The park confirms them on the call.</span>
-              </div>
               <ul role={s.pick === "one" ? "radiogroup" : "group"} aria-label={s.title} className="grid gap-3">
                 {s.rows.map((r) => {
                   const on = (picked[step] ?? []).includes(r.label);
@@ -121,16 +125,16 @@ export function CustomTrip() {
                         aria-checked={on}
                         onClick={() => toggle(r.label)}
                         className={cn(
-                          "flex min-h-16 w-full items-center gap-3 rounded-tile border-2 border-navy px-4 py-2 text-left transition",
-                          on ? "bg-aqua shadow-hard-sm" : "bg-white hover:bg-ground",
+                          "flex min-h-16 w-full items-center gap-3 rounded-tile border-2 px-4 py-2 text-left transition",
+                          on ? "border-teal bg-teal/20" : "border-navy/15 bg-white hover:bg-ground",
                         )}
                       >
-                        <span className={cn("grid size-7 shrink-0 place-items-center border-2 border-navy", s.pick === "one" ? "rounded-full" : "rounded-md", on ? "bg-navy text-white" : "bg-white")}>
+                        <span className={cn("grid size-7 shrink-0 place-items-center border-2", s.pick === "one" ? "rounded-full" : "rounded-md", on ? "border-navy bg-navy text-white" : "border-navy/25 bg-white")}>
                           {on ? <CheckGlyph className="size-4" /> : null}
                         </span>
-                        {r.icon ? <Icon name={r.icon} size={32} /> : null}
+                        {r.icon ? <Icon name={r.icon} size={26} className="hidden sm:block" /> : null}
                         <span className="flex-1 text-[17px] font-extrabold">{r.label}</span>
-                        <span className={cn("text-right text-[15px] font-bold", r.price.startsWith("[") && "rounded bg-sun/45 px-1")}>{r.price}</span>
+                        <span className="text-right text-[14px] font-bold text-slate">{r.price}</span>
                       </button>
                     </li>
                   );
@@ -143,18 +147,24 @@ export function CustomTrip() {
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1.5 block text-[16px] font-extrabold">Preferred date</span>
-                <input type="date" className="block min-h-14 w-full rounded-tile border-2 border-navy bg-white px-4 text-[17px]" />
+                <input type="date" value={when} onChange={(e) => setWhen(e.target.value)} className="block min-h-[52px] w-full rounded-tile border-2 border-navy/15 bg-white px-4 text-[17px]" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-[16px] font-extrabold">Number of people</span>
-                <input inputMode="numeric" placeholder="Roughly is fine" className="block min-h-14 w-full rounded-tile border-2 border-navy bg-white px-4 text-[17px] placeholder:text-muted/80" />
+                <input inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)} placeholder="Roughly is fine" className="block min-h-[52px] w-full rounded-tile border-2 border-navy/15 bg-white px-4 text-[17px] placeholder:text-slate/70" />
               </label>
             </div>
           ) : null}
 
           {step === steps.length - 1 ? (
             <div className="mt-5">
-              <EnquiryForm subject="Custom trip" fields={["name", "phone", "email", "message"]} submitLabel="Request a call back" />
+              <EnquiryForm
+                title="Custom trip request"
+                fields={["name", "phone", "email", "message"]}
+                extra={all.map((x) => (
+                  <input key={x.name} type="hidden" name={x.name} value={x.items.join(", ")} />
+                ))}
+              />
             </div>
           ) : null}
 
@@ -165,20 +175,18 @@ export function CustomTrip() {
               </Button>
             ) : null}
             {step < steps.length - 1 ? (
-              <Button variant="dark" onClick={() => setStep(step + 1)} arrow>
+              <Button onClick={() => setStep(step + 1)} arrow>
                 Next: {steps[step + 1].name}
               </Button>
             ) : null}
           </div>
         </div>
 
-        <aside aria-label="Your trip so far" className="self-start rounded-card border-2 border-navy bg-ground p-4">
-          <p className="flex items-center justify-between gap-2 text-[17px] font-extrabold">
-            Your trip so far <SampleTag />
-          </p>
-          {summary.length ? (
+        <aside aria-label="Your trip so far" className="self-start rounded-card bg-ground p-4">
+          <p className="text-[17px] font-extrabold">Your trip so far</p>
+          {all.length ? (
             <dl className="mt-3 grid gap-3 text-[15px]">
-              {summary.map((x) => (
+              {all.map((x) => (
                 <div key={x.name}>
                   <dt className="font-extrabold">{x.name}</dt>
                   <dd>{x.items.join(", ")}</dd>
@@ -186,11 +194,9 @@ export function CustomTrip() {
               ))}
             </dl>
           ) : (
-            <p className="mt-3 text-[15px] text-muted">Nothing picked yet.</p>
+            <p className="mt-3 text-[15px] text-slate">Nothing picked yet.</p>
           )}
-          <p className="mt-4 border-t-2 border-navy/15 pt-3 text-[15px] font-bold">
-            Total: <span className="rounded bg-sun/45 px-1">[YOUR PRICES]</span>
-          </p>
+          <p className="mt-4 border-t border-navy/15 pt-3 text-[15px] font-bold">Our team replies with the total on WhatsApp.</p>
         </aside>
       </div>
     </div>

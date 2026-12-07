@@ -11,11 +11,11 @@ export function HeightTable() {
   return (
     <div>
       <HeightCheck value={band} onChange={setBand} />
-      <div className="mt-5 overflow-x-auto rounded-card border-2 border-navy bg-white">
+      <div className="mt-5 overflow-x-auto rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
         <table className="w-full min-w-[520px] text-left text-[16px]">
           <caption className="sr-only">Height limits by ride</caption>
           <thead>
-            <tr className="border-b-2 border-navy bg-ground">
+            <tr className="bg-navy text-white">
               <th scope="col" className="px-4 py-3 font-extrabold">Ride</th>
               <th scope="col" className="px-4 py-3 font-extrabold">Height limit</th>
               <th scope="col" className="px-4 py-3 font-extrabold">Your child</th>
@@ -23,13 +23,13 @@ export function HeightTable() {
           </thead>
           <tbody>
             {rides.map((r) => (
-              <tr key={r.slug} className="border-b border-navy/15 last:border-0">
+              <tr key={r.slug} className="border-b border-navy/10 last:border-0">
                 <th scope="row" className="px-4 py-3 font-extrabold">
                   {r.name}
-                  {r.comingSoon ? <span className="ml-2 text-[13px] font-bold text-muted">(coming soon)</span> : null}
+                  {r.comingSoon ? <span className="ml-2 text-[13px] font-bold text-slate">(coming soon)</span> : null}
                 </th>
                 <td className="px-4 py-3">{r.height}</td>
-                <td className="px-4 py-3">{band ? <RideStatusBadge {...r.bands[band]} /> : <span className="text-muted">Pick a height</span>}</td>
+                <td className="px-4 py-3">{band ? <RideStatusBadge {...r.bands[band]} /> : <span className="text-slate">Pick a height</span>}</td>
               </tr>
             ))}
           </tbody>

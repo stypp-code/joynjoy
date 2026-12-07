@@ -6,7 +6,7 @@
     "assets": "node scripts/scan-assets.mjs",
     "predev": "npm run assets",
     "dev": "next dev",
-    "prebuild": "npm run assets",
+    "prebuild": "npm run assets && node scripts/clear-dev-types.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

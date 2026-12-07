@@ -1,67 +1,41 @@
 import type { Offer } from "@/content/offers";
+import { offerLine } from "@/content/offers";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 import { Badge } from "./Chip";
-import { Slot } from "./Slot";
+import { Icon } from "./Slot";
 
-/** Ticket-shaped offer card: big percentage, audience, dates, term and a claim button. */
-export function OfferCard({ offer, className, onBand }: { offer: Offer; className?: string; onBand?: "sun" | "ground" }) {
-  const notch = onBand === "sun" ? "bg-sun" : "bg-ground";
+const tones = ["bg-coral", "bg-teal", "bg-sun", "bg-navy"] as const;
+
+/** Ticket-shaped offer card: audience, the offer name and an Enquire call button. */
+export function OfferCard({ offer, index = 0, className }: { offer: Offer; index?: number; className?: string }) {
+  const tone = tones[index % tones.length];
+  // White text only on navy: on coral it falls below 4.5:1, so coral headers use navy text.
+  const onDark = tone === "bg-navy";
   return (
-    <article className={cn("relative flex h-full flex-col rounded-card border-2 border-navy bg-white shadow-hard", className)}>
-      {/* ticket notches */}
-      <span aria-hidden className={cn("absolute top-[118px] -left-[11px] size-5 rounded-full border-2 border-navy", notch, "[clip-path:inset(0_0_0_50%)]")} />
-      <span aria-hidden className={cn("absolute top-[118px] -right-[11px] size-5 rounded-full border-2 border-navy", notch, "[clip-path:inset(0_50%_0_0)]")} />
-
-      <div className="flex h-[128px] items-center justify-between gap-3 rounded-t-[20px] bg-coral px-5">
-        <div className="flex items-baseline gap-2">
-          <span className="font-display text-[56px] leading-none tracking-wide">{offer.percent}</span>
-          <span className="font-display text-[28px] leading-none">OFF</span>
-        </div>
-        {offer.hot ? <Badge tone="lime" size="sm">New</Badge> : null}
+    <article className={cn("relative flex h-full flex-col overflow-hidden rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)] transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgb(11_31_77/0.14)]", className)}>
+      <div className={cn("relative flex min-h-[112px] items-end justify-between gap-3 px-5 pt-5 pb-4", tone, onDark ? "text-white" : "text-navy")}>
+        <h3 className="font-splash text-[30px] leading-[0.95] uppercase">{offer.title}</h3>
+        {offer.hot ? <Badge tone="sun" size="sm">New</Badge> : null}
+        <span aria-hidden className="absolute top-3 right-4 opacity-40">
+          <Icon name="gift-tag" size={30} />
+        </span>
       </div>
-      <div className="mx-5 border-t-2 border-dashed border-navy/40" />
+      {/* ticket notches and tear line */}
+      <div className="relative h-0">
+        <span aria-hidden className="absolute -top-2.5 -left-2.5 size-5 rounded-full bg-ground" />
+        <span aria-hidden className="absolute -top-2.5 -right-2.5 size-5 rounded-full bg-ground" />
+      </div>
+      <div className="mx-5 border-t-2 border-dashed border-navy/20" />
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3 className="font-display text-[26px] leading-none tracking-wide uppercase">{offer.title}</h3>
-        <p className="text-[15px] font-extrabold text-muted">For: {offer.audience}</p>
-        <p className="text-[15px]">
-          Valid: <span className="rounded bg-sun/45 px-1 font-extrabold">{offer.dates}</span>
-        </p>
-        <p className="text-[15px]">
-          <span className="rounded bg-sun/45 px-1 font-extrabold">{offer.term}</span>
-        </p>
+        <p className="text-[14px] font-extrabold tracking-wide text-slate uppercase">For: {offer.audience}</p>
+        <p className="text-[17px] leading-snug font-bold">{offerLine}.</p>
         <div className="mt-auto pt-3">
-          <Button href={`/book/?offer=${offer.id}`} variant="outline" size="sm" arrow>
-            Claim this offer
+          <Button href="tel:+919739777566" variant="outline" size="sm" arrow aria-label={`Enquire about the ${offer.title}: call +91 97397 77566`}>
+            Enquire
           </Button>
         </div>
       </div>
     </article>
-  );
-}
-
-/** Calm empty state when no offer is live. */
-export function OffersEmpty({ className }: { className?: string }) {
-  return (
-    <div className={cn("grid items-center gap-6 rounded-card border-2 border-navy bg-white p-6 shadow-hard md:grid-cols-[280px_1fr] md:p-8", className)}>
-      <div className="mx-auto w-full max-w-[280px]">
-        <Slot id="ART-empty-offers" alt="A closed gift box with a small clock" />
-      </div>
-      <div>
-        <h3 className="font-display text-[32px] leading-none tracking-wide uppercase">No offers are live right now</h3>
-        <p className="mt-3 max-w-xl text-[17px] text-muted">
-          Day tickets are Adult Rs 789 and Child, senior citizen and disabled Rs 636. New offers show up here first, and in the
-          newsletter.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button href="/book/" arrow>
-            Book at the day price
-          </Button>
-          <Button href="/packages/" variant="outline">
-            See packages
-          </Button>
-        </div>
-      </div>
-    </div>
   );
 }

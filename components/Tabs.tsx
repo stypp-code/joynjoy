@@ -64,7 +64,7 @@ export function Tabs({
       <div
         role="tablist"
         aria-label={label}
-        className={cn("no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-3 md:mx-0 md:flex-wrap md:px-0", listClassName)}
+        className={cn("no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-3 md:mx-0 md:flex-wrap md:px-0", listClassName)}
       >
         {tabs.map((t, i) => {
           const selected = t.id === active;
@@ -83,8 +83,8 @@ export function Tabs({
               onClick={() => choose(t.id)}
               onKeyDown={(e) => onKey(e, i)}
               className={cn(
-                "min-h-12 shrink-0 rounded-full border-2 border-navy px-5 text-[16px] font-extrabold whitespace-nowrap transition",
-                selected ? "bg-navy text-white shadow-hard-sm" : "bg-white text-navy hover:bg-aqua",
+                "min-h-12 shrink-0 rounded-full border-2 px-5 text-[16px] font-extrabold whitespace-nowrap transition",
+                selected ? "border-navy bg-navy text-white" : "border-navy/15 bg-white text-navy hover:border-teal hover:bg-teal/15",
               )}
             >
               {t.label}

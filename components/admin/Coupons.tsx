@@ -9,7 +9,7 @@ import { Toggle } from "../Stepper";
 import { AdminHeader, ConfirmDialog, EmptyState, Ph, SampleCell, TableFrame, td, th, tr } from "./ui";
 import { PlusGlyph } from "../glyphs";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 const audiences = ["Inaugural", "Regional visitors", "School", "College", "Weekday", "Bulk booking", "Corporates"];
 
 export function Coupons() {
@@ -82,9 +82,9 @@ export function Coupons() {
             toast("Coupon added, switched off. Changes saved.");
           }}
         >
-          <div className="rounded-tile border-2 border-navy bg-white p-3">
+          <div className="rounded-tile border-2 border-navy/15 bg-white p-3">
             <p className="mb-2 text-[13px] font-extrabold tracking-wide text-muted uppercase">Live preview</p>
-            <article className="overflow-hidden rounded-tile border-2 border-navy">
+            <article className="overflow-hidden rounded-tile border-2 border-navy/15">
               <div className="bg-coral px-4 py-3">
                 <p className="font-display text-[40px] leading-none">{draft.discount || "[XX]"}% OFF</p>
                 <p className="text-[14px] font-extrabold">{draft.audience}</p>

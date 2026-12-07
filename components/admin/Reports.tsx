@@ -9,7 +9,7 @@ import { SampleTag } from "../Chip";
 import { AdminHeader, ErrorState, Ph, TableFrame, td, th, tr } from "./ui";
 import { BarChart } from "./BarChart";
 
-const input = "block min-h-12 w-full rounded-tile border-2 border-navy bg-white px-3 text-[16px]";
+const input = "block min-h-12 w-full rounded-tile border-2 border-navy/15 bg-white px-3 text-[16px]";
 
 export function Reports() {
   const toast = useToast();
@@ -72,7 +72,7 @@ export function Reports() {
             <p className="mt-2 text-[14px] text-muted">Before tax. Tax: <Ph>[YOUR TAX RULE]</Ph></p>
           </section>
 
-          <section aria-labelledby="day-h" className="rounded-card border-2 border-navy bg-white p-5">
+          <section aria-labelledby="day-h" className="rounded-card border-2 border-navy/15 bg-white p-5">
             <h2 id="day-h" className="mb-8 text-[18px] font-extrabold">Tickets sold by day</h2>
             <BarChart label="Tickets sold by day" unit="Tickets" data={lastSevenDays.map((d) => ({ label: d.day, value: d.tickets }))} />
           </section>

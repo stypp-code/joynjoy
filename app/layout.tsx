@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Lilita_One, Noto_Sans_Kannada, Nunito_Sans } from "next/font/google";
+import { Lilita_One, Noto_Sans_Kannada, Nunito_Sans } from "next/font/google";
 import { LangProvider } from "@/components/LangProvider";
 import { ToastProvider } from "@/components/Toast";
+import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
-const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
 const lilita = Lilita_One({ weight: "400", subsets: ["latin"], variable: "--font-lilita", display: "swap" });
+// Variable font: one file covers every weight from 400 to 900.
 const nunito = Nunito_Sans({
-  weight: ["400", "600", "700", "800", "900"],
   subsets: ["latin"],
   variable: "--font-nunito",
   display: "swap",
@@ -26,8 +26,8 @@ export const metadata: Metadata = {
     template: "%s | Joy n Joyy Water Park",
   },
   description:
-    "Slides, a wave pool and a lazy river on the Sharavati river, 2.5 km from Honnavar. Open all year. Adult Rs 789, child Rs 636.",
-  // Preview with placeholders: keep it out of search until the park approves launch.
+    "Slides, a wave pool and a lazy river on the Sharavati river, 2.5 km from Honnavar. Open all year. Adult ₹789, child ₹636.",
+  // Not indexed yet: search engines are let in once the park approves the launch.
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
   applicationName: "Joy n Joyy Water Park",
 };
@@ -40,10 +40,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${anton.variable} ${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
+    <html lang="en-IN" className={`${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
       <body className="min-h-dvh">
         <LangProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <SiteHeader />
+            {children}
+          </ToastProvider>
         </LangProvider>
       </body>
     </html>

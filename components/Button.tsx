@@ -7,27 +7,28 @@ export type ButtonVariant = "primary" | "outline" | "light" | "dark" | "whatsapp
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
-  // Sun yellow is for the one main action on a screen: Book, Pay, Continue.
-  primary: "bg-sun text-navy border-navy shadow-hard hover:-translate-y-1",
-  outline: "bg-white text-navy border-navy shadow-hard hover:-translate-y-1 hover:bg-aqua",
+  // Yellow pill with navy text: the one main action on a screen (Book, Pay, Continue).
+  primary: "bg-sun text-navy border-sun shadow-[0_8px_18px_rgb(252_180_36/0.35)] hover:-translate-y-0.5 hover:brightness-105",
+  // Secondary: navy outline pill on light grounds
+  outline: "bg-white text-navy border-navy hover:bg-navy hover:text-white",
+  // Secondary on dark grounds: white outline pill
   light: "bg-transparent text-white border-white hover:bg-white hover:text-navy",
-  dark: "bg-navy text-white border-navy shadow-hard-white hover:-translate-y-1",
-  whatsapp: "bg-lime text-navy border-navy shadow-hard hover:-translate-y-1",
-  ghost: "bg-transparent text-navy border-transparent underline decoration-2 underline-offset-4 hover:decoration-aqua",
+  dark: "bg-navy text-white border-navy hover:-translate-y-0.5",
+  whatsapp: "bg-[#25d366] text-navy border-[#25d366] hover:-translate-y-0.5 hover:brightness-105",
+  ghost: "bg-transparent text-navy border-transparent underline decoration-2 underline-offset-4 hover:decoration-teal",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "min-h-12 px-5 text-[15px]",
+  sm: "min-h-11 px-5 text-[15px]",
   md: "min-h-12 px-6 text-base",
   lg: "min-h-14 px-8 text-lg",
 };
 
 export function buttonClass(variant: ButtonVariant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-full border-2 font-extrabold leading-tight text-center transition duration-150 select-none",
-    "active:translate-x-[3px] active:translate-y-[3px] active:shadow-none",
-    "disabled:pointer-events-none disabled:border-muted/40 disabled:bg-slot disabled:text-muted disabled:shadow-none",
-    "aria-disabled:pointer-events-none aria-disabled:border-muted/40 aria-disabled:bg-slot aria-disabled:text-muted aria-disabled:shadow-none",
+    "group inline-flex items-center justify-center gap-2 rounded-full border-2 font-extrabold leading-tight text-center transition-[translate,background-color,color,filter] duration-200 select-none",
+    "disabled:pointer-events-none disabled:border-slot disabled:bg-slot disabled:text-muted disabled:shadow-none",
+    "aria-disabled:pointer-events-none aria-disabled:border-slot aria-disabled:bg-slot aria-disabled:text-muted aria-disabled:shadow-none",
     variants[variant],
     sizes[size],
     className,
@@ -45,7 +46,7 @@ export function Button(props: AsLink | AsButton) {
   const inner = (
     <>
       {children}
-      {arrow ? <ArrowRight /> : null}
+      {arrow ? <ArrowRight className="transition-transform duration-200 group-hover:translate-x-1" /> : null}
     </>
   );
 

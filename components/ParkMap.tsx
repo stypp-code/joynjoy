@@ -1,55 +1,61 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
+import { mapEmbed, directionsHref, address } from "@/content/destinations";
 import { cn } from "@/lib/cn";
-import { Slot } from "./Slot";
-import { ChipButton } from "./Chip";
 import { Button } from "./Button";
+import { Icon } from "./Slot";
 
-const layers = [
-  { id: "rides", label: "Rides", tone: "bg-coral" },
-  { id: "food", label: "Food", tone: "bg-sun" },
-  { id: "shops", label: "Shops", tone: "bg-lime" },
-  { id: "lockers", label: "Lockers", tone: "bg-aqua" },
-  { id: "first-aid", label: "First aid", tone: "bg-white" },
-  { id: "parking", label: "Parking", tone: "bg-navy" },
-  { id: "toilets", label: "Toilets", tone: "bg-slot" },
+/** Google map of the park's location (loads only when scrolled near). */
+export function MapEmbed({ className, title = "Map: Joy n Joyy Water Park, near Honnavar" }: { className?: string; title?: string }) {
+  return (
+    <div className={cn("overflow-hidden rounded-card bg-navy/5 shadow-[0_12px_32px_rgb(11_31_77/0.08)]", className)}>
+      <iframe
+        src={mapEmbed}
+        title={title}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        className="block aspect-[4/3] w-full border-0 md:aspect-[16/7]"
+        allowFullScreen
+      />
+    </div>
+  );
+}
+
+const inside = [
+  { icon: "water-slide", label: "Rides and pools", href: "/rides/" },
+  { icon: "veg-plate", label: "Restaurants and snacks", href: "/food-and-shop/#dining" },
+  { icon: "bag", label: "Park shop", href: "/food-and-shop/#shop" },
+  { icon: "locker", label: "Lockers for rent", href: "/tickets/" },
+  { icon: "lifebuoy", label: "Free life jackets", href: "/tickets/" },
+  { icon: "parking", label: "Parking for cars and bikes", href: "/plan-your-visit/#getting-here" },
 ];
 
-/**
- * In-park map slot (ART-park-map, 1280 by 640) with a pin legend and filter chips.
- * The chips are UI only: they mark which layers the finished map will show.
- */
+/** Where the park is, and what is inside. */
 export function ParkMap({ showButton, className }: { showButton?: boolean; className?: string }) {
-  const [on, setOn] = useState<string[]>(layers.map((l) => l.id));
-  const toggle = (id: string) => setOn((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   return (
     <div className={className}>
-      <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Show on map">
-        {layers.map((l) => (
-          <ChipButton key={l.id} selected={on.includes(l.id)} onClick={() => toggle(l.id)} controls="park-map-legend">
-            <span aria-hidden className={cn("size-3.5 rounded-full border-2 border-navy", l.tone)} />
-            {l.label}
-          </ChipButton>
+      <MapEmbed />
+      <p className="mt-4 flex items-start gap-2 text-[16px] font-semibold">
+        <Icon name="map-pin" size={22} className="mt-0.5 text-coral" /> {address}
+      </p>
+      <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+        {inside.map((x) => (
+          <li key={x.label}>
+            <Link
+              href={x.href}
+              className="flex min-h-[64px] items-center gap-3 rounded-card bg-white p-3 text-[15px] font-extrabold shadow-[0_12px_32px_rgb(11_31_77/0.08)] transition-transform hover:-translate-y-0.5 md:text-[16px]"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-teal/25 text-navy">
+                <Icon name={x.icon} size={22} />
+              </span>
+              {x.label}
+            </Link>
+          </li>
         ))}
-      </div>
-      <div className="overflow-hidden rounded-card border-2 border-navy bg-white shadow-hard">
-        <Slot
-          id="ART-park-map"
-          alt="Illustrated map of the park: rides, food, shops, lockers, first aid, parking and toilets"
-          caption="Interactive pins are drawn on top of this map once the park layout is final."
-        />
-      </div>
-      <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <ul id="park-map-legend" aria-label="Map legend" className="flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-bold">
-          {layers.map((l) => (
-            <li key={l.id} className={cn("flex items-center gap-2", !on.includes(l.id) && "opacity-40 line-through")}>
-              <span aria-hidden className={cn("size-4 rounded-full border-2 border-navy", l.tone)} />
-              {l.label}
-              <span className="sr-only">{on.includes(l.id) ? "(shown)" : "(hidden)"}</span>
-            </li>
-          ))}
-        </ul>
+      </ul>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <Button href={directionsHref} arrow>
+          Get directions
+        </Button>
         {showButton ? (
           <Button href="/park-map/" variant="outline" arrow>
             Park map

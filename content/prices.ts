@@ -1,4 +1,5 @@
-// Day ticket prices (section 9). One price list, used everywhere money is shown.
+// Day ticket prices. One price list, used everywhere money is shown.
+// The same price on weekdays and weekends, online and at the gate.
 
 export type TicketType = "adult" | "child" | "senior" | "disabled";
 
@@ -9,14 +10,9 @@ export const tickets: {
   note: string;
 }[] = [
   { id: "adult", label: "Adult", price: 789, note: "Full-day entry to every open attraction" },
-  { id: "child", label: "Child", price: 636, note: "Full-day entry to every open attraction" },
-  {
-    id: "senior",
-    label: "Senior citizen",
-    price: 636,
-    note: "Full-day entry. Carry a valid photo ID",
-  },
-  { id: "disabled", label: "Disabled", price: 636, note: "Full-day entry. Carry a valid photo ID" },
+  { id: "child", label: "Child", price: 636, note: "Children under 140 cm" },
+  { id: "senior", label: "Senior citizen", price: 636, note: "Bring a valid photo ID with age proof" },
+  { id: "disabled", label: "Disabled", price: 636, note: "Full-day entry to every open attraction" },
 ];
 
 export const priceOf = (id: TicketType) => tickets.find((t) => t.id === id)!.price;
@@ -29,9 +25,23 @@ export function rs(amount: number) {
   return `Rs ${amount.toLocaleString("en-IN")}`;
 }
 
-// What every ticket includes. Life jackets are free (brief). The rest is marked.
+/** The same lines, with the rupee sign, for price cards. */
+export function inr(amount: number) {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+export const samePriceNote = "Same price on weekdays and weekends, online and at the gate.";
+
+// What every ticket includes, and the two paid extras (no prices given).
 export const ticketIncludes = [
   "Every open attraction for the day",
-  "Free life jacket",
-  "Lockers and wrist band: [YOUR PRICES]",
+  "Life jackets, free at designated areas",
+];
+
+export const extras = [
+  { title: "Lockers", line: "Lockers available for rent." },
+  {
+    title: "Prepaid wrist band",
+    line: "Pay for food, shopping and lockers with a prepaid wrist band. It carries a nominal refundable security deposit, and the balance is refunded when you return the band.",
+  },
 ];
