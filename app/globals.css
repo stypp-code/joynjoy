@@ -7,19 +7,19 @@
    ------------------------------------------------------------------ */
 @theme {
   --color-*: initial;
-  --color-navy: #0b1f4d; /* text, outlines, shadows, dark bands, footer */
-  --color-aqua: #5ccccc; /* inner pages: hover, info and selected states (the same teal as the homepage) */
-  --color-sun: #fcb424; /* primary buttons and highlights only */
+  --color-navy: #082d50; /* text, outlines, shadows, dark bands, footer */
+  --color-aqua: #00a9d6; /* inner pages: hover, info and selected states (the same teal as the homepage) */
+  --color-sun: #ffd43b; /* primary buttons and highlights only */
   --color-coral: #f96c54; /* offers, thrill rides, hot tags */
   --color-lime: #5ccccc; /* retired: lime is now the homepage teal */
-  --color-orange: #f96c54; /* retired: the orange strip is gone; anything left on it shows as coral */
+  --color-orange: #ff8235; /* retired: the orange strip is gone; anything left on it shows as coral */
   --color-ground: #f6f8fc; /* page background (off-white) */
   --color-muted: #3f566b; /* secondary text on the ground */
   --color-white: #ffffff;
   --color-slot: #dde6ec; /* placeholder slots, disabled controls */
   --color-line: #c3d2dc; /* hairlines inside dense admin tables */
   /* Homepage design frames */
-  --color-teal: #5ccccc; /* labels on navy, icon tiles, signup card */
+  --color-teal: #21c9c3; /* labels on navy, icon tiles, signup card */
   --color-teal-deep: #2aa7a7; /* resort accents, as drawn */
   --color-offwhite: #f6f8fc; /* light section grounds */
   --color-slate: #56627d; /* sublines on white */

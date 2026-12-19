@@ -100,5 +100,5 @@ export function PolicyBody({ lines }: { lines: string[] }) {
   });
   flush();
 
-  return <div className="grid gap-4 text-[16px] leading-[1.6] md:text-[18px]">{out}</div>;
+  return <div className="visitor-details grid gap-4 text-[16px] leading-[1.6] md:text-[18px]">{out}</div>;
 }

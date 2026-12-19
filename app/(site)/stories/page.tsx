@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { QuoteCard } from "@/components/QuoteCard";
@@ -6,10 +7,10 @@ import { Icon } from "@/components/Slot";
 import { preOpeningQuotes } from "@/content/stories";
 import { site } from "@/content/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/stories/", {
   title: "Visitor stories",
   description: "What people from Karwar, Honnavar and Siddapur said about Joy n Joyy, and where to watch clips from the park.",
-};
+});
 
 const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "youtube", Facebook: "facebook" };
 

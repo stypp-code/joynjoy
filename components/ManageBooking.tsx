@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { whatsappLink } from "@/lib/whatsapp";
-import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 import { Field, WhatsAppSent } from "./forms";
 
@@ -19,6 +18,11 @@ export function ManageBooking() {
     <form
       noValidate
       className="grid gap-5"
+      onChange={(event) => {
+        if (event.target instanceof HTMLInputElement && event.target.name === "phone" && errors.phone && phoneOk(event.target.value)) {
+          setErrors({});
+        }
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -43,21 +47,13 @@ export function ManageBooking() {
     >
       <fieldset>
         <legend className="mb-2 text-[16px] font-extrabold">What do you need?</legend>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap" role="radiogroup">
-          {needs.map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={need === n}
-              onClick={() => setNeed(n)}
-              className={cn(
-                "min-h-12 rounded-full border-2 px-5 text-left text-[16px] font-extrabold transition",
-                need === n ? "border-navy bg-navy text-white" : "border-navy/15 bg-white hover:border-teal hover:bg-teal/15",
-              )}
-            >
-              {n}
-            </button>
+        <div className="account-choices">
+          {needs.map((option) => (
+            <label key={option}>
+              <input className="sr-only" type="radio" name="request" value={option}
+                checked={need === option} onChange={() => setNeed(option)} />
+              <span>{option}</span>
+            </label>
           ))}
         </div>
       </fieldset>

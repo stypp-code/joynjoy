@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { drawerNav, headerNav, site, type NavItem } from "@/content/site";
-import { logoSrc } from "@/content/home";
 import { cn } from "@/lib/cn";
 import { CallIcon, CloseIcon, FacebookIcon, InstagramIcon, MenuIcon, WhatsAppIcon, YouTubeIcon } from "./splash/icons";
 
@@ -16,93 +15,39 @@ function isActive(pathname: string, item: NavItem) {
 
 const socialIcons = { Instagram: InstagramIcon, YouTube: YouTubeIcon, Facebook: FacebookIcon } as const;
 
-/** The logo, linking home. 64px tall on desktop, 48px once the page scrolls, 44px on phones. */
-function HeaderLogo({ small }: { small: boolean }) {
+function HeaderLogo({ current }: { current: boolean }) {
   return (
-    <Link
-      href="/"
-      aria-label="Joy n Joyy Water Park home"
-      className="absolute top-1/2 left-[14px] block -translate-y-1/2 rounded-full lg:left-[20px]"
-    >
-      <Image
-        src={logoSrc}
-        alt=""
-        width={61}
-        height={64}
-        loading="eager"
-        className={cn(
-          "h-[44px] w-auto origin-left drop-shadow-[0_3px_6px_rgb(0_0_0/0.28)] transition-transform duration-300 lg:h-[64px]",
-          small && "lg:scale-75",
-        )}
-      />
+    <Link href="/" aria-label="Joy n Joyy Water Park home" aria-current={current ? "page" : undefined} className="park-brand">
+      <Image src="/assets/brand/joy-n-joyy.svg" alt="" width={64} height={64} loading="eager" />
     </Link>
   );
 }
 
-/**
- * One floating nav bar for every visitor page (rendered once in app/layout.tsx).
- * Frosted glass over the top of the homepage hero; navy once the page scrolls 80px and on
- * every other page. Slides away on scroll down and comes back on scroll up.
- * Below 1024px: logo, Book Tickets and a menu button that opens a full-screen navy menu.
- * Below 768px a sticky bottom bar (Book Tickets and WhatsApp) replaces the round WhatsApp button.
- */
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const isHome = pathname === "/";
-  const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    let last = window.scrollY;
-    let ticking = false;
-    const update = () => {
-      ticking = false;
-      const y = window.scrollY;
-      setScrolled(y > 80);
-      if (Math.abs(y - last) > 6) {
-        setHidden(y > last && y > 160);
-        last = y;
-      }
+    const element = dialog.current;
+    if (!open || !element) return;
+    const opener = menuBtn.current;
+    element.showModal();
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = previous;
+      if (element.open) element.close();
+      opener?.focus({ preventScroll: true });
     };
-    update();
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // A new page always starts with the bar in view.
-  useEffect(() => {
-    setHidden(false);
-  }, [pathname]);
-
-  // The menu is a modal <dialog>: focus stays inside, Esc closes it, the page behind can't scroll.
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (open && !d.open) {
-      d.showModal();
-      document.documentElement.style.overflow = "hidden";
-    } else if (!open && d.open) {
-      d.close();
-    }
-    if (!open) document.documentElement.style.overflow = "";
   }, [open]);
 
   if (pathname.startsWith("/admin")) return null;
 
-  const glass = isHome && !scrolled;
   const close = () => {
     setOpen(false);
-    menuBtn.current?.focus();
   };
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0];
@@ -119,28 +64,11 @@ export function SiteHeader() {
 
   return (
     <>
-      <header
-        className={cn(
-          "fixed left-1/2 z-50 w-[calc(100%-24px)] max-w-[1350px] -translate-x-1/2 lg:w-[calc(100%-90px)]",
-          "top-[12px] lg:top-[16px]",
-          glass && "lg:top-[26px]",
-          hidden && !open && "-translate-y-[calc(100%+40px)]",
-        )}
-        style={{ transition: "translate 250ms ease, top 300ms ease" }}
-      >
-        <nav
-          aria-label="Main"
-          className={cn(
-            "relative flex h-[60px] items-center rounded-full border pr-[8px] pl-[72px] text-white backdrop-blur-md lg:h-[63px] lg:pr-[7px] lg:pl-[110px] xl:pl-[150px]",
-            glass
-              ? "border-white/30 bg-white/15"
-              : "border-white/10 bg-[#0b1f4d]/[0.92] shadow-[0_12px_32px_rgb(11_31_77/0.35)]",
-          )}
-          style={{ transition: "background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease" }}
-        >
-          <HeaderLogo small={scrolled} />
-
-          <ul className="hidden lg:mr-auto lg:ml-[40px] lg:flex lg:gap-[2px] xl:ml-[224px]">
+      <a href="#main" className="park-skip">Skip to content</a>
+      <header className="park-header">
+        <nav aria-label="Main" className="park-nav">
+          <HeaderLogo current={pathname === "/"} />
+          <ul className="park-primary-links">
             {headerNav.map((l) => {
               const active = isActive(pathname, l);
               return (
@@ -148,10 +76,7 @@ export function SiteHeader() {
                   <Link
                     href={l.href}
                     aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "inline-flex min-h-11 items-center rounded-full px-[14px] text-[13.5px] font-extrabold tracking-[0.1em] whitespace-nowrap uppercase transition-colors hover:text-sun",
-                      active && "underline decoration-sun decoration-[3px] underline-offset-[8px]",
-                    )}
+                    className="park-nav-link"
                   >
                     {l.label}
                   </Link>
@@ -160,23 +85,11 @@ export function SiteHeader() {
             })}
           </ul>
 
-          <div className="ml-auto flex items-center gap-[6px] lg:ml-0 lg:gap-[7px]">
-            <Link
-              href="/account/"
-              aria-current={pathname.startsWith("/account") ? "page" : undefined}
-              className={cn(
-                "hidden min-h-11 items-center rounded-full px-3 text-[13.5px] font-extrabold tracking-[0.1em] uppercase transition-colors hover:text-sun lg:inline-flex",
-                pathname.startsWith("/account") && "underline decoration-sun decoration-[3px] underline-offset-[8px]",
-              )}
-            >
-              Login
+          <div className="park-nav-actions">
+            <Link href="/account/" aria-current={pathname.startsWith("/account") ? "page" : undefined} className="park-account park-nav-link">
+              Account
             </Link>
-            <Link
-              href="/book/"
-              className="lift inline-flex h-11 items-center rounded-full bg-sun px-4 text-[13px] font-black tracking-[0.06em] whitespace-nowrap text-navy uppercase lg:h-[44px] lg:px-[25px] lg:text-[14px] lg:tracking-[0.08em]"
-            >
-              Book tickets
-            </Link>
+            <Link href="/book/" aria-current={pathname.startsWith("/book/") ? "page" : undefined} className="park-button park-button-primary">Book tickets</Link>
             <button
               ref={menuBtn}
               type="button"
@@ -185,7 +98,7 @@ export function SiteHeader() {
               aria-expanded={open}
               aria-controls="site-menu"
               aria-label="Open menu"
-              className="grid size-11 place-items-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 lg:hidden"
+              className="park-menu-toggle"
             >
               <MenuIcon className="size-6" />
             </button>
@@ -197,7 +110,7 @@ export function SiteHeader() {
       <dialog
         id="site-menu"
         ref={dialog}
-        aria-label="Menu"
+        aria-label="Site menu"
         onClose={() => setOpen(false)}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -206,7 +119,7 @@ export function SiteHeader() {
         <div className="flex min-h-full flex-col px-5 pt-3 pb-[calc(24px+env(safe-area-inset-bottom))]">
           <div className="relative flex h-[60px] items-center justify-end">
             <Link href="/" aria-label="Joy n Joyy Water Park home" onClick={close} className="absolute top-1/2 left-0 -translate-y-1/2">
-              <Image src={logoSrc} alt="" width={61} height={64} className="h-[44px] w-auto" />
+              <Image src="/assets/brand/joy-n-joyy.svg" alt="" width={64} height={64} className="h-[44px] w-auto" />
             </Link>
             <button
               type="button"
@@ -219,7 +132,7 @@ export function SiteHeader() {
           </div>
 
           <nav aria-label="All pages" className="mt-4 flex-1">
-            <ul>
+            <ul className="park-drawer-links">
               {drawerNav.map((l, i) => {
                 const active = isActive(pathname, l);
                 return (
@@ -229,7 +142,7 @@ export function SiteHeader() {
                       onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-[52px] items-center font-splash text-[28px] leading-none uppercase transition-colors hover:text-sun",
+                        "flex min-h-[52px] items-center font-body text-[22px] font-extrabold leading-tight transition-colors hover:text-sun",
                         active && "text-sun",
                       )}
                     >
@@ -285,7 +198,7 @@ export function SiteHeader() {
 
       {/* Phones: sticky Book Tickets and WhatsApp bar. Not on the booking flow, which has its own bar. */}
       {!pathname.startsWith("/book") && !open ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white/95 px-3 pt-[10px] pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(11_31_77/0.12)] backdrop-blur md:hidden">
+        <nav aria-label="Quick booking and contact" className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white/95 px-3 pt-[10px] pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(11_31_77/0.12)] backdrop-blur md:hidden">
           <div className="grid grid-cols-2 gap-[10px]">
             <Link href="/book/" className="flex h-[48px] items-center justify-center rounded-full bg-sun text-[16px] font-black text-navy uppercase">
               Book Tickets
@@ -299,19 +212,21 @@ export function SiteHeader() {
               <WhatsAppIcon className="size-[22px]" /> WhatsApp
             </a>
           </div>
-        </div>
+        </nav>
       ) : null}
 
       {/* 768px and up: the round WhatsApp button, bottom right */}
-      <a
-        href={site.whatsappHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat on WhatsApp (opens in a new tab)"
-        className="lift fixed right-6 bottom-6 z-40 hidden size-[58px] place-items-center rounded-full bg-[#25d366] text-navy shadow-[0_10px_24px_rgb(11_31_77/0.3)] md:grid"
-      >
-        <WhatsAppIcon className="size-[30px]" />
-      </a>
+      <nav aria-label="Contact the park">
+        <a
+          href={site.whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Chat on WhatsApp (opens in a new tab)"
+          className={cn("lift fixed right-6 bottom-6 z-40 hidden size-[58px] place-items-center rounded-full bg-[#25d366] text-navy shadow-[0_10px_24px_rgb(11_31_77/0.3)]", pathname === "/book/" || pathname === "/book" ? "lg:grid" : "md:grid")}
+        >
+          <WhatsAppIcon className="size-[30px]" />
+        </a>
+      </nav>
     </>
   );
 }

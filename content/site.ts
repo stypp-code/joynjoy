@@ -54,12 +54,14 @@ export const drawerNav: NavItem[] = [
   { label: "Rides", href: "/rides/" },
   { label: "Offers", href: "/offers/" },
   { label: "Food & Shop", href: "/food-and-shop/" },
-  { label: "Packages", href: "/packages/" },
+  { label: "Group bookings & packages", href: "/packages/" },
+  { label: "Adventure Resort", href: "/#resort" },
+  { label: "Guest facilities", href: "/guest-services/" },
   { label: "Plan your visit", href: "/plan-your-visit/" },
   { label: "Nearby", href: "/nearby/" },
   { label: "FAQ", href: "/faq/" },
   { label: "Contact", href: "/contact/" },
-  { label: "Login", href: "/account/" },
+  { label: "My bookings", href: "/account/" },
 ];
 
 export const mainNav: NavItem[] = [

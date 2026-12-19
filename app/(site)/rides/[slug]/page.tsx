@@ -1,9 +1,10 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { rides, rideBySlug, dressCode, heightRules } from "@/content/rides";
 import { ADULT_PRICE, CONCESSION_PRICE, inr } from "@/content/prices";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
-import { Slot } from "@/components/Slot";
+import { imageFor } from "@/lib/assets";
 import { Badge } from "@/components/Chip";
 import { Button } from "@/components/Button";
 import { RideCard, ThrillMeter } from "@/components/RideCard";
@@ -20,10 +21,10 @@ export async function generateMetadata({ params }: PageProps<"/rides/[slug]">): 
   const { slug } = await params;
   const ride = rideBySlug(slug);
   if (!ride) return {};
-  return {
+  return publicMetadata(`/rides/${slug}/`, {
     title: ride.name,
     description: `${ride.name} at Joy n Joyy: ${ride.promise} Height: ${ride.height}.`,
-  };
+  });
 }
 
 const shadow = "shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
@@ -42,6 +43,7 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
   return (
     <>
       <PageHero
+        photo={imageFor(ride.photo)}
         title={ride.name}
         line={ride.promise}
         crumbs={[{ label: "Rides", href: "/rides/" }, { label: ride.name }]}
@@ -54,10 +56,6 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
 
       <Container className="grid gap-8 py-12 md:py-16 lg:grid-cols-[1.6fr_1fr] lg:items-start">
         <div className="min-w-0 space-y-8">
-          <div className={`relative overflow-hidden rounded-card ${shadow}`}>
-            <Slot id={ride.photo} alt={`The ${ride.name} at Joy n Joyy`} caption={ride.name} priority sizes="(min-width: 1024px) 60vw, 100vw" />
-          </div>
-
           <RideChecker ride={ride} />
 
           <section aria-labelledby="wear-h" className={`rounded-card bg-white p-5 md:p-6 ${shadow}`}>

@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import Image from "next/image";
@@ -7,16 +8,16 @@ import { dryFeatures, dryGames, dryGamesCount } from "@/content/dry-games";
 
 const dryPeek = [dryFeatures[0], dryFeatures[1], dryGames[8], dryGames[10], dryGames[0]];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/rides/", {
   title: "Rides and attractions",
   description:
     "Eight attractions at Joy n Joyy: Water Slide, Wave Pool, Lazy Crazy River, Rain Dance, Swimming Pools, Children's Play Area, and VR Theatre and Dashing Cars coming soon. Height rules for each.",
-};
+});
 
 export default function RidesPage() {
   return (
     <>
-      <PageHero
+      <PageHero photo="/assets/attractions/slide-tower.webp"
         title="Rides and attractions"
         highlight="Rides"
         line="Six attractions open, two coming soon. Filter by type or by your child's height."

@@ -1,21 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { tickets, inr, type TicketType } from "@/content/prices";
 import { outsideFoodNote } from "@/content/dining";
 import { seasons } from "@/content/seasons";
 import { offersNote } from "@/content/offers";
 import { pickupNote } from "@/content/shop";
 import { whatsappLink } from "@/lib/whatsapp";
-import { cn } from "@/lib/cn";
 import { Stepper, Counter, Toggle } from "../Stepper";
 import { Button } from "../Button";
 import { Field } from "../forms";
 import { RefundBlock } from "../PriceLadder";
 import { Icon } from "../Slot";
-import { ArrowLeft, CheckGlyph } from "../glyphs";
+import { ArrowLeft } from "../glyphs";
 
 const steps = ["Date", "Tickets", "Extras", "Your details"];
 
@@ -44,6 +43,7 @@ function hoursFor(value: string) {
   const [y, m, d] = value.split("-").map(Number);
   if (!y || !m || !d) return null;
   const date = new Date(y, m - 1, d);
+  if (iso(date) !== value) return null;
   const md = m * 100 + d;
   const season = md >= 301 && md <= 615 ? seasons[0] : md >= 616 && md <= 930 ? seasons[1] : seasons[2];
   const weekend = date.getDay() === 0 || date.getDay() === 6;
@@ -57,33 +57,30 @@ function hoursFor(value: string) {
 
 const shadow = "shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
 
+function listenForVisitDate(refresh: () => void) {
+  window.addEventListener("focus", refresh);
+  return () => window.removeEventListener("focus", refresh);
+}
+
 export function BookingFlow() {
   const router = useRouter();
+  const query = useSearchParams();
   const top = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [step, setStep] = useState(0);
   const [date, setDate] = useState("");
-  const [counts, setCounts] = useState<Record<TicketType, number>>({
-    adult: 2,
-    child: 0,
+  const [counts, setCounts] = useState<Record<TicketType, number>>(() => ({
+    adult: clampInt(query.get("adults"), 2),
+    child: clampInt(query.get("children"), 0),
     senior: 0,
     disabled: 0,
-  });
+  }));
   const [extras, setExtras] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
 
-  // Read on the visitor's device after the first render: the page itself is built ahead of time,
-  // so the build day must not become "today", and ?adults=&children= links pre-fill the counts.
-  const [today, setToday] = useState("");
-  useEffect(() => {
-    setToday(iso(new Date()));
-    const q = new URLSearchParams(window.location.search);
-    if (q.has("adults") || q.has("children")) {
-      setCounts((c) => ({ ...c, adult: clampInt(q.get("adults"), c.adult), child: clampInt(q.get("children"), c.child) }));
-    }
-  }, []);
+  const today = useSyncExternalStore(listenForVisitDate, () => iso(new Date()), () => "");
   const info = date ? hoursFor(date) : null;
   const count = Object.values(counts).reduce((a, b) => a + b, 0);
   const ticketTotal = tickets.reduce((sum, t) => sum + counts[t.id] * t.price, 0);
@@ -92,15 +89,24 @@ export function BookingFlow() {
   const shopTotal = chosenShop.reduce((s, e) => s + e.price, 0);
   const total = ticketTotal + shopTotal;
 
-  const dateError = date && today && date < today ? "Pick today or a later date." : undefined;
+  const tomorrow = today ? new Date(today + "T12:00:00") : null;
+  tomorrow?.setDate(tomorrow.getDate() + 1);
+  const dateError = date && !info ? "Enter a valid visit date." : date && today && date < today ? "Pick today or a later date." : undefined;
   const canContinue = step === 0 ? !!date && !dateError : step === 1 ? count > 0 : true;
 
   const go = (n: number) => {
     setStep(n);
-    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => {
+      const heading = top.current?.querySelector<HTMLElement>("[data-booking-step]:not([hidden]) h2");
+      heading?.focus({ preventScroll: true });
+      top.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    });
   };
 
   const send = () => {
+    if (sending) return;
+    if (!info || date < iso(new Date())) return go(0);
+    if (count === 0) return go(1);
     const data = new FormData(formRef.current ?? undefined);
     const get = (k: string) => String(data.get(k) ?? "").trim();
     const next: Record<string, string> = {};
@@ -131,14 +137,19 @@ export function BookingFlow() {
     router.push("/book/confirmed/");
   };
 
-  const primary = () => (step < 3 ? go(step + 1) : send());
+  const primary = () => {
+    if (canContinue && !sending) {
+      if (step < 3) go(step + 1);
+      else send();
+    }
+  };
   const primaryLabel = step < 3 ? "Continue" : "Send booking on WhatsApp";
 
   // ---------- step bodies ----------
   const stepDate = (
     <div className="space-y-6">
       <div>
-        <h2 className="font-splash text-[30px] leading-none uppercase">Pick your day</h2>
+        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">Pick your day</h2>
         <p className="mt-1 text-[16px] text-slate">The park is open all year. Hours change with the season.</p>
       </div>
       <div className={`rounded-card bg-white p-4 md:p-5 ${shadow}`}>
@@ -148,6 +159,7 @@ export function BookingFlow() {
         <input
           id="visit-date"
           type="date"
+          required
           min={today || undefined}
           value={date}
           onChange={(e) => setDate(e.target.value)}
@@ -155,6 +167,12 @@ export function BookingFlow() {
           aria-describedby="visit-date-msg"
           className="block min-h-[52px] w-full rounded-tile border-2 border-navy/15 bg-white px-4 text-[17px] focus:border-teal aria-[invalid=true]:border-coral"
         />
+        {today && tomorrow && (
+          <div className="booking-dates" role="group" aria-label="Quick visit dates">
+            <button type="button" aria-pressed={date === today} onClick={() => setDate(today)}>Today</button>
+            <button type="button" aria-pressed={date === iso(tomorrow)} onClick={() => setDate(iso(tomorrow))}>Tomorrow</button>
+          </div>
+        )}
         <div id="visit-date-msg" aria-live="polite" className="mt-3 min-h-6">
           {dateError ? (
             <p className="border-l-4 border-coral pl-2 text-[15px] font-bold text-coral-ink">{dateError}</p>
@@ -176,12 +194,12 @@ export function BookingFlow() {
   const stepTickets = (
     <div className="space-y-6">
       <div>
-        <h2 className="font-splash text-[30px] leading-none uppercase">How many are coming?</h2>
+        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">How many are coming?</h2>
         <p className="mt-1 text-[16px] text-slate">The same price on weekdays and weekends.</p>
       </div>
       <ul className={`divide-y divide-navy/10 rounded-card bg-white ${shadow}`}>
         {tickets.map((t) => (
-          <li key={t.id} className="flex items-center justify-between gap-3 p-4 md:p-5">
+          <li key={t.id} className="booking-ticket p-4 md:p-5">
             <div className="min-w-0">
               <p className="text-[18px] font-extrabold">{t.label}</p>
               <p className="text-[14px] text-slate">
@@ -204,7 +222,7 @@ export function BookingFlow() {
   const stepExtras = (
     <div className="space-y-6">
       <div>
-        <h2 className="font-splash text-[30px] leading-none uppercase">Add extras</h2>
+        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">Add extras</h2>
         <p className="mt-1 text-[16px] text-slate">All optional. {outsideFoodNote}</p>
       </div>
       <fieldset className={`rounded-card bg-white p-4 md:p-5 ${shadow}`}>
@@ -260,6 +278,15 @@ export function BookingFlow() {
     <form
       ref={formRef}
       noValidate
+      onChange={(event) => {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const name = event.target.name;
+        if (errors[name]) setErrors((current) => {
+          const remaining = { ...current };
+          delete remaining[name];
+          return remaining;
+        });
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         send();
@@ -267,7 +294,7 @@ export function BookingFlow() {
       className="space-y-6"
     >
       <div>
-        <h2 className="font-splash text-[30px] leading-none uppercase">Your details</h2>
+        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">Your details</h2>
         <p className="mt-1 text-[16px] text-slate">Your booking opens in WhatsApp, ready to send. Our team confirms it and how to pay.</p>
       </div>
       <div className={`grid gap-5 rounded-card bg-white p-4 md:p-5 ${shadow}`}>
@@ -276,18 +303,18 @@ export function BookingFlow() {
         <Field label="Email (optional)" name="email" type="email" inputMode="email" autoComplete="email" error={errors.email} />
       </div>
       <RefundBlock compact />
-      <button type="submit" className="sr-only">
+      <button type="submit" tabIndex={-1} className="sr-only">
         Send booking on WhatsApp
       </button>
     </form>
   );
 
-  const bodies = [stepDate, stepTickets, stepExtras, stepDetails];
+  const bodies = [stepDate, stepTickets, stepExtras];
 
   // ---------- summary ----------
   const summary = (
-    <div className={`rounded-card bg-white p-5 ${shadow}`}>
-      <p className="font-splash text-[26px] leading-none uppercase">Your order</p>
+    <div className={`booking-summary rounded-card bg-white p-5 ${shadow}`}>
+      <h2 className="font-splash text-[26px] leading-none">Booking summary</h2>
       <dl className="mt-4 space-y-3 text-[16px]">
         <div className="flex justify-between gap-3">
           <dt className="font-bold text-slate">Date</dt>
@@ -303,6 +330,9 @@ export function BookingFlow() {
               <dd className="font-extrabold">{inr(counts[t.id] * t.price)}</dd>
             </div>
           ))}
+        <div className="flex justify-between gap-3 border-t border-line pt-2">
+          <dt>Ticket subtotal</dt><dd className="font-extrabold">{inr(ticketTotal)}</dd>
+        </div>
         {chosenShop.map((e) => (
           <div key={e.id} className="flex justify-between gap-3">
             <dt>{e.label}</dt>
@@ -317,17 +347,18 @@ export function BookingFlow() {
         ))}
       </dl>
       <div className="mt-4 flex items-end justify-between gap-3 border-t-2 border-navy pt-4">
-        <p className="font-extrabold">Total</p>
+        <p className="font-extrabold">Booking total</p>
         <p aria-live="polite" className="font-splash text-[40px] leading-none">
           {inr(total)}
         </p>
       </div>
+      {chosenPark.length > 0 && <p className="mt-2 text-sm text-slate">Locker rental or wrist band deposits are handled at the park and excluded from this total.</p>}
     </div>
   );
 
   return (
-    <div ref={top} className="scroll-mt-28">
-      <Stepper steps={steps} current={step} onSelect={(i) => go(i)} className="mb-8" />
+    <div ref={top} className="booking-steps scroll-mt-28">
+      <Stepper steps={steps} current={step} onSelect={go} className="booking-progress mb-6" />
       <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
         <div className="min-w-0">
           {step > 0 ? (
@@ -343,7 +374,8 @@ export function BookingFlow() {
               <ArrowLeft /> Back to tickets and timings
             </Link>
           )}
-          {bodies[step]}
+          {step < 3 && <div data-booking-step>{bodies[step]}</div>}
+          <div data-booking-step hidden={step !== 3}>{stepDetails}</div>
           <div className="mt-8 hidden lg:block">
             <Button size="lg" arrow onClick={primary} disabled={!canContinue} loading={sending}>
               {primaryLabel}

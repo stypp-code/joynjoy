@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Container, PageHero } from "@/components/Section";
@@ -11,11 +12,11 @@ import { CheckGlyph, CloseGlyph } from "@/components/glyphs";
 import { dressCode } from "@/content/rides";
 import { address, directionsHref, fromHonnavar, parking } from "@/content/destinations";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/plan-your-visit/", {
   title: "Plan your visit",
   description:
     "Getting to Joy n Joyy by train or car, the map, hours by season, what to wear in the water, lockers and the wrist band, rain advisory, height rules and parking.",
-};
+});
 
 const jump = [
   { id: "getting-here", label: "Getting here" },
@@ -46,7 +47,7 @@ function Block({ id, title, icon, children }: { id: string; title: string; icon?
 export default function PlanPage() {
   return (
     <>
-      <PageHero
+      <PageHero photo="/assets/attractions/castle-entrance.webp"
         title="Plan your visit"
         highlight="visit"
         line="Everything to sort before you leave home: how to get here, what to wear, and what happens if it rains."
@@ -79,6 +80,7 @@ export default function PlanPage() {
               Get directions
             </Button>
             <RouteCards />
+            <Button href="/resort/" variant="outline" className="mt-5">Explore overnight stays</Button>
           </Block>
 
           <Block id="timings" title="Timings" icon="clock">

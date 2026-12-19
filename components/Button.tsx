@@ -71,7 +71,7 @@ export function Button(props: AsLink | AsButton) {
   const { loading, variant: _v, size: _s, arrow: _a, className: _c, children: _ch, type = "button", ...rest } = props;
   void _v; void _s; void _a; void _c; void _ch;
   return (
-    <button type={type} className={cls} aria-busy={loading || undefined} disabled={loading || rest.disabled} {...rest}>
+    <button type={type} className={cls} aria-busy={loading || undefined} {...rest} disabled={loading || rest.disabled}>
       {loading ? (
         <>
           <span className="size-4 animate-spin rounded-full border-[3px] border-current border-t-transparent" aria-hidden />

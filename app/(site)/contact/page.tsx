@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
@@ -8,11 +9,11 @@ import { MapEmbed } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
 import { site } from "@/content/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/contact/", {
   title: "Contact and custom trip",
   description:
     "Call or WhatsApp +91 97397 77566, email joynjoyy2024@gmail.com, send a general or bulk booking enquiry, or plan a custom trip.",
-};
+});
 
 const shadow = "shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
 const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "youtube", Facebook: "facebook" };

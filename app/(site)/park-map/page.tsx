@@ -1,12 +1,13 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { ParkMap } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/park-map/", {
   title: "Park map",
   description: "Where Joy n Joyy Water Park is, 2.5 km from Honnavar, and what is inside: rides, restaurants, the shop, lockers and parking.",
-};
+});
 
 export default function ParkMapPage() {
   return (

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import type { Destination } from "@/content/destinations";
 import { byCar, byTrain, parking, fromHonnavar } from "@/content/destinations";
@@ -22,12 +23,9 @@ function Photo({ src, alt, className, sizes, cover }: { src: string; alt: string
 
 export function DiningCard({ d, className }: { d: (typeof dining)[number]; className?: string }) {
   return (
-    <article className={cn("group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
+    <article className={cn("dining-entry group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
       <Photo src={d.photo} alt={d.name} className="aspect-[16/10]" />
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <span className="grid size-10 place-items-center rounded-full bg-teal/25 text-navy">
-          <Icon name={d.icon} size={22} />
-        </span>
         <h3 className="font-splash text-[24px] leading-[1.05] uppercase">{d.name}</h3>
         <p className="text-[16px] leading-relaxed text-slate">{d.line}</p>
       </div>
@@ -38,7 +36,7 @@ export function DiningCard({ d, className }: { d: (typeof dining)[number]; class
 /** One shop group as a price list. */
 export function ShopPriceCard({ g, className }: { g: ShopGroup; className?: string }) {
   return (
-    <section aria-labelledby={`shop-${g.id}`} className={cn("p-5", card, className)}>
+    <section aria-labelledby={`shop-${g.id}`} className={cn("shop-price-list p-5", card, className)}>
       <h3 id={`shop-${g.id}`} className="font-splash text-[22px] leading-none uppercase">
         {g.name}
       </h3>
@@ -91,12 +89,12 @@ const destIcon: Record<string, string> = {
 /** A nearby place: the park's photo, or a navy card with an icon and the name when there is none. */
 export function DestinationCard({ d, className }: { d: Destination; className?: string }) {
   return (
-    <article className={cn("group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
+    <Link href={`/nearby/${d.id}/`} className={cn("destination-stop group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
       <div className="relative aspect-[16/10]">
         {d.photo ? (
-          <Photo src={d.photo} alt={d.name} cover sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />
+          <Photo src={d.photo} alt="" cover sizes="(min-width: 1280px) 255px, (min-width: 1024px) 31vw, (min-width: 420px) 46vw, 92vw" />
         ) : (
-          <NavyCard icon={destIcon[d.id] ?? "map-pin"} label={d.name} className="absolute inset-0" />
+          <NavyCard icon={destIcon[d.id] ?? "map-pin"} className="absolute inset-0" />
         )}
         <Badge tone="sun" size="sm" className="absolute top-3 left-3">
           {d.km} km
@@ -106,7 +104,7 @@ export function DestinationCard({ d, className }: { d: Destination; className?: 
         <h3 className="text-[18px] leading-tight font-extrabold">{d.name}</h3>
         {d.note ? <p className="text-[15px] text-slate">{d.note}</p> : null}
       </div>
-    </article>
+    </Link>
   );
 }
 

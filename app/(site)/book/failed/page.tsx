@@ -6,7 +6,6 @@ import { site } from "@/content/site";
 export const metadata: Metadata = {
   title: "Payment did not go through",
   description: "Try again, or ask the park on WhatsApp.",
-  robots: { index: false },
 };
 
 export default function FailedPage() {

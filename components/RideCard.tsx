@@ -7,7 +7,6 @@ import { statusText } from "@/content/rides";
 import { imageFor } from "@/lib/assets";
 import { cn } from "@/lib/cn";
 import { Slot } from "./Slot";
-import { Badge } from "./Chip";
 import { ArrowRight, CheckGlyph, CloseGlyph } from "./glyphs";
 import { whatsappLink } from "@/lib/whatsapp";
 
@@ -57,13 +56,6 @@ export function RideStatusBadge({ status, note }: { status: RideStatus; note: st
   );
 }
 
-const audienceTone = (a: Ride["audience"]) =>
-  a === "For action fans" ? "coral" : a === "For little ones" || a === "Calm" ? "aqua" : "sun";
-
-/**
- * Ride card: picture slot, name, thrill meter, height limit, who it is for, one-line promise.
- * Coming-soon rides are grey with a "Notify me" button.
- */
 export function RideCard({
   ride,
   check,
@@ -75,62 +67,27 @@ export function RideCard({
 }) {
   const soon = ride.comingSoon;
   return (
-    <article
-      className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgb(11_31_77/0.14)]",
-        className,
-      )}
-    >
-      <div className="relative overflow-hidden">
-        <Slot id={ride.art} alt={`The ${ride.name}`} caption={ride.name} className="transition-transform duration-500 group-hover:scale-105" />
-        <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-          {soon ? (
-            <Badge tone="navy" size="sm">Coming soon</Badge>
-          ) : ride.thrill >= 4 ? (
-            <Badge tone="coral" size="sm">Hot</Badge>
-          ) : null}
-        </div>
+    <article className={cn("visitor-ride-card", className)}>
+      <div className="ride-cover">
+        <Slot id={ride.art} fill alt={ride.name} caption={ride.name}
+          sizes="(min-width: 1472px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 92vw" />
+        <span className="ride-audience">{soon ? "Coming soon" : ride.audience}</span>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4 md:p-5">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="font-splash text-[26px] leading-none uppercase">{ride.name}</h3>
+      <div className="ride-information">
+        <h3>{ride.name}</h3>
+        <p>{ride.promise}</p>
+        <div className="ride-safety">
+          <span><strong>Height</strong> {ride.height}</span>
+          <ThrillMeter level={ride.thrill} />
         </div>
-        <p className="text-[16px] text-slate">{ride.promise}</p>
-        <ThrillMeter level={ride.thrill} />
-        <dl className="flex flex-wrap gap-2 text-[14px] font-extrabold">
-          <div className="rounded-full bg-ground px-3 py-1">
-            <dt className="sr-only">Height</dt>
-            <dd>{ride.height}</dd>
-          </div>
-          <div>
-            <dt className="sr-only">Best for</dt>
-            <dd>
-              <Badge tone={audienceTone(ride.audience)} size="sm" className="py-1 text-[14px]">
-                {ride.audience}
-              </Badge>
-            </dd>
-          </div>
-        </dl>
-        {check ? <RideStatusBadge {...check} /> : null}
-        <div className="mt-auto flex flex-wrap items-center gap-3 pt-2">
-          {soon ? (
-            <a
-              href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative z-10 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-navy px-5 text-[15px] font-extrabold hover:bg-navy hover:text-white"
-            >
-              Ask when it opens
-            </a>
-          ) : null}
-          <Link
-            href={`/rides/${ride.slug}/`}
-            className="inline-flex min-h-12 items-center gap-1 font-extrabold underline decoration-2 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:decoration-coral"
-            aria-label={`${ride.name}: see details`}
-          >
-            See details <ArrowRight />
-          </Link>
-        </div>
+        {check && <RideStatusBadge {...check} />}
+        {soon && (
+          <a className="ride-opening" href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}
+            target="_blank" rel="noopener noreferrer">Ask when it opens</a>
+        )}
+        <Link href={`/rides/${ride.slug}/`} className="ride-details-button" aria-label={`Ride details for ${ride.name}`}>
+          Ride details <ArrowRight />
+        </Link>
       </div>
     </article>
   );

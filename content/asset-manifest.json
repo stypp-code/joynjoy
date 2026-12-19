@@ -1,4 +1,15 @@
 {
-  "images": {},
+  "images": {
+    "double-raft": "/assets/icons/double-raft.webp",
+    "mushroom-fountain": "/assets/icons/mushroom-fountain.webp",
+    "pendulum-ride": "/assets/icons/pendulum-ride.webp",
+    "play-tower": "/assets/icons/play-tower.webp",
+    "refreshments": "/assets/icons/refreshments.webp",
+    "shopping-bags": "/assets/icons/shopping-bags.webp",
+    "slide-tower": "/assets/icons/slide-tower.webp",
+    "spiral-slide": "/assets/icons/spiral-slide.webp",
+    "swim-ring": "/assets/icons/swim-ring.webp",
+    "wave": "/assets/icons/wave.webp"
+  },
   "videos": {}
 }

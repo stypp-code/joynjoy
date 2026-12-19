@@ -5,9 +5,8 @@ import { CheckGlyph } from "@/components/glyphs";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = {
-  title: "Booking sent",
+  title: "Finish your booking request",
   description: "Your Joy n Joyy booking request is ready in WhatsApp.",
-  robots: { index: false },
 };
 
 const steps = [
@@ -19,7 +18,7 @@ const steps = [
 export default function ConfirmedPage() {
   return (
     <>
-      <PageHero title="Almost there" highlight="there" line="Your booking request is ready in WhatsApp." crumbs={[{ label: "Book", href: "/book/" }, { label: "Sent" }]} />
+      <PageHero title="Almost there" highlight="there" line="Your booking request is ready in WhatsApp." crumbs={[{ label: "Book", href: "/book/" }, { label: "Next steps" }]} />
       <Container className="grid gap-8 py-12 md:py-16 lg:grid-cols-[1fr_400px] lg:items-start">
         <ol className="grid gap-4">
           {steps.map((s, i) => (

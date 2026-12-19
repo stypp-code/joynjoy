@@ -1,13 +1,14 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { FaqBrowser } from "@/components/FaqBrowser";
 import { Button } from "@/components/Button";
 import { site } from "@/content/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/faq/", {
   title: "FAQ",
   description: "Answers on tickets, hours, rain, rescheduling and refunds, height rules, what to wear, lockers, the wrist band and food at Joy n Joyy Water Park.",
-};
+});
 
 export default function FaqPage() {
   return (

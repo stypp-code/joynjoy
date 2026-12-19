@@ -1,0 +1,43 @@
+.joy-home .park-hero { position: relative; isolation: isolate; padding: 0; background: #08294c; color: white; }
+.joy-home .park-hero::after { content: none; }
+.joy-home .park-hero-inner {
+  position: relative; display: grid; grid-template-columns: 1fr; place-items: center;
+  max-width: none; padding: clamp(8rem, 12vw, 13rem) 1rem clamp(5.25rem, 7.5vw, 7.75rem);
+}
+.joy-home .park-gallery { position: absolute; inset: 0; min-height: 0; aspect-ratio: auto; border-radius: 0; background: #083853; }
+.park-panels, .park-panel { position: absolute; inset: 0; overflow: hidden; }
+.park-panels { isolation: isolate; }
+.park-panel:nth-child(2) { left: 24%; right: 24%; }
+.park-panel:first-child { right: 69%; clip-path: polygon(0 0,100% 0,79% 100%,0 100%); z-index: 1; }
+.park-panel:last-child { left: 69%; clip-path: polygon(21% 0,100% 0,100% 100%,0 100%); }
+.park-panels::after {
+  content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none;
+  background: linear-gradient(0deg,#08294c 0%,transparent 39%), radial-gradient(ellipse at 50% 53%,#0212319c 0%,#041c3655 40%,transparent 73%), linear-gradient(180deg,#061e3855,transparent 35%);
+}
+.joy-home .park-hero-copy { position: relative; z-index: 2; text-align: center; padding: 0; pointer-events: none; }
+.joy-home .park-hero-copy a { pointer-events: auto; }
+.joy-home .park-location, .joy-home .park-hours { justify-content: center; color: #fff; text-shadow: 0 1px 4px #021a34; }
+.joy-home .park-location { width: fit-content; margin: 0 auto 1rem; padding: .35rem .9rem; border-radius: 3rem; background: #062746eb; }
+.joy-home .park-hero h1 {
+  margin: 0; max-width: none; color: white;
+  font-family: var(--font-montserrat),sans-serif; font-weight: 800;
+  font-size: clamp(3.2rem, 7.05vw, 7.35rem); line-height: .96; letter-spacing: -.04em;
+  text-shadow: 0 .045em #082342, 0 .09em .16em #00122288;
+}
+.joy-home .park-hero h1 span { display: inline; color: inherit; }
+.joy-home .park-hero h1 span:last-child { display: block; color: var(--park-sun); }
+.joy-home .park-intro { margin: 1.1rem auto 0; max-width: 37ch; color: white; font-weight: 750; text-shadow: 0 1px 5px #04182e,0 1px 10px #04182e; }
+.joy-home .park-hero-actions { display: flex; justify-content: center; margin-top: 1.25rem; }
+.joy-home .park-hero-actions .park-button-secondary { background: #092c47d9; color: white; border: 1px solid #fff; }
+.joy-home .park-gallery-controls { bottom: 1rem; right: max(var(--park-gutter), calc((100vw - 83rem)/2)); background: #082746e6; border: 1px solid #95bec8; }
+.joy-home .park-hero :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (max-width: 43.75rem) {
+  .joy-home .park-hero-inner { padding-block: 8.5rem 5.5rem; }
+  .joy-home .park-hero-copy { max-width: 28rem; }
+  .joy-home .park-hero h1 span { display: block; }
+  .joy-home .park-hero h1 { font-size: clamp(3.65rem, 14vw, 5.6rem); }
+  .park-panel:nth-child(2) { inset: 0; }
+  .park-panel:first-child, .park-panel:last-child { display: none; }
+  .park-panels::after { background: linear-gradient(0deg,#08294c,transparent 52%), linear-gradient(90deg,#061a3966,#061a397d,#061a3955); }
+  .joy-home .park-gallery-controls { right: 50%; transform: translateX(50%); bottom: .55rem; white-space: nowrap; }
+}

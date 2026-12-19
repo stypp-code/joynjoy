@@ -1,24 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Lilita_One, Noto_Sans_Kannada, Nunito_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { LangProvider } from "@/components/LangProvider";
 import { ToastProvider } from "@/components/Toast";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
+import "./park.css";
 
-const lilita = Lilita_One({ weight: "400", subsets: ["latin"], variable: "--font-lilita", display: "swap" });
-// Variable font: one file covers every weight from 400 to 900.
-const nunito = Nunito_Sans({
-  subsets: ["latin"],
-  variable: "--font-nunito",
-  display: "swap",
-});
-const kannada = Noto_Sans_Kannada({
-  weight: "700",
-  subsets: ["kannada"],
-  variable: "--font-kannada-src",
-  display: "swap",
-  preload: false,
-});
+const montserrat = localFont({ src: "./fonts/montserrat-latin-var.woff2", weight: "100 900", variable: "--font-montserrat", display: "swap" });
+const dmSans = localFont({ src: [
+  { path: "./fonts/DMSans-Regular.woff2", weight: "400", style: "normal" },
+  { path: "./fonts/DMSans-Bold.woff2", weight: "700", style: "normal" },
+], variable: "--font-dm", display: "swap", preload: false });
+const lilita = localFont({ src: "./fonts/lilita-one-latin.woff2", weight: "400", variable: "--font-lilita", display: "swap" });
+const nunito = localFont({ src: "./fonts/nunito-sans-latin.woff2", weight: "200 1000", variable: "--font-nunito", display: "swap", preload: false });
+const kannada = localFont({ src: "./fonts/noto-sans-kannada.woff2", weight: "700", variable: "--font-kannada-src", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: {
@@ -33,14 +28,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1f4d",
+  themeColor: "#082D50",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
+    <html lang="en-IN" className={`${montserrat.variable} ${dmSans.variable} ${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
       <body className="min-h-dvh">
         <LangProvider>
           <ToastProvider>

@@ -1,0 +1,202 @@
+/* Run after npm run build. All HTTP traffic is restricted to the isolated local server. */
+import fs from "node:fs";
+import path from "node:path";
+import net from "node:net";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import sharp from "sharp";
+
+const loadInstalled = createRequire(import.meta.url);
+const root = process.cwd();
+const output = path.join(root, "docs/frontend-verification");
+const widths = [320,360,375,390,393,412,414,430,480,540,600,768,820,1024,1280,1366,1440,1536,1920,2560];
+const homeShots = [320,360,390,430,768,1024,1440,1920];
+const featured = ["/","/rides/","/rides/water-slide/","/tickets/","/offers/","/book/","/resort/","/packages/","/food-and-shop/","/nearby/","/account/"];
+const recheck = process.argv.includes("--recheck");
+const probe = process.argv.includes("--probe");
+const result = { widths, layouts:0, routes:[], layoutIssues:[], accessibility:{}, links:[], broken:[], runtime:[], screenshots:[], performance:[], checks:[] };
+const built = path.join(root,".next/server/app");
+const html = fs.readdirSync(built,{recursive:true}).filter(f=>f.endsWith(".html"));
+const routes = html.map(f=>f === "index.html" ? "/" : "/"+f.slice(0,-5).split(path.sep).join("/")+"/");
+function driver() {
+  const npmCache = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
+  const candidates = [process.env.PLAYWRIGHT_MODULE,"playwright","playwright-core"];
+  if(fs.existsSync(npmCache)) for(const dir of fs.readdirSync(npmCache)) candidates.push(path.join(npmCache,dir,"node_modules/playwright-core"));
+  for(const candidate of candidates.filter(Boolean)) {try {return loadInstalled(candidate);}catch(e){if(e.code!=="MODULE_NOT_FOUND")throw e;}}
+  throw Error("Set PLAYWRIGHT_MODULE to an installed Playwright package.");
+}
+function height(w){return w<=430 ? Math.round(w*2.1) : w<=820 ? Math.round(w*1.36) : w<=1366 ? 768 : w<=1536 ? 900 : 1080;}
+function assetExists(url) {
+  const u=new URL(url); const src=u.pathname.replace(/\/$/,"")==="/_next/image" ? u.searchParams.get("url") : u.pathname;
+  return !src?.startsWith("/") || fs.existsSync(path.join(src.startsWith("/_next/static/")?".next/static":"public",decodeURIComponent(src.replace(/^\/_next\/static\//,""))));
+}
+let origin, server, blocked = new Set();
+async function start() {
+  const socket=net.createServer();
+  await new Promise((ok,fail)=>socket.once("error",fail).listen(0,"127.0.0.1",ok));
+  const port=socket.address().port;
+  await new Promise(ok=>socket.close(ok));
+  origin="http://127.0.0.1:"+port;
+  server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",String(port)],{stdio:"ignore",windowsHide:true,env:{...process.env,NEXT_TELEMETRY_DISABLED:"1"}});
+  for(let i=0;i<100;i++){try{if((await fetch(origin+"/robots.txt")).ok)return;}catch{}await new Promise(r=>setTimeout(r,100));}
+  throw Error("Local production server did not start");
+}
+async function context(browser, options = {}) {
+  const c=await browser.newContext({reducedMotion:"reduce",serviceWorkers:"block",locale:"en-IN",timezoneId:"Asia/Kolkata", ...options});
+  await c.route("**/*",r=>{
+    const url=new URL(r.request().url());
+    if(url.origin!==origin){blocked.add(url.host);return r.abort();}
+    if(url.pathname==="/_global-error/")return r.fulfill({path:path.join(built,"_global-error.html"),contentType:"text/html"});
+    return r.continue();
+  });
+  await c.addInitScript(()=>{
+    window.qaMetrics={lcp:null,cls:0,events:[]};
+    for(const [type,callback] of [
+      ["largest-contentful-paint",e=>window.qaMetrics.lcp=Math.round(e.startTime)],
+      ["layout-shift",e=>{if(!e.hadRecentInput)window.qaMetrics.cls+=e.value;}],
+      ["event",e=>{if(e.interactionId)window.qaMetrics.events.push(e.duration);}],
+    ]) if(PerformanceObserver.supportedEntryTypes.includes(type))new PerformanceObserver(l=>l.getEntries().forEach(callback)).observe({type,buffered:true,durationThreshold:16});
+    window.open=(url)=>{window.qaHandoff=String(url);return null;};
+  });
+  return c;
+}
+async function layout(p,route,w,h) {
+  await p.setViewportSize({width:w,height:h});
+  const issues=await p.evaluate(async()=>{
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const out=[],width=document.documentElement.clientWidth;
+    if(document.documentElement.scrollWidth>width+1)out.push("document wider than viewport");
+    const candidates=document.querySelectorAll("h1,h2,h3,button,input,select,summary,a");
+    for(const e of candidates){
+      const r=e.getBoundingClientRect(), css=getComputedStyle(e);
+      if(!r.width||!r.height||css.visibility==="hidden"||e.closest(".sr-only")||r.width<3)continue;
+      let a=e.parentElement,clipped=false;
+      while(a && a!==document.body){if(/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)){clipped=true;break;}a=a.parentElement;}
+      if(e.matches("nav a,button,summary,input:not([type=radio]):not([type=checkbox]),a.park-button") && (r.height<43.9 || r.width<43.9) && !e.closest("details:not([open])") && !e.matches("[disabled]"))out.push("target below 44px: "+(e.getAttribute("aria-label")||e.textContent).trim().slice(0,45));
+      if(!clipped&&(r.left < -2 || r.right>width+2))out.push("outside: "+e.textContent.trim().slice(0,45));
+      if(e.matches("button,h1,h2,h3") && e.scrollWidth>e.clientWidth+3 && css.overflowX!=="auto")out.push("text width: "+e.textContent.trim().slice(0,45));
+    }
+    const chat=document.querySelector('a[aria-label^="Chat on WhatsApp"]'),bar=document.querySelector(".booking-steps .fixed button");
+    if(chat&&bar){const a=chat.getBoundingClientRect(),b=bar.getBoundingClientRect();if(a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)out.push("chat overlaps booking action");}
+    return [...new Set(out)];
+  });
+  result.layouts++; if(issues.length)result.layoutIssues.push({route,w,h,issues});
+}
+async function axe(p,route,w){
+  await p.addScriptTag({path:loadInstalled.resolve("axe-core/axe.min.js")});
+  const violations=await p.evaluate(async()=> (await window.axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]}})).violations.map(v=>({id:v.id,impact:v.impact,count:v.nodes.length,examples:v.nodes.slice(0,4).map(n=>({html:n.html.slice(0,180),reason:n.failureSummary?.slice(-230)}))})));
+  result.accessibility[route+" "+w]=violations;
+}
+async function shot(p,name,full=true){
+  if(probe || recheck)return;
+  await p.evaluate(async()=>{
+    await document.fonts.ready;
+    const height=document.documentElement.scrollHeight;
+    for(let y=0;y<height;y+=innerHeight){scrollTo({top:y,behavior:"instant"});await new Promise(requestAnimationFrame);}
+    scrollTo({top:0,behavior:"instant"});
+    await Promise.race([Promise.all([...document.images].filter(i=>i.getClientRects().length).map(i=>i.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,3500))]);
+  });
+  const file=name+".webp"; await sharp(await p.screenshot({fullPage:full,animations:"disabled",timeout:30000})).webp({quality:82}).toFile(path.join(output,file));result.screenshots.push(file);
+}
+async function inspect(p,route){
+  await p.goto(origin+route,{waitUntil:"load"});await p.evaluate(()=>document.fonts.ready);
+  const meta=await p.evaluate(()=>({path:location.pathname,title:document.title,description:document.querySelector('meta[name="description"]')?.content,robots:document.querySelector('meta[name="robots"]')?.content,canonical:document.querySelector('link[rel="canonical"]')?.href,og:document.querySelector('meta[property="og:title"]')?.content,jsonld:[...document.querySelectorAll('script[type="application/ld+json"]')].map(e=>JSON.parse(e.textContent)["@type"]),h1:document.querySelectorAll("h1").length,ids:[...document.querySelectorAll("[id]")].map(e=>e.id),links:[...document.links].map(a=>a.href),images:[...document.images].map(i=>i.src)}));
+  for(const src of meta.images)if(!assetExists(src))result.broken.push({route,src});
+  const {links,images,ids,...detail}=meta;
+  result.routes.push({route,images:images.length,...detail});result.links.push({route,ids,links:links.filter(l=>l.startsWith(origin+"/")).map(l=>l.slice(origin.length).split("?")[0])});
+  for(const w of (probe?[320,390,768,1024,1440]:widths))await layout(p,route,w,height(w));
+  if(featured.includes(route)){
+    await layout(p,route,844,390);
+    for(const w of (probe?[390]:[390,1440])){
+      await p.setViewportSize({width:w,height:height(w)});
+      await axe(p,route,w);
+      if(route!=="/")await shot(p,route.slice(1,-1).replaceAll("/","-")+"-"+w);
+    }
+    if(route==="/")for(const w of homeShots){await p.setViewportSize({width:w,height:height(w)});await shot(p,"home-"+w);}
+  }
+}
+async function exercise(p,w){
+  await p.setViewportSize({width:w,height:height(w)});
+  await p.goto(origin+"/"); await p.keyboard.press("Tab");
+  assert(await p.locator('.park-skip').evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle!=="none"));
+  const menu=p.getByRole("button",{name:"Open menu"});
+  if(await menu.isVisible()){
+    await menu.click();const dialog=p.getByRole("dialog");assert(await dialog.isVisible());
+    for(let i=0;i<24;i++){await p.keyboard.press("Tab");assert(await dialog.evaluate(e=>e.contains(document.activeElement)||document.activeElement===document.body));}
+    await p.keyboard.press("Escape");assert(!(await dialog.isVisible()));assert(await menu.evaluate(e=>e===document.activeElement));
+  }
+  await p.getByRole("button",{name:"Next park photograph"}).click();
+  await p.getByRole("button",{name:"Previous park photograph"}).click();
+  const group=p.getByRole("group",{name:"Filter attractions"});
+  await group.getByRole("button",{name:"Little Ones"}).click();assert.equal(await p.locator("#ride-track li").count(),1);
+  await group.getByRole("button",{name:"All rides"}).click();assert.equal(await p.locator("#ride-track li").count(),5);
+  await p.goto(origin+"/book/?adults=0&children=0");const action=()=>p.getByRole("button",{name:"Continue",exact:true});
+  assert(await action().isDisabled());await p.getByLabel("Visit date",{exact:true}).fill("2020-01-01");assert(await action().isDisabled());
+  await p.getByRole("button",{name:"Tomorrow",exact:true}).click();await action().click();assert(await action().isDisabled());
+  await p.getByRole("button",{name:"One more adult ticket"}).click();await p.getByRole("button",{name:"One more child ticket"}).click();
+  await shot(p,"book-quantities-"+w);
+  await action().click();await p.getByRole("switch",{name:"Add Swim cap"}).click();await action().click();
+  const submit=p.getByRole("button",{name:/^Send (booking )?on WhatsApp$/}).filter({visible:true}).last();
+  await submit.click();assert(await p.getByText("Please enter the name for the booking.").isVisible());
+  await p.getByLabel(/Name for the booking/).fill("Local QA visitor");
+  await p.getByLabel(/Mobile number/).fill("123");await submit.click();assert(await p.getByText(/Enter a 10-digit Indian/).isVisible());
+  await p.getByLabel(/Mobile number/).fill("9876500000");await p.getByLabel(/Email \(optional\)/).fill("invalid");await submit.click();
+  await p.getByLabel(/Email \(optional\)/).fill("qa@example.invalid");
+  await shot(p,"book-review-"+w);
+  await p.evaluate(()=>{window.open=url=>{sessionStorage.setItem("qa-handoff",url);return null;};});
+  await submit.click();await p.waitForURL("**/book/confirmed/");
+  const url=new URL(await p.evaluate(()=>sessionStorage.getItem("qa-handoff")));assert.equal(url.host,"wa.me");assert.match(url.searchParams.get("text"),/Total: .1,525/);
+  await p.goto(origin+"/account/");await p.locator("label").filter({hasText:"Cancel my booking"}).click();await p.getByRole("button",{name:"Send on WhatsApp"}).click();
+  assert(await p.getByText("Enter the 10-digit mobile number you booked with.").isVisible());
+  await p.goto(origin+"/food-and-shop/#shop");await p.getByRole("heading",{name:"Swim & souvenir shop"}).waitFor();
+  await shot(p,"shopping-"+w);
+  await p.goto(origin+"/packages/#corporate");await p.getByRole("heading",{name:"Corporate Splash",exact:true}).waitFor();
+  await shot(p,"corporate-"+w);
+  result.checks.push("Keyboard, drawer (where shown), gallery, ride filters, booking validation and synthetic handoff, and account enquiry at "+w);
+}
+async function touchCheck(browser) {
+  const mobile = await context(browser,{viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+  const page = await mobile.newPage();
+  try {
+    await page.goto(origin+"/");
+    await page.getByRole("button",{name:"Open menu"}).tap();
+    assert(await page.getByRole("dialog").isVisible());
+    await page.getByRole("button",{name:"Close menu"}).tap();
+    await page.getByRole("button",{name:"Next park photograph"}).tap();
+    await page.setViewportSize({width:844,height:390});
+    await layout(page,"/ (touch landscape)",844,390);
+    await page.goto(origin+"/book/");
+    await page.getByRole("button",{name:"Tomorrow",exact:true}).tap();
+    await page.getByRole("button",{name:"Continue",exact:true}).tap();
+    assert(await page.getByRole("heading",{name:"How many are coming?"}).isVisible());
+    result.checks.push("Chromium touch emulation at 390x844 and 844x390: drawer, gallery, date selection and booking progression.");
+  } finally {await mobile.close();}
+}
+
+async function lab(browser,w){
+  const c=await context(browser),p=await c.newPage();await p.setViewportSize({width:w,height:height(w)});await p.goto(origin+"/",{waitUntil:"networkidle"});
+  const initial=await p.evaluate(()=>({...window.qaMetrics,jsTransfer:[...performance.getEntriesByType("resource")].filter(e=>e.name.includes(".js")).reduce((s,e)=>s+e.transferSize,0),navigation:performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd}));
+  await p.getByRole("button",{name:"Next park photograph"}).click();await p.waitForTimeout(200);
+  const events=await p.evaluate(()=>window.qaMetrics.events);result.performance.push({width:w,...initial,maxObservedInteractionMs:events.length?Math.max(...events):null});await c.close();
+}
+(async()=>{
+ fs.mkdirSync(output,{recursive:true});await start();const {chromium}=driver();
+ const cached="C:/workspace/amani-playwright/chromium_headless_shell-1254/chrome-headless-shell-win64/chrome-headless-shell.exe";
+ const executablePath=process.env.CHROMIUM_EXECUTABLE || (fs.existsSync(cached)?cached:undefined);
+ const browser=await chromium.launch({headless:true,executablePath});result.chromium=browser.version();
+ try{
+  const c=await context(browser);let cursor=0;
+  const robots=await (await fetch(origin+"/robots.txt")).text();
+  assert(/^Disallow: \/$/m.test(robots.replaceAll("\r","")));
+  const sitemap=await (await fetch(origin+"/sitemap.xml")).text();
+  result.sitemapEntries=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+  for(const entry of result.sitemapEntries){const u=new URL(entry);assert.equal(u.origin,"https://joynjoyy.com");assert(routes.includes(u.pathname));}
+  await Promise.all(Array.from({length:3},async()=>{const p=await c.newPage();p.on("pageerror",e=>result.runtime.push({url:p.url(),error:e.message}));while(cursor<routes.length)await inspect(p,routes[cursor++]);await p.close();}));
+  const ids=new Map(result.links.map(r=>[r.route,new Set(r.ids)]));const unique=new Set();
+  for(const page of result.links)for(const l of page.links){unique.add(l);const [to,hash]=l.split("#");const target=ids.get(to)||ids.get(to+"/");if(!target || (hash&&!target.has(hash)&&![...target].some(id=>id.endsWith("-tab-"+hash))))result.broken.push({from:page.route,link:l});}
+  result.uniqueLocalDestinations=unique.size;delete result.links;
+  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);for(const w of [390,1440])await lab(browser,w);}
+ }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
+ console.log(JSON.stringify({routes:result.routes.length,layouts:result.layouts,issues:result.layoutIssues.length,broken:result.broken.length,screenshots:result.screenshots.length,performance:result.performance}));
+})().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>server?.kill());

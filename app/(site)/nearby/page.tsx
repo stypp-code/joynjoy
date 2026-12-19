@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { DestinationCard } from "@/components/Cards";
@@ -5,23 +6,24 @@ import { MapEmbed } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
 import { destinations } from "@/content/destinations";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/nearby/", {
   title: "Nearby places",
   description:
     "Ten places near Joy n Joyy, from Kandla Walk (5 km) and Apsarakonda (6 km) to Murudeshwara (30 km), OM Beach Gokarna (35 km) and Yana Caves (40 km).",
-};
+});
 
 export default function NearbyPage() {
   return (
     <>
-      <PageHero
+      <PageHero band="white" photo="/images/nearby/n_eco.jpg"
         title="Nearby places"
         highlight="Nearby"
         line="Make it a trip. Ten places on the coast and in the hills, from 5 to 40 km away."
         crumbs={[{ label: "Plan your visit", href: "/plan-your-visit/" }, { label: "Nearby places" }]}
       />
       <Container className="py-12 md:py-16">
-        <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-5">
+        <h2 className="sr-only">Destinations near the park</h2>
+        <ul className="grid min-[420px]:grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-5">
           {destinations.map((d) => (
             <li key={d.id}>
               <DestinationCard d={d} />

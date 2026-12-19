@@ -1,12 +1,13 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Container, PageHero } from "@/components/Section";
 import { BookingFlow, BookingSkeleton } from "@/components/booking/BookingFlow";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/book/", {
   title: "Book tickets",
   description: "Book Joy n Joyy day tickets in four steps: date, tickets, extras and your details. Adult ₹789; child, senior citizen and disabled ₹636.",
-};
+});
 
 export default function BookPage() {
   return (

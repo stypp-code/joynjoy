@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Container, PageHero } from "@/components/Section";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/policies/[slug]">
   const { slug } = await params;
   const p = policyBySlug(slug);
   if (!p) return {};
-  return { title: p.title, description: p.oneLine };
+  return publicMetadata(`/policies/${slug}/`, { title: p.title, description: p.oneLine });
 }
 
 export default async function PolicyPage({ params }: PageProps<"/policies/[slug]">) {

@@ -1,17 +1,26 @@
 "use client";
 
-import { LazyMotion, MotionConfig, domAnimation, m, useReducedMotion, type Variants } from "motion/react";
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { LazyMotion, MotionConfig, domAnimation, m, type Variants } from "motion/react";
+import { createContext, useContext, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
-/**
- * Reduced-motion preference, read only after the first render so the server HTML and the
- * first client render match (reading it straight away causes a hydration mismatch).
- */
+// Use the same snapshot for server rendering and hydration, then follow the actual device.
+function mediaPreference(query: string) {
+  return {
+    subscribe(notify: () => void) {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", notify);
+      return () => media.removeEventListener("change", notify);
+    },
+    read: () => window.matchMedia(query).matches,
+  };
+}
+
+const reducedMotion = mediaPreference("(prefers-reduced-motion: reduce)");
+const phone = mediaPreference("(max-width: 767px)");
+const serverDefault = () => false;
+
 export function useReducedAfterMount() {
-  const reduce = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return mounted && !!reduce;
+  return useSyncExternalStore(reducedMotion.subscribe, reducedMotion.read, serverDefault);
 }
 
 /** Soft landing for the fade-up. */
@@ -82,10 +91,7 @@ export function Stage({
   "aria-label"?: string;
 }) {
   const reduce = useReducedAfterMount();
-  const [speed, setSpeed] = useState(1);
-  useEffect(() => {
-    if (window.matchMedia("(max-width: 767px)").matches) setSpeed(0.55);
-  }, []);
+  const speed = useSyncExternalStore(phone.subscribe, phone.read, serverDefault) ? 0.55 : 1;
   const Tag = m[as];
   return (
     <SpeedContext.Provider value={speed}>

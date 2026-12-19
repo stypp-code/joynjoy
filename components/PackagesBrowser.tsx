@@ -41,9 +41,9 @@ function PackageCard({
   children?: ReactNode;
 }) {
   return (
-    <article className={cn("relative flex h-full flex-col rounded-card p-5 md:p-6", shadow, best ? "bg-navy text-white" : "bg-white text-navy")}>
+    <article className={cn("package-option relative flex h-full flex-col rounded-card p-5 md:p-6", shadow, best ? "bg-navy text-white" : "bg-white text-navy")}>
       {best ? (
-        <Badge tone="coral" size="sm" className="absolute -top-3 right-5">
+        <Badge tone="sun" size="sm" className="mb-3 w-fit">
           Most chosen
         </Badge>
       ) : null}
@@ -91,7 +91,7 @@ export function PackagesBrowser() {
     setSubject((s) => ({ ...s, [tab]: name }));
     window.setTimeout(() => {
       const el = document.getElementById(`enquiry-${tab}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      el?.scrollIntoView({ behavior: "auto", block: "start" });
       el?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
     }, 50);
   };

@@ -1,21 +1,22 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { PriceLadder, RainNote, RefundBlock, SeasonTable, TicketExtras } from "@/components/PriceLadder";
 import { Button } from "@/components/Button";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/tickets/", {
   title: "Tickets and timings",
   description:
     "Day tickets: Adult ₹789. Child (under 140 cm), senior citizen and disabled ₹636. Same price every day, online and at the gate. Hours by season and the reschedule and refund rules.",
-};
+});
 
 export default function TicketsPage() {
   return (
     <>
-      <PageHero
+      <PageHero photo="/images/photos/02-water-slide-riders.jpg" band="aqua"
         title="Tickets and timings"
         highlight="Tickets"
-        line="One price list, one set of hours. The same price on weekdays and weekends, online and at the gate."
+        line="The same price on weekdays and weekends, online and at the gate."
         crumbs={[{ label: "Tickets and timings" }]}
       />
 

@@ -19,7 +19,7 @@ export function Accordion({
   const [open, setOpen] = useState<string | null>(defaultOpen === undefined ? items[0]?.id ?? null : defaultOpen);
   const base = useId();
   return (
-    <ul className={cn("space-y-3", className)}>
+    <ul className={cn("visitor-accordion space-y-3", className)}>
       {items.map((it) => {
         const isOpen = open === it.id;
         const panel = `${base}-${it.id}`;

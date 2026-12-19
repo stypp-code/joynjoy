@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -19,7 +20,7 @@ export function Breadcrumbs({ items, dark = true }: { items: Crumb[]; dark?: boo
         {[{ label: "Home", href: "/" }, ...items].map((c, i, all) => (
           <li key={c.label} className="flex items-center gap-1">
             {c.href && i < all.length - 1 ? (
-              <Link href={c.href} className={cn("inline-flex min-h-8 items-center underline-offset-4 hover:underline", dark ? "hover:text-sun" : "hover:text-navy")}>
+              <Link href={c.href} className={cn("inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline", dark ? "hover:text-sun" : "hover:text-navy")}>
                 {c.label}
               </Link>
             ) : (
@@ -49,20 +50,14 @@ function Highlighted({ title, highlight }: { title: string; highlight?: string }
   );
 }
 
-const WAVE = "M0 41.7 C60 40.7 120 34.0 180 33.7 C240 33.4 300 38.0 360 40 C420 42.0 480 46.2 540 46 C600 45.8 660 42.4 720 39 C780 35.6 840 28.7 900 25.5 C960 22.3 1020 20.1 1080 20 C1140 19.9 1200 21.9 1260 25 C1320 28.1 1380 35.4 1440 38.7";
-
-/**
- * Navy band that opens every inner page (about 320px): breadcrumb, Lilita One title with one word
- * in yellow, one line, and the homepage hero's teal wave along the bottom edge.
- * `band` is kept for older calls and ignored: every page hero is navy now.
- */
 export function PageHero({
   title,
   highlight,
   line,
   crumbs,
   children,
-  next = "ground",
+  photo,
+  band,
 }: {
   title: string;
   highlight?: string;
@@ -70,30 +65,25 @@ export function PageHero({
   crumbs: Crumb[];
   band?: Band;
   children?: ReactNode;
+  photo?: string;
   next?: "ground" | "white" | "navy";
 }) {
-  const fill = next === "white" ? "#ffffff" : next === "navy" ? "#0b1f4d" : "#f6f8fc";
   return (
-    <section className="relative isolate overflow-hidden bg-navy text-white">
-      {/* faint water lines, as on the rides band */}
-      <svg aria-hidden className="absolute inset-x-0 top-[30%] -z-10 h-[180px] w-full opacity-[0.07]" preserveAspectRatio="none" viewBox="0 0 1440 180">
-        {[0, 40, 80, 120].map((y) => (
-          <path key={y} d={`M0 ${y + 30} q 60 -18 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0 t 120 0`} fill="none" stroke="#fff" strokeWidth="2" />
-        ))}
-      </svg>
-      <Container className="flex min-h-[300px] flex-col justify-end pt-[104px] pb-[64px] md:min-h-[320px] md:pt-[120px] md:pb-[76px]">
-        <Breadcrumbs items={crumbs} />
-        <h1 className="font-splash text-[clamp(38px,8.5vw,72px)] leading-[0.95] tracking-[0.01em] uppercase">
-          <Highlighted title={title} highlight={highlight} />
-        </h1>
-        <KnLine className="text-white" />
-        <p className="mt-3 max-w-2xl text-[17px] leading-[1.5] font-semibold text-white/85 md:text-[19px]">{line}</p>
-        {children ? <div className="mt-6">{children}</div> : null}
+    <section className="visitor-hero" data-tone={band ?? (photo || children ? "navy" : "white")}>
+      <Container className={cn("visitor-hero-inner", photo && "visitor-hero-split")}>
+        <div>
+          <Breadcrumbs items={crumbs} dark={!(band === "white" || (!band && !photo && !children))} />
+          <h1><Highlighted title={title} highlight={highlight} /></h1>
+          <KnLine className="text-white" />
+          <p className="visitor-intro">{line}</p>
+          {children && <div className="visitor-hero-actions">{children}</div>}
+        </div>
+        {photo && (
+          <div className="visitor-hero-photo">
+            <Image src={photo} alt="" fill loading="eager" sizes="(min-width: 1472px) 670px, (min-width: 768px) 47vw, 92vw" className="object-cover" />
+          </div>
+        )}
       </Container>
-      <svg aria-hidden viewBox="0 0 1440 60" preserveAspectRatio="none" className="absolute inset-x-0 bottom-[-1px] h-[34px] w-full md:h-[48px]">
-        <path d={`${WAVE} L1440 60 L0 60 Z`} fill={fill} />
-        <path d={WAVE} fill="none" stroke="#54bbbf" strokeWidth="9" vectorEffect="non-scaling-stroke" />
-      </svg>
     </section>
   );
 }

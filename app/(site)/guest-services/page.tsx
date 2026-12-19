@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { Icon } from "@/components/Slot";
@@ -5,10 +6,10 @@ import { Button } from "@/components/Button";
 import { services } from "@/content/services";
 import { site } from "@/content/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/guest-services/", {
   title: "Guest services",
   description: "Fifteen guest services at Joy n Joyy, from ticketing, lockers and the wrist band to first aid, accessibility and parking.",
-};
+});
 
 export default function ServicesPage() {
   return (

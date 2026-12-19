@@ -8,13 +8,13 @@ import { Icon } from "./Slot";
 export function PriceLadder({ className }: { className?: string }) {
   return (
     <div className={className}>
-      <ol className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5" aria-label="Day ticket prices">
+      <ol className="ticket-prices grid min-[420px]:grid-cols-2 gap-3 md:grid-cols-4 md:gap-5" aria-label="Day ticket prices">
         {tickets.map((t, i) => (
           <li
             key={t.id}
             className={cn(
               "relative flex flex-col overflow-hidden rounded-card p-4 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-6",
-              i === 0 ? "bg-sun text-navy" : "bg-white text-navy",
+              i === 0 ? "bg-[#d7eeef] text-navy" : "bg-white text-navy",
             )}
           >
             <p className="text-[15px] font-extrabold md:text-[17px]">{t.label}</p>

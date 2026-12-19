@@ -19,7 +19,7 @@ export function RidesBrowser() {
       <p id="filter-label" className="mb-2 text-[13px] font-extrabold tracking-[0.14em] text-slate uppercase">
         Show me
       </p>
-      <div role="group" aria-labelledby="filter-label" className="no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+      <div role="group" aria-labelledby="filter-label" className="flex flex-wrap gap-2 pb-1">
         {rideFilters.map((f) => (
           <ChipButton key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} controls="ride-grid">
             {f.label}

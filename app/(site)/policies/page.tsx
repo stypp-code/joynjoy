@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Container, PageHero } from "@/components/Section";
@@ -5,10 +6,10 @@ import { PolicyNav } from "@/components/PolicyNav";
 import { ArrowRight } from "@/components/glyphs";
 import { policies } from "@/content/policies";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/policies/", {
   title: "Policies",
   description: "Safety, rules, dress code, height requirements, cancellation and refund, terms and privacy at Joy n Joyy Water Park.",
-};
+});
 
 export default function PoliciesPage() {
   return (

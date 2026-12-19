@@ -1,21 +1,23 @@
+import { publicMetadata } from "@/lib/public-metadata";
+import Image from "next/image";
 import type { Metadata } from "next";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
-import { DiningCard, PickupNote, ShopCard, ShopPriceCard } from "@/components/Cards";
+import { DiningCard, PickupNote, ShopPriceCard } from "@/components/Cards";
 import { Icon } from "@/components/Slot";
 import { dining, outsideFoodNote } from "@/content/dining";
 import { shopCards, shopGroups, shopPhoto } from "@/content/shop";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata("/food-and-shop/", {
   title: "Food and shop",
   description:
     "Two restaurants (veg and non-veg) with local coastal food, Taste of China, and snacks, drinks and ice cream. Outside food is not allowed. Park shop price list: swimwear, essentials and souvenirs.",
-};
+});
 
 export default function FoodShopPage() {
   return (
     <>
-      <PageHero
+      <PageHero band="white" photo="/images/food/f_meal.jpg"
         title="Food and shop"
         highlight="Food"
         line="Coastal meals, Chinese, snacks and ice cream inside the park, and a shop for everything you forgot to pack."
@@ -31,6 +33,7 @@ export default function FoodShopPage() {
               label: "Dining",
               content: (
                 <>
+                  <h2 className="sr-only">Park dining</h2>
                   <p className="mb-6 flex items-center gap-3 rounded-card bg-coral/15 p-4 text-[16px] font-extrabold md:text-[17px]">
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-coral text-white">
                       <Icon name="veg-plate" size={22} />
@@ -51,11 +54,17 @@ export default function FoodShopPage() {
               content: (
                 <>
                   <PickupNote className="mb-6" />
-                  <div className="grid gap-6 md:grid-cols-3">
-                    {shopCards.map((c) => (
-                      <ShopCard key={c.id} name={c.name} line={c.line} photo={shopPhoto} />
-                    ))}
-                  </div>
+                  <section className="grid overflow-hidden rounded-card bg-white md:grid-cols-2" aria-labelledby="shop-intro">
+                    <div className="relative min-h-48">
+                      <Image src={shopPhoto} alt="Swimwear on display in the park shop" fill sizes="(min-width: 1472px) 670px, (min-width: 768px) 46vw, 92vw" className="object-cover" />
+                    </div>
+                    <div className="p-5 md:p-8">
+                      <h2 id="shop-intro" className="font-splash text-3xl">Swim &amp; souvenir shop</h2>
+                      <dl className="mt-4 grid gap-3">
+                        {shopCards.map((c) => <div key={c.id}><dt className="font-extrabold">{c.name}</dt><dd className="text-slate">{c.line}</dd></div>)}
+                      </dl>
+                    </div>
+                  </section>
                   <SectionHeading className="mt-12" title="Shop price list" line="Prices in rupees." />
                   <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     {shopGroups.map((g) => (

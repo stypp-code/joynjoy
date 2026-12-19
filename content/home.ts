@@ -1,3 +1,5 @@
+import { birthdayOffer } from "./offers";
+
 // Copy and images for the homepage, taken word for word from the nine design frames.
 // Every image path below is the exact file the brief assigns to that spot (public/images/...).
 // `pos` is the CSS object-position that gives the same crop as the frame.
@@ -24,68 +26,24 @@ export const heroPanels: Pic[] = [
 
 export const heroPill = "Mavinakurva, Honnavar · Open 10:30 AM – 5:30 PM";
 
-export const pickYourSplash: { title: string; href: string; pic: Pic }[] = [
-  { title: "Water Rides", href: "/rides/", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "", pos: "50% 50%" } },
-  { title: "Dry Games", href: "/dry-games/", pic: { src: "/images/photos/220-dry-zipline.jpg", alt: "", pos: "50% 50%" } },
-  { title: "Kids Zone", href: "/rides/childrens-play-area/", pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "", pos: "50% 50%" } },
-  { title: "Adventure Resort", href: "/#resort", pic: { src: "/images/photos/30-resort-exterior.jpg", alt: "", pos: "50% 50%" } },
-  { title: "Food Courts", href: "/food-and-shop/#dining", pic: { src: "/images/photos/40-food-lunch.jpg", alt: "", pos: "50% 50%" } },
+export const pickYourSplash: { title: string; href: string; artwork: string; pic: Pic }[] = [
+  { title: "Water Rides", artwork: "/assets/pool-accessories/lifebuoy.webp", href: "/rides/", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Dry Games", artwork: "/assets/icons/pendulum-ride.webp", href: "/dry-games/", pic: { src: "/images/photos/220-dry-zipline.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Kids Zone", artwork: "/assets/pool-accessories/beach-ball.webp", href: "/rides/childrens-play-area/", pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Adventure Resort", artwork: "/assets/pool-accessories/illustrated-double-raft.webp", href: "/#resort", pic: { src: "/images/photos/30-resort-exterior.jpg", alt: "", pos: "50% 50%" } },
+  { title: "Food Courts", artwork: "/assets/icons/refreshments.webp", href: "/food-and-shop/#dining", pic: { src: "/images/photos/40-food-lunch.jpg", alt: "", pos: "50% 50%" } },
 ];
 
 /* ---------- 2. Offers (JoynJoyy-offers.png) ---------- */
 
-// The three tickets are cut-outs of the frame itself, so their words live in the alt text.
-// `src` is the ticket with the frame's background cut away. `layer` is a part that moves on its own,
-// lifted off the ticket (ASK US! sticker, confetti): ticket + layer at rest is exactly the frame.
-export type OfferCard = {
-  id: string;
-  src: string;
-  w: number;
-  h: number;
-  alt: string;
-  href: string;
-  layer?: { src: string; kind: "sticker" | "confetti"; origin?: string };
-};
-export const offerCards: OfferCard[] = [
-  {
-    id: "weekday",
-    src: "/images/frames/offer-weekday-card.png",
-    w: 894,
-    h: 457,
-    alt: "Weekday Splash: Mon – Fri visits. Ask us!",
-    href: "/offers/#weekday",
-    // sticker centre in the image: 716.5 x 324.5 of 894 x 457
-    layer: { src: "/images/frames/offer-weekday-sticker.png", kind: "sticker", origin: "80.15% 71.01%" },
-  },
-  {
-    id: "birthday",
-    src: "/images/frames/offer-birthday-card.png",
-    w: 464,
-    h: 457,
-    alt: "Free ticket in your birthday month. When the offer is shown on the website. Book before 8 AM, bring valid ID.",
-    href: "/offers/#birthday",
-    layer: { src: "/images/frames/offer-birthday-confetti.png", kind: "confetti" },
-  },
-  {
-    id: "meals",
-    src: "/images/frames/offer-meals-card.png",
-    w: 446,
-    h: 457,
-    alt: "Pre-order meals: add food when you book online",
-    href: "/book/",
-  },
-];
+export const offerCards = [
+  { id: "weekday", title: "Weekday Splash", template: "aqua-splash", description: "Visiting Monday to Friday? Ask the park about the current weekday offer.", action: "Ask about weekdays", href: "/offers/#weekday" },
+  { id: "birthday", title: "Birthday month ticket", template: "yellow-confetti", description: birthdayOffer.lines.join(" "), action: "View birthday offer", href: "/offers/#birthday" },
+  { id: "meals", title: "Pre-order meals", template: "sunshine", description: "Add food to your tickets when you book your park visit online.", action: "Book tickets & meals", href: "/book/" },
+] as const;
 
-/* ---------- 3. Rides (JoynJoyy-rides.png) ---------- */
+/* ---------- 3. Rides ---------- */
 
-export const rideWheel = {
-  src: "/images/frames/lifebuoy-wheel.png",
-  w: 1100,
-  h: 1090,
-  alt: "Ride types on a lifebuoy: Thrill, Water Slide. Family, Wave Pool. Chill, Lazy Crazy River. Little Ones, Kids' Play Area.",
-};
-
-/** The four ride types drawn on the lifebuoy. Each one filters the ride cards. */
 export type RideCategory = "thrill" | "family" | "chill" | "little";
 export const rideCategories: { id: RideCategory; label: string }[] = [
   { id: "thrill", label: "Thrill" },
