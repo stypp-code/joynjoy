@@ -42,8 +42,8 @@ export function RidesBrowser() {
       <h2 className="sr-only">Attractions</h2>
       {list.length ? (
         <div id="ride-grid" className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((r) => (
-            <RideCard key={r.slug} listing ride={r} check={band ? r.bands[band] : undefined} />
+          {list.map((r, i) => (
+            <RideCard key={r.slug} listing priority={i === 0} ride={r} check={band ? r.bands[band] : undefined} />
           ))}
         </div>
       ) : (

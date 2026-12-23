@@ -60,10 +60,13 @@ export function RideCard({
   ride,
   check,
   listing = false,
+  priority,
   className,
 }: {
   ride: Ride;
   listing?: boolean;
+  /** Load this photo first: it is on screen when the page opens. */
+  priority?: boolean;
   check?: { status: RideStatus; note: string };
   className?: string;
 }) {
@@ -73,7 +76,7 @@ export function RideCard({
   return (
     <article className={cn("visitor-ride-card", soon && "ride-upcoming", className)}>
       <div className="ride-cover">
-        <Slot id={ride.art} fill alt={ride.name} caption={ride.name}
+        <Slot id={ride.art} fill alt={ride.name} caption={ride.name} priority={priority}
           sizes="(min-width: 1472px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 92vw" />
         <span className="ride-audience">{soon ? "Coming soon" : ride.audience}</span>
       </div>

@@ -15,6 +15,8 @@ export function PhotoPanel({ photos, index, center }: { photos: Pic[]; index: nu
         return (
           <Image key={id} src={photo.src} alt={incoming ? "" : photo.alt} fill
             preload={center && id === 1 && !incoming}
+            fetchPriority={center && id === 1 && !incoming ? "high" : undefined}
+            decoding={center && id === 1 && !incoming ? "sync" : "async"}
             sizes={center ? "(max-width: 700px) 100vw, 54vw" : "31vw"}
             className="park-gallery-photo"
             style={{ objectPosition: photo.pos, opacity: incoming ? 0 : 1 }}

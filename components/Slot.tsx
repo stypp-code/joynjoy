@@ -44,7 +44,7 @@ export function Slot({ id, alt, className, fill, decorative, priority, sizes, ca
 
   if (src) {
     return fill ? (
-      <Image src={src} alt={decorative ? "" : alt} fill preload={priority} sizes={sizes ?? "(min-width: 1472px) 440px, (min-width: 768px) 45vw, 92vw"} className={cn("object-cover", className)} />
+      <Image src={src} alt={decorative ? "" : alt} fill preload={priority} fetchPriority={priority ? "high" : undefined} decoding={priority ? "sync" : "async"} sizes={sizes ?? "(min-width: 1472px) 440px, (min-width: 768px) 45vw, 92vw"} className={cn("object-cover", className)} />
     ) : (
       <Image
         src={src}
