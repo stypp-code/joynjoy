@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { oldAddressRedirects } from "./lib/old-addresses";
 
 // Every route is still prerendered at build time (no request-time data).
 // Static export was dropped so the built-in image optimizer can serve AVIF and WebP.
@@ -10,6 +11,7 @@ const baseExtensions = ["tsx", "ts", "jsx", "js"];
 const config = (phase: string): NextConfig => ({
   pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? [...baseExtensions, "dev.tsx"] : baseExtensions,
   trailingSlash: true,
+  redirects: async () => oldAddressRedirects,
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75],
