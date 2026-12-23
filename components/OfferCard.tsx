@@ -20,7 +20,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
         </h3>
         <p>{offer.description}</p>
         <details><summary>Conditions</summary><p>For {offer.audience.toLowerCase()}. Confirm eligibility and dates with the park.</p></details>
-        <Button href={site.phoneHref} size="sm" arrow aria-label={`Call about ${offer.title}`}>Call to enquire</Button>
+        <Button href={site.phoneHref} size="sm" arrow aria-label={`Call to enquire about ${offer.title}`}>Call to enquire</Button>
       </div>
     </article>
   );

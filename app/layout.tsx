@@ -35,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${montserrat.variable} ${dmSans.variable} ${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
+    <html lang="en-IN" data-scroll-behavior="smooth" className={`${montserrat.variable} ${dmSans.variable} ${lilita.variable} ${nunito.variable} ${kannada.variable} antialiased`}>
       <body className="min-h-dvh">
         <LangProvider>
           <ToastProvider>

@@ -7,8 +7,7 @@
 .wave svg { width: 106%; margin-left: -3%; height: clamp(1.7rem, 3vw, 3rem); }
 .inner {
   padding: clamp(1.2rem, 3vw, 2.5rem) max(var(--park-gutter), calc((100% - 84rem) / 2)) 1rem;
-  background: linear-gradient(180deg,#0a3553 0%,#082e4ceb 35%,#06243eef 75%,#06243e 100%),
-    url("/assets/backgrounds/underwater-bubbles.webp") center 54% / cover;
+  background: linear-gradient(180deg,#0a3553 0%,#082e4ceb 35%,#06243eef 75%,#06243e 100%);
 }
 .footer :where(a,button,summary,input):focus-visible { outline: 3px solid #ffdc59; outline-offset: 3px; }
 .bannerBand {

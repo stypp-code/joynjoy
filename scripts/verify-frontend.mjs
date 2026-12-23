@@ -61,8 +61,21 @@ async function context(browser, options = {}) {
   });
   return c;
 }
+const settledRoute=new WeakMap();
+// Resizing lays the page out again over several frames. Wait until its size has held still for a moment, then measure.
+// The first size after a page load gets longer. If it never holds still, measure anyway so the problem is reported.
+async function settle(p,w,quiet){
+  await p.evaluate(async({w,quiet})=>{
+    const size=()=>[innerWidth,document.documentElement.scrollWidth,document.documentElement.scrollHeight].join();
+    let last=size(),since=performance.now();const end=since+3000;
+    while(performance.now()<end&&(innerWidth!==w||performance.now()-since<quiet)){
+      await new Promise(requestAnimationFrame);const now=size();if(now!==last){last=now;since=performance.now();}
+    }
+  },{w,quiet});
+}
 async function layout(p,route,w,h) {
   await p.setViewportSize({width:w,height:h});
+  await settle(p,w,route!==settledRoute.get(p)?300:100);settledRoute.set(p,route);
   const issues=await p.evaluate(async()=>{
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const out=[],width=document.documentElement.clientWidth;
