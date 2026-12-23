@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
+import { Accordion } from "@/components/Accordion";
 import { Icon } from "@/components/Slot";
 import { Button } from "@/components/Button";
 import { CareersList } from "@/components/CareersList";
+import { greenDesign, greenTopics } from "@/content/green-design";
 import { careersEmail, careersIntro, jobCount, jobTeams } from "@/content/jobs";
 import { site } from "@/content/site";
 import { rides } from "@/content/rides";
@@ -96,6 +98,32 @@ export default function AboutPage() {
     </>
   );
 
+  const green = (
+    <section id="green-design" aria-labelledby="green-design-title" className="scroll-mt-28">
+      <SectionHeading id="green-design-title" title={greenDesign.title} line={greenDesign.intro} />
+      <Accordion
+        items={greenTopics.map((t) => ({
+          id: t.id,
+          title: t.title,
+          body: (
+            <div className="grid gap-4">
+              {t.intro?.map((p) => <p key={p}>{p}</p>)}
+              {t.points?.map((p) => (
+                <div key={p.title}>
+                  <h4 className="font-extrabold">{p.title}</h4>
+                  <p className="mt-1">{p.text}</p>
+                </div>
+              ))}
+              {t.list && <ul className="grid list-disc gap-2 pl-5">{t.list.map((x) => <li key={x}>{x}</li>)}</ul>}
+            </div>
+          ),
+        }))}
+      />
+      <p className="mt-8 text-[17px]">{greenDesign.contact}</p>
+      <Button href="/contact/" variant="outline" className="mt-4">Contact us</Button>
+    </section>
+  );
+
   return (
     <>
       <PageHero edition="park" photo="/assets/attractions/castle-entrance.webp"
@@ -111,6 +139,7 @@ export default function AboutPage() {
           tabs={[
             { id: "the-park", label: "The park", content: park },
             { id: "careers", label: "Careers", content: careers },
+            { id: "green-design", label: "Green design", content: green },
           ]}
         />
       </Container>
