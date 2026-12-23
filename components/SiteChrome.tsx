@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
+import { OneBookButton } from "./OneBookButton";
 import "./visitor.css";
 import "./polish.css";
 
@@ -11,6 +12,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
+      <OneBookButton />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "./glyphs";
 import { iconPaths } from "./icons";
+import { watchBookLinks } from "@/lib/watch-book-links";
 import styles from "./FloatingBookingDock.module.css";
 
 function DockIcon({ kind }: { kind: "slide" | "tag" }) {
@@ -31,12 +32,10 @@ export function FloatingBookingDock() {
     const cards = document.getElementById("splash-cards");
     if (!nav || !cards) return;
     const flags = document.documentElement.dataset;
-    const bookLinks = [...document.querySelectorAll<HTMLAnchorElement>('main a[href^="/book"], footer a[href^="/book"]')]
-      .filter((a) => /book/i.test(a.textContent ?? ""));
-    let observers: IntersectionObserver[] = [];
+    let stop = () => {};
 
     const observe = () => {
-      observers.forEach((o) => o.disconnect());
+      stop();
       const { bottom, height } = getComputedStyle(nav);
       const dockTop = Math.floor(window.innerHeight - parseFloat(bottom) - parseFloat(height) - 8);
       const overCards = new IntersectionObserver(([entry]) => {
@@ -44,21 +43,18 @@ export function FloatingBookingDock() {
       }, { rootMargin: `${-Math.max(0, dockTop)}px 0px 0px 0px` });
       overCards.observe(cards);
 
-      const headerBottom = Math.ceil(document.querySelector(".park-header")?.getBoundingClientRect().bottom ?? 0);
-      const onScreen = new Set<Element>();
-      const inPage = new IntersectionObserver((entries) => {
-        entries.forEach((e) => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
-        flags.homeBook = String(onScreen.size > 0);
-      }, { rootMargin: `${-headerBottom}px 0px 0px 0px` });
-      bookLinks.forEach((a) => inPage.observe(a));
-      observers = [overCards, inPage];
+      const stopLinks = watchBookLinks((onScreen) => { flags.homeBook = String(onScreen.length > 0); });
+      stop = () => {
+        overCards.disconnect();
+        stopLinks();
+      };
     };
 
     observe();
     window.addEventListener("resize", observe);
     return () => {
       window.removeEventListener("resize", observe);
-      observers.forEach((o) => o.disconnect());
+      stop();
       delete flags.homeCards;
       delete flags.homeBook;
     };

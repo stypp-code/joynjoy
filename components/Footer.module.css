@@ -103,3 +103,5 @@
 .footer { background-color: #092e4f; }
 .book { font-family: var(--font-montserrat),sans-serif; background: #ffd532; color: #092e4f; }
 .signup button { background: #ffd532; }
+/* Phones: one Book button at a time, so this one waits while the page's own is on screen. */
+@media (max-width:47.99rem), (max-height:30rem) { :global(html[data-page-book="page"]) .book { visibility:hidden; } }

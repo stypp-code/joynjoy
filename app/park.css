@@ -41,6 +41,10 @@
 .park-brand img { width: auto; height: calc(var(--park-nav-size) - .45rem); }
 .park-primary-links { display: none; gap: clamp(.35rem, 1.5vw, 1.6rem); margin-inline: auto; }
 .park-nav-actions { margin-inline-start: auto; gap: .55rem; }
+/* Phones, upright or sideways: a Book button in the page or footer takes the place of the header's. */
+@media (max-width: 47.99rem), (max-height: 30rem) {
+  html:is([data-page-book="page"], [data-page-book="footer"]) .park-nav-actions .park-button { visibility: hidden; }
+}
 .park-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem; font-weight: 850; }
 .park-nav-link:hover, .park-nav-link[aria-current="page"] { color: var(--park-ocean); text-decoration: underline; text-underline-offset: .4em; }
 .park-account { display: none; }
