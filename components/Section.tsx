@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { breadcrumbData } from "@/lib/public-metadata";
+import { JsonLd } from "./JsonLd";
 import { KnLine } from "./LangProvider";
 import { ChevronRight } from "./glyphs";
 
@@ -14,10 +16,12 @@ type Band = "aqua" | "sun" | "coral" | "lime" | "navy" | "white";
 export type Crumb = { label: string; href?: string };
 
 export function Breadcrumbs({ items, dark = true }: { items: Crumb[]; dark?: boolean }) {
+  const trail = [{ label: "Home", href: "/" }, ...items];
   return (
     <nav aria-label="Breadcrumb" className="mb-3">
+      <JsonLd data={breadcrumbData(trail)} />
       <ol className={cn("flex flex-wrap items-center gap-1 text-[14px] font-semibold", dark ? "text-white/80" : "text-muted")}>
-        {[{ label: "Home", href: "/" }, ...items].map((c, i, all) => (
+        {trail.map((c, i, all) => (
           <li key={c.label} className="flex items-center gap-1">
             {c.href && i < all.length - 1 ? (
               <Link href={c.href} className={cn("inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline", dark ? "hover:text-sun" : "hover:text-navy")}>

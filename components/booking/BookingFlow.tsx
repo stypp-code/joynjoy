@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { tickets, inr, type TicketType } from "@/content/prices";
 import { outsideFoodNote } from "@/content/dining";
 import { seasons } from "@/content/seasons";
@@ -62,20 +62,29 @@ function listenForVisitDate(refresh: () => void) {
   return () => window.removeEventListener("focus", refresh);
 }
 
+function listenForQuery(refresh: () => void) {
+  window.addEventListener("popstate", refresh);
+  return () => window.removeEventListener("popstate", refresh);
+}
+
 export function BookingFlow() {
   const router = useRouter();
-  const query = useSearchParams();
+  // Read from the address bar, not useSearchParams, so the form itself is in the prerendered page.
+  const search = useSyncExternalStore(listenForQuery, () => window.location.search, () => "");
   const top = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [step, setStep] = useState(0);
   const [date, setDate] = useState("");
-  const [counts, setCounts] = useState<Record<TicketType, number>>(() => ({
+  const query = new URLSearchParams(search);
+  const [picked, setPicked] = useState<Partial<Record<TicketType, number>>>({});
+  const counts: Record<TicketType, number> = {
     adult: clampInt(query.get("adults"), 2),
     child: clampInt(query.get("children"), 0),
     senior: 0,
     disabled: 0,
-  }));
+    ...picked,
+  };
   const [extras, setExtras] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -206,7 +215,7 @@ export function BookingFlow() {
                 {inr(t.price)} each · {t.id === "adult" ? "per day" : t.note.toLowerCase()}
               </p>
             </div>
-            <Counter label={t.label} value={counts[t.id]} onChange={(n) => setCounts((c) => ({ ...c, [t.id]: n }))} />
+            <Counter label={t.label} value={counts[t.id]} onChange={(n) => setPicked((c) => ({ ...c, [t.id]: n }))} />
           </li>
         ))}
       </ul>
@@ -403,22 +412,6 @@ export function BookingFlow() {
             {step < 3 ? "Continue" : "Request booking"}
           </Button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-export function BookingSkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading booking" className="space-y-4">
-      <div className="h-12 w-2/3 animate-pulse rounded-full bg-slot" />
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-card bg-white" />
-          ))}
-        </div>
-        <div className="h-72 animate-pulse rounded-card bg-slot" />
       </div>
     </div>
   );

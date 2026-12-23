@@ -4,6 +4,8 @@ import { Container, PageHero } from "@/components/Section";
 import { FaqBrowser } from "@/components/FaqBrowser";
 import { Button } from "@/components/Button";
 import { site } from "@/content/site";
+import { JsonLd } from "@/components/JsonLd";
+import { faqData } from "@/lib/structured-data";
 
 export const metadata: Metadata = publicMetadata("/faq/", {
   title: "FAQ",
@@ -13,6 +15,7 @@ export const metadata: Metadata = publicMetadata("/faq/", {
 export default function FaqPage() {
   return (
     <>
+      <JsonLd data={faqData()} />
       <PageHero edition="guide"
         title="Your questions"
         highlight="questions"

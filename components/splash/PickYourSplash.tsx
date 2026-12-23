@@ -11,7 +11,7 @@ export function PickYourSplash() {
     <section className={styles.experiences} aria-labelledby="experiences-title">
       <div className={styles.inner}>
         <h2 id="experiences-title" className={styles.title}>Pick your splash</h2>
-        <ul className={styles.categoryGrid}>
+        <ul id="splash-cards" className={styles.categoryGrid}>
           {pickYourSplash.map(({ title, href, pic, artwork }) => (
             <li key={href}>
               <Link href={href} className={styles.category}>

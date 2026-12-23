@@ -26,7 +26,7 @@ export const ticketPolicy = {
       "If the new ticket costs more, pay the difference. If it costs less, the difference is not refunded.",
       "A rescheduled booking can't be cancelled.",
     ],
-    how: "On joynjoyy.com go to My Bookings, enter your mobile number and the OTP, then select the booking.",
+    how: "Open My bookings, choose Reschedule my visit, enter the mobile number you booked with and your new date, then send the request to our team on WhatsApp.",
   },
   cancellation: {
     title: "Cancellation",

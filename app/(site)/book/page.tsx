@@ -1,8 +1,7 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Container, PageHero } from "@/components/Section";
-import { BookingFlow, BookingSkeleton } from "@/components/booking/BookingFlow";
+import { BookingFlow } from "@/components/booking/BookingFlow";
 
 export const metadata: Metadata = publicMetadata("/book/", {
   title: "Book tickets",
@@ -19,9 +18,7 @@ export default function BookPage() {
         crumbs={[{ label: "Tickets", href: "/tickets/" }, { label: "Book" }]}
       />
       <Container className="pt-10">
-        <Suspense fallback={<BookingSkeleton />}>
-          <BookingFlow />
-        </Suspense>
+        <BookingFlow />
       </Container>
     </div>
   );

@@ -4,6 +4,8 @@ import { Breadcrumbs, Container } from "@/components/Section";
 import Image from "next/image";
 import { RidesBrowser } from "@/components/RidesBrowser";
 import { Button } from "@/components/Button";
+import { JsonLd } from "@/components/JsonLd";
+import { openRidesData } from "@/lib/structured-data";
 import { dryFeatures, dryGames, dryGamesCount } from "@/content/dry-games";
 
 import "./rides.css";
@@ -19,6 +21,7 @@ export const metadata: Metadata = publicMetadata("/rides/", {
 export default function RidesPage() {
   return (
     <>
+      <JsonLd data={openRidesData()} />
       <header className="ride-mast">
         <Container className="ride-mast-inner">
           <Breadcrumbs items={[{ label: "Rides" }]} />

@@ -1,6 +1,8 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { site } from "@/content/site";
+import { park } from "@/lib/structured-data";
+import { JsonLd } from "@/components/JsonLd";
 import { Hero } from "@/components/splash/Hero";
 import { PickYourSplash } from "@/components/splash/PickYourSplash";
 import { Offers } from "@/components/splash/Offers";
@@ -20,12 +22,7 @@ export const metadata: Metadata = publicMetadata("/", {
 export default function HomePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "AmusementPark",
-        name: site.name, url: "https://joynjoyy.com/", telephone: site.phone, address: site.address,
-        image: "https://joynjoyy.com/images/photos/01-castle-entrance-gate.jpg",
-        sameAs: site.social.map(({ href }) => href),
-      }).replace(/</g, "\\u003c") }} />
+      <JsonLd data={{ ...park, sameAs: site.social.map(({ href }) => href) }} />
       <Hero />
       <PickYourSplash />
       <Offers />

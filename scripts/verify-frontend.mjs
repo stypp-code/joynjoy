@@ -9,7 +9,7 @@ import sharp from "sharp";
 
 const loadInstalled = createRequire(import.meta.url);
 const root = process.cwd();
-const output = path.join(root, "docs/frontend-verification");
+const output = process.env.QA_OUTPUT || path.join(root, "docs/frontend-verification");
 const widths = [320,360,375,390,393,412,414,430,480,540,600,768,820,1024,1280,1366,1440,1536,1920,2560];
 const homeShots = [320,360,390,430,768,1024,1440,1920];
 const featured = ["/","/rides/","/rides/water-slide/","/tickets/","/offers/","/book/","/resort/","/packages/","/food-and-shop/","/nearby/","/account/"];
@@ -137,7 +137,7 @@ async function exercise(p,w){
   await p.getByRole("button",{name:"One more adult ticket"}).click();await p.getByRole("button",{name:"One more child ticket"}).click();
   await shot(p,"book-quantities-"+w);
   await action().click();await p.getByRole("switch",{name:"Add Swim cap"}).click();await action().click();
-  const submit=p.getByRole("button",{name:/^Send (booking )?on WhatsApp$/}).filter({visible:true}).last();
+  const submit=p.getByRole("button",{name:"Request booking",exact:true}).filter({visible:true}).last();
   await submit.click();assert(await p.getByText("Please enter the name for the booking.").isVisible());
   await p.getByLabel(/Name for the booking/).fill("Local QA visitor");
   await p.getByLabel(/Mobile number/).fill("123");await submit.click();assert(await p.getByText(/Enter a 10-digit Indian/).isVisible());
@@ -147,7 +147,7 @@ async function exercise(p,w){
   await p.evaluate(()=>{window.open=url=>{sessionStorage.setItem("qa-handoff",url);return null;};});
   await submit.click();await p.waitForURL("**/book/confirmed/");
   const url=new URL(await p.evaluate(()=>sessionStorage.getItem("qa-handoff")));assert.equal(url.host,"wa.me");assert.match(url.searchParams.get("text"),/Total: .1,525/);
-  await p.goto(origin+"/account/");await p.locator("label").filter({hasText:"Cancel my booking"}).click();await p.getByRole("button",{name:"Send on WhatsApp"}).click();
+  await p.goto(origin+"/account/");await p.locator("label").filter({hasText:"Cancel my booking"}).click();await p.getByRole("button",{name:"Send booking request"}).click();
   assert(await p.getByText("Enter the 10-digit mobile number you booked with.").isVisible());
   await p.goto(origin+"/food-and-shop/#shop");await p.getByRole("heading",{name:"Swim & souvenir shop"}).waitFor();
   await shot(p,"shopping-"+w);

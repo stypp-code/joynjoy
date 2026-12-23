@@ -7,6 +7,8 @@ import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { imageFor } from "@/lib/assets";
 import { Badge } from "@/components/Chip";
 import { Button } from "@/components/Button";
+import { JsonLd } from "@/components/JsonLd";
+import { rideData } from "@/lib/structured-data";
 import { RideCard, ThrillMeter } from "@/components/RideCard";
 import { RideChecker } from "@/components/RideChecker";
 import { CheckGlyph, CloseGlyph } from "@/components/glyphs";
@@ -42,6 +44,7 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
 
   return (
     <>
+      {ride.comingSoon ? null : <JsonLd data={rideData(ride)} />}
       <PageHero edition="water"
         photo={imageFor(ride.art) ?? imageFor(ride.photo)}
         title={ride.name}

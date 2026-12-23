@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/public-metadata";
 import { Container, PageHero } from "@/components/Section";
 import { Button } from "@/components/Button";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = {
+  robots: privateRobots,
   title: "Payment did not go through",
   description: "Try again, or ask the park on WhatsApp.",
 };

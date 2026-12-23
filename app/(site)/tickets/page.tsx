@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { PriceLadder, RainNote, RefundBlock, SeasonTable, TicketExtras } from "@/components/PriceLadder";
 import { Button } from "@/components/Button";
+import { JsonLd } from "@/components/JsonLd";
+import { parkWithHours } from "@/lib/structured-data";
 
 export const metadata: Metadata = publicMetadata("/tickets/", {
   title: "Tickets and timings",
@@ -13,6 +15,7 @@ export const metadata: Metadata = publicMetadata("/tickets/", {
 export default function TicketsPage() {
   return (
     <>
+      <JsonLd data={parkWithHours()} />
       <PageHero edition="admission" photo="/images/photos/02-water-slide-riders.jpg" band="aqua"
         title="Tickets and timings"
         highlight="Tickets"

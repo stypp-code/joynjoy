@@ -1,3 +1,7 @@
+/* Phones show one Book button at a time: the page's own, else the dock, else (over the splash cards) this one. */
+@media (max-width: 47.99rem), (max-height: 30rem) {
+  html:has(.joy-home):not([data-home-cards="true"][data-home-book="false"]) .park-nav-actions .park-button { visibility: hidden; }
+}
 .joy-home .park-hero { position: relative; isolation: isolate; padding: 0; background: #092e4f; color: white; }
 .joy-home .park-hero::after { content: none; }
 .joy-home .park-hero-inner {

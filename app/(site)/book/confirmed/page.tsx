@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/public-metadata";
 import { Container, PageHero } from "@/components/Section";
 import { Button } from "@/components/Button";
 import { CheckGlyph } from "@/components/glyphs";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = {
+  robots: privateRobots,
   title: "Finish your booking request",
   description: "Your Joy n Joyy booking request is ready in WhatsApp.",
 };

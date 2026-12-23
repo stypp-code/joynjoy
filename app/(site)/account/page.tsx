@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { privateRobots } from "@/lib/public-metadata";
 import { Container, PageHero } from "@/components/Section";
 import { Button } from "@/components/Button";
 import { ManageBooking } from "@/components/ManageBooking";
 import { RefundBlock } from "@/components/PriceLadder";
 
 export const metadata: Metadata = {
+  robots: privateRobots,
   title: "My bookings",
   description: "Reschedule or cancel a Joy n Joyy booking: the rules, and a quick request to the park's team on WhatsApp.",
 };
