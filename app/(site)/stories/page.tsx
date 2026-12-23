@@ -17,7 +17,7 @@ const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "y
 export default function StoriesPage() {
   return (
     <>
-      <PageHero
+      <PageHero edition="park"
         title="Visitor stories"
         highlight="stories"
         line="What people from the coast said about the park, and where to watch clips from a day here."
@@ -50,7 +50,7 @@ export default function StoriesPage() {
             ))}
           </ul>
           <p className="mt-6 text-[16px] text-white/85">Visited the park? Send us your story on WhatsApp.</p>
-          <Button href={site.whatsappHref} variant="whatsapp" className="mt-3">
+          <Button href={site.whatsappHref} className="mt-3">
             Share your story
           </Button>
         </section>

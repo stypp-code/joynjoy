@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function AccountPage() {
   return (
     <>
-      <PageHero
+      <PageHero edition="checkout"
         title="My bookings"
         highlight="bookings"
         line="Reschedule or cancel a visit, or ask about a booking. Our team replies on WhatsApp."
@@ -20,7 +20,7 @@ export default function AccountPage() {
       >
         <div className="flex flex-wrap gap-3">
           <Button href="#manage-h">Manage a booking</Button>
-          <Button href="/book/" variant="light">Book another visit</Button>
+          <Button href="/book/" variant="outline">Book another visit</Button>
         </div>
       </PageHero>
       <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:items-start">

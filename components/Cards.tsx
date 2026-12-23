@@ -7,7 +7,7 @@ import type { ShopGroup } from "@/content/shop";
 import { inr } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { cn } from "@/lib/cn";
-import { Icon, NavyCard } from "./Slot";
+import { Icon } from "./Slot";
 import { Badge } from "./Chip";
 
 const card = "rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
@@ -26,7 +26,7 @@ export function DiningCard({ d, className }: { d: (typeof dining)[number]; class
     <article className={cn("dining-entry group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
       <Photo src={d.photo} alt={d.name} className="aspect-[16/10]" />
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3 className="font-splash text-[24px] leading-[1.05] uppercase">{d.name}</h3>
+        <h3 className="font-splash text-[22px] leading-[1.05] uppercase">{d.name}</h3>
         <p className="text-[16px] leading-relaxed text-slate">{d.line}</p>
       </div>
     </article>
@@ -45,7 +45,7 @@ export function ShopPriceCard({ g, className }: { g: ShopGroup; className?: stri
           <div key={i.name} className="flex items-baseline justify-between gap-3 py-2">
             <dt className="font-semibold">
               {i.name}
-              {i.note ? <span className="block text-[13px] font-bold text-coral-ink">{i.note}</span> : null}
+              {i.note ? <span className="block text-[14px] font-bold text-coral-ink">{i.note}</span> : null}
             </dt>
             <dd className="shrink-0 font-extrabold">{inr(i.price)}</dd>
           </div>
@@ -60,7 +60,7 @@ export function ShopCard({ name, line, photo, className }: { name: string; line:
     <article className={cn("group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
       <Photo src={photo} alt={`The park shop: ${name.toLowerCase()}`} className="aspect-[16/10]" sizes="(min-width: 768px) 33vw, 100vw" />
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3 className="font-splash text-[24px] leading-none uppercase">{name}</h3>
+        <h3 className="font-splash text-[22px] leading-none uppercase">{name}</h3>
         <p className="text-[16px] text-slate">{line}</p>
       </div>
     </article>
@@ -78,15 +78,6 @@ export function PickupNote({ className }: { className?: string }) {
   );
 }
 
-const destIcon: Record<string, string> = {
-  "haigunda-islands": "island",
-  "mirjan-fort": "fort",
-  "chaturmukha-basadi": "temple",
-  "yana-caves": "cave",
-  "basavarayana-durga": "fort",
-};
-
-/** A nearby place: the park's photo, or a navy card with an icon and the name when there is none. */
 export function DestinationCard({ d, className }: { d: Destination; className?: string }) {
   return (
     <Link href={`/nearby/${d.id}/`} className={cn("destination-stop group flex h-full flex-col overflow-hidden transition-transform duration-200 hover:-translate-y-1", card, className)}>
@@ -94,7 +85,7 @@ export function DestinationCard({ d, className }: { d: Destination; className?: 
         {d.photo ? (
           <Photo src={d.photo} alt="" cover sizes="(min-width: 1280px) 255px, (min-width: 1024px) 31vw, (min-width: 420px) 46vw, 92vw" />
         ) : (
-          <NavyCard icon={destIcon[d.id] ?? "map-pin"} className="absolute inset-0" />
+          <div className="destination-marker" aria-hidden="true"><Icon name="map-pin" size={36} /></div>
         )}
         <Badge tone="sun" size="sm" className="absolute top-3 left-3">
           {d.km} km
@@ -128,14 +119,14 @@ export function RouteCards({ className }: { className?: string }) {
   return (
     <div className={cn("grid gap-4 md:grid-cols-2", className)}>
       <article className={cn("p-5", card)}>
-        <h3 className="flex items-center gap-3 font-splash text-[26px] uppercase">
+        <h3 className="flex items-center gap-3 font-splash text-[22px] uppercase">
           <span className="grid size-11 place-items-center rounded-full bg-teal/25"><Icon name="train" size={24} /></span> By train
         </h3>
         <p className="mt-2 text-[16px] leading-relaxed">{byTrain.line}</p>
         <RouteList rows={byTrain.routes} />
       </article>
       <article className={cn("p-5", card)}>
-        <h3 className="flex items-center gap-3 font-splash text-[26px] uppercase">
+        <h3 className="flex items-center gap-3 font-splash text-[22px] uppercase">
           <span className="grid size-11 place-items-center rounded-full bg-sun/40"><Icon name="car" size={24} /></span> By car
         </h3>
         <p className="mt-2 text-[16px] leading-relaxed">

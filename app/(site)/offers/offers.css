@@ -1,0 +1,45 @@
+.campaign-lead { background: #ffd532; color: #092e4f; }
+.campaign-inner { padding-block: calc(var(--park-header-height) + .35rem) clamp(1.3rem,2.5vw,2.3rem); }
+.campaign-inner nav { margin-bottom: 0; }
+.campaign-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .2rem 1rem; margin-bottom: clamp(.8rem,1.4vw,1.25rem); }
+.campaign-title h1 { font-size: clamp(2.1rem,4.2vw,4.1rem); line-height: 1.04; letter-spacing: -.05em; }
+.campaign-title > a { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: #092e4f; font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }
+.birthday-pass { display: grid; border-radius: clamp(.85rem,2vw,1.65rem); overflow: hidden; background: #2463c9; color: white; }
+.birthday-pass-copy { position: relative; display: flex; align-items: flex-start; justify-content: center; flex-direction: column; padding: clamp(1.2rem,2.5vw,2.65rem); }
+.birthday-pass h2 { font-size: clamp(1.65rem,3.35vw,3.25rem); line-height: 1.04; letter-spacing: -.04em; max-width: 17ch; }
+.birthday-pass summary, .campaign-copy summary { width: fit-content; cursor: pointer; min-height: 44px; padding-block: .65rem; font-size: .9rem; }
+.birthday-pass details { margin-block: .3rem .55rem; }
+.birthday-pass li { list-style: disc; margin-left: 1rem; }
+.birthday-pass-photo { position: relative; order: -1; height: clamp(7rem,30vw,12rem); }
+.birthday-pass-photo img { object-fit: cover; object-position: 50% 78%; }
+.campaign-directory { padding-block: clamp(1.5rem,3vw,3rem); }
+.campaign-directory > h2 { font-size: clamp(1.65rem,2.8vw,2.65rem); line-height: 1.1; letter-spacing: -.04em; }
+.campaign-note { margin-block: .45rem .85rem; color: #092e4f; }
+.campaign-note a { font-weight: 700; color: #2463c9; text-decoration: underline; }
+.campaign-directory [role="tablist"] { column-gap: .35rem; }
+.campaign-directory [role="tab"] { font-size: .9rem; min-height: 44px; }
+.campaign-grid { display: grid; gap: clamp(.9rem,1.7vw,1.6rem); }
+.campaign-pass { display: grid; grid-template-columns: minmax(0,.72fr) minmax(0,1fr); overflow: hidden; height: 100%; border-radius: .85rem; background: #fffcf4; border: 1px solid #092e4f33; }
+.campaign-photo { position: relative; isolation: isolate; overflow: hidden; min-height: 12rem; background: #092e4f; }
+.campaign-photo > img:first-child { object-fit: cover; }
+.campaign-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: clamp(.8rem,1.7vw,1.65rem); }
+.campaign-copy h3 { font-size: clamp(1.15rem,1.85vw,1.8rem); line-height: 1.05; letter-spacing: -.03em; }
+.campaign-copy p { margin-top: .5rem; color: #092e4f; line-height: 1.42; }
+.campaign-copy details { margin-block: .2rem .35rem; font-size: .9rem; }
+.campaign-copy a { background: #2463c9; color: white; border-color: #2463c9; box-shadow: none; }
+.campaign-copy a:hover { background: #092e4f; border-color: #092e4f; }
+@media (min-width:40rem) {
+  .birthday-pass { grid-template-columns: 1.05fr 1fr; }
+  .birthday-pass-photo { order: 0; min-height: 14rem; height: 100%; border-left: 2px dashed #fff9; }
+}
+@media (min-width:50rem) { .campaign-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width:35rem) {
+  .campaign-directory [role="tablist"] { flex-wrap: nowrap; overflow-x: auto; padding: .2rem .15rem .5rem; scrollbar-width: thin; }
+  .campaign-pass { grid-template-columns: minmax(0,.62fr) minmax(0,1fr); }
+}
+
+.campaign-copy .printed-offer-title {
+  position: relative; isolation: isolate; display: grid; place-items: center; width: min(100%,12.5rem);
+  aspect-ratio: 2.25; padding: .35em 1.25em; text-align: center; line-height: 1; font-size: clamp(1.05rem,1.55vw,1.45rem);
+}
+.printed-offer-title img { z-index: -1; }

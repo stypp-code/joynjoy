@@ -7,9 +7,9 @@
    ------------------------------------------------------------------ */
 @theme {
   --color-*: initial;
-  --color-navy: #082d50; /* text, outlines, shadows, dark bands, footer */
+  --color-navy: #092e4f; /* text, outlines, shadows, dark bands, footer */
   --color-aqua: #00a9d6; /* inner pages: hover, info and selected states (the same teal as the homepage) */
-  --color-sun: #ffd43b; /* primary buttons and highlights only */
+  --color-sun: #ffd532; /* primary buttons and highlights only */
   --color-coral: #f96c54; /* offers, thrill rides, hot tags */
   --color-lime: #5ccccc; /* retired: lime is now the homepage teal */
   --color-orange: #ff8235; /* retired: the orange strip is gone; anything left on it shows as coral */

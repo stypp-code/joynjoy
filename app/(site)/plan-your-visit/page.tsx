@@ -47,15 +47,15 @@ function Block({ id, title, icon, children }: { id: string; title: string; icon?
 export default function PlanPage() {
   return (
     <>
-      <PageHero photo="/assets/attractions/castle-entrance.webp"
+      <PageHero edition="guide" photo="/assets/attractions/castle-entrance.webp"
         title="Plan your visit"
         highlight="visit"
-        line="Everything to sort before you leave home: how to get here, what to wear, and what happens if it rains."
+        line="Directions, dress code and wet-weather information."
         crumbs={[{ label: "Plan your visit" }]}
       />
       <Container className="grid gap-8 py-12 md:py-16 lg:grid-cols-[240px_1fr] lg:gap-10">
         <nav aria-label="On this page" className="lg:sticky lg:top-28 lg:self-start">
-          <p className="mb-2 text-[13px] font-extrabold tracking-[0.14em] text-slate uppercase">On this page</p>
+          <p className="mb-2 text-[14px] font-extrabold tracking-[0.14em] text-slate uppercase">On this page</p>
           <ul className="no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:px-0">
             {jump.map((j) => (
               <li key={j.id} className="shrink-0">
@@ -108,7 +108,7 @@ export default function PlanPage() {
                 </ul>
               </div>
             </div>
-            <p className="mt-4 rounded-card bg-coral/15 p-4 text-[16px] font-bold">Outside food is not allowed. Restaurants and snack counters inside keep you fed.</p>
+            <p className="mt-4 rounded-card bg-sun/25 p-4 text-[16px] font-bold">Outside food is not allowed. Restaurants and snack counters inside keep you fed.</p>
           </Block>
 
           <Block id="lockers" title="Lockers and wrist band" icon="locker">

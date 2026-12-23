@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function FailedPage() {
   return (
     <>
-      <PageHero title="Payment did not go through" highlight="through" line="That happens sometimes. Try again, or ask our team." crumbs={[{ label: "Book", href: "/book/" }, { label: "Payment" }]} />
+      <PageHero edition="checkout" title="Payment did not go through" highlight="through" line="That happens sometimes. Try again, or ask our team." crumbs={[{ label: "Book", href: "/book/" }, { label: "Payment" }]} />
       <Container className="py-12 md:py-16">
         <div className="max-w-2xl rounded-card bg-white p-6 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-8">
           <p className="text-[17px] leading-relaxed">
@@ -21,8 +21,8 @@ export default function FailedPage() {
             <Button href="/book/" size="lg" arrow>
               Try again
             </Button>
-            <Button href={site.whatsappHref} variant="whatsapp" size="lg">
-              Ask on WhatsApp
+            <Button href="/contact/" variant="outline" size="lg">
+              Contact the park
             </Button>
           </div>
           <p className="mt-4 text-[16px]">

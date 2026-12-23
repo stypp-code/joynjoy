@@ -42,8 +42,8 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
 
   return (
     <>
-      <PageHero
-        photo={imageFor(ride.photo)}
+      <PageHero edition="water"
+        photo={imageFor(ride.art) ?? imageFor(ride.photo)}
         title={ride.name}
         line={ride.promise}
         crumbs={[{ label: "Rides", href: "/rides/" }, { label: ride.name }]}

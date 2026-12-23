@@ -9,7 +9,7 @@
 }
 .experiences { background: white; }
 .offers { background: linear-gradient(115deg, #edf8fb, #e2f6f3); }
-.rides { background: #f8fbfc; }
+.rides { background: #ffffff; }
 .heading, .filterRow, .controls, .textLink, .ticketAction {
   display: flex;
   align-items: center;
@@ -45,7 +45,7 @@
 .category, .ticket, .rideCard {
   min-width: 0;
   background: white;
-  border: 1px solid #d3e2e8;
+  border: 1px solid #092e4f33;
   border-radius: 1.2rem;
   box-shadow: 0 5px 16px rgb(8 45 80 / 5%);
 }
@@ -78,8 +78,8 @@
   grid-template-columns: minmax(0, 1fr) 26%;
   min-height: 6.25rem;
   align-items: stretch;
-  background: #f3fafc;
-  border-bottom: 1px dashed #adc9d4;
+  background: #f0faff;
+  border-bottom: 1px dashed #59cbcb;
 }
 .ticketHeading h3 {
   align-self: center;
@@ -89,18 +89,18 @@
   letter-spacing: -.03em;
   font-weight: 850;
 }
-.ticketStub { position: relative; margin-block: .6rem; border-left: 1px dashed #b1cdd5; overflow: hidden; }
+.ticketStub { position: relative; margin-block: .6rem; border-left: 1px dashed #092e4f33; overflow: hidden; }
 .ticketStub img { object-fit: cover; object-position: right; }
 .ticketBody, .rideBody { padding: clamp(1.05rem, 1.8vw, 1.6rem); }
 .ticketBody { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 1rem; }
-.ticketBody p, .rideBody p { color: #38566a; line-height: 1.55; }
+.ticketBody p, .rideBody p { color: #092e4f; line-height: 1.55; }
 .rate { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .65rem; font-size: .9rem; }
 .rate strong { font-size: 1.25rem; color: var(--park-navy); }
 .ticketAction {
   margin-top: auto;
   padding: .55rem .95rem;
   border-radius: var(--park-pill);
-  background: #eaf5f8;
+  background: #f0faff;
   font-size: .95rem;
 }
 .filterRow { justify-content: space-between; gap: 1rem; margin-top: 1.2rem; }
@@ -108,7 +108,7 @@
 .filters button, .controls button {
   min-height: 44px;
   min-width: 44px;
-  border: 1px solid #b6cfd7;
+  border: 1px solid #092e4f33;
   border-radius: var(--park-pill);
   background: white;
   color: var(--park-navy);
@@ -132,7 +132,7 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
-  scrollbar-color: #90b3bf transparent;
+  scrollbar-color: #59cbcb transparent;
   padding-block: .3rem .85rem;
   margin-top: 1rem;
   user-select: none;
@@ -142,9 +142,10 @@
 .rideCard:focus-within { outline: 3px solid var(--park-ocean); outline-offset: -3px; }
 .rideLink { display: flex; flex-direction: column; height: 100%; }
 .rideLink:focus-visible { outline-offset: -4px !important; }
-.ridePhoto { aspect-ratio: 1.65; }
-.rideBody { display: flex; flex-direction: column; flex: 1; align-items: flex-start; gap: .6rem; }
-.tag { font-size: .83rem; font-weight: 800; color: #09626c; }
+.ridePhoto { aspect-ratio: 5 / 4; flex-shrink:0; }
+.rideBody { display: flex; flex-direction: column; flex: 1; align-items: flex-start; gap: .3rem; padding:1rem; }
+.rideBody p { font-size:.90625rem; line-height:1.4; }
+.tag { font-size: .75rem; font-weight: 800; color: #092e4f; }
 .rideBody h3 {
   display: flex;
   width: 100%;
@@ -157,12 +158,12 @@
   letter-spacing: -.025em;
 }
 .rideBody h3 svg { width: 1.1rem; flex: none; color: var(--park-ocean); }
-.intensity { display: flex; align-items: center; gap: .6rem; margin-top: auto; padding-top: .5rem; font-size: .82rem; font-weight: 700; }
+.intensity { display: flex; align-items: center; gap: .6rem; margin-top: auto; padding-top: .5rem; font-size: .875rem; font-weight: 700; }
 .dots { display: inline-flex; gap: .22rem; }
-.dots i { width: .45rem; height: .45rem; border: 1px solid #78969d; border-radius: 50%; }
-.dots i[data-filled="true"] { background: #15737a; border-color: #15737a; }
+.dots i { width: .45rem; height: .45rem; border: 1px solid #59cbcb; border-radius: 50%; }
+.dots i[data-filled="true"] { background: #2463c9; border-color: #2463c9; }
 .controls { justify-content: flex-end; gap: .5rem; margin-top: .6rem; }
-.controls p { margin-right: auto; font-size: .9rem; font-weight: 700; color: #486371; }
+.controls p { margin-right: auto; font-size: .9rem; font-weight: 700; color: #092e4f; }
 .controls button { display: grid; place-items: center; }
 .controls button svg { width: 1.05rem; }
 .controls button:disabled { opacity: .4; cursor: default; }
@@ -199,10 +200,10 @@
 }
 /* The five park signboards complete the lower edge of the photographic hero. */
 .experiences {
-  color: white; background: linear-gradient(180deg,#08294c,#0c3456);
+  color: white; background: linear-gradient(180deg,#092e4f,#0c3456);
 
 }
-.experienceWave { color: #effafb; filter: drop-shadow(0 -3px #38c8d6); }
+.experienceWave { color: #f0faff; filter: drop-shadow(0 -3px #38c8d6); }
 .experiences .inner { padding-block: 1.1rem clamp(1.4rem,2.6vw,2.6rem); }
 .experiences .title { text-align: center; font-size: clamp(1.9rem,3vw,3.1rem); }
 .categoryGrid { gap: clamp(.65rem,1.2vw,1.15rem); }
@@ -214,8 +215,8 @@
 .category::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg,#051e40 0%,#051e4077 40%,transparent 78%); }
 .categoryLabel { position: static; display: block; min-height: 0; padding: .8rem 1.6rem .8rem .7rem; color: white; font: 700 clamp(1.05rem,1.6vw,1.55rem)/1.05 var(--font-montserrat),sans-serif; }
 .categoryArt { left: .5rem; top: .5rem; bottom: auto; width: clamp(2rem,3vw,2.8rem); background: #fffc; box-shadow: 0 2px 6px #052e4833; }
-.categoryArrow { position: absolute; right: .45rem; bottom: .8rem; color: #ffd43b; }
-.experiences .inner a:focus-visible, .rides .inner :is(a,button,[tabindex]):focus-visible { outline-color: #ffdc49; }
+.categoryArrow { position: absolute; right: .45rem; bottom: .8rem; color: #ffd532; }
+.experiences .inner a:focus-visible, .rides .inner :is(a,button,[tabindex]):focus-visible { outline-color: #ffd532; }
 @media (max-width:42.49rem) {
   .categoryGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .categoryGrid li:last-child { grid-column: 1 / -1; }
@@ -227,11 +228,11 @@
   background: linear-gradient(110deg,#f3fcffed,#e8f9fbef),url("/assets/backgrounds/pool-water-texture.webp") center/cover;
 }
 .offers .heading { justify-content: center; flex-direction: column; text-align: center; gap: .25rem; }
-.offers .title { color: #073d6c; }
+.offers .title { color: #092e4f; }
 .tickets { gap: clamp(1.2rem,2vw,2.1rem); }
 .ticket { border: 0; box-shadow: none; border-radius: 0; background: transparent; overflow: visible; }
 .ticketHeading { position: relative; isolation: isolate; display: grid; place-items: center; aspect-ratio: 2.2; min-height: 0; background: transparent; border: 0; }
-.ticketHeading h3 { padding: 0; max-width: 9ch; text-align: center; text-transform: uppercase; font: 800 clamp(1.65rem,2.8vw,2.95rem)/1.02 var(--font-montserrat),sans-serif; color: #082d50; text-shadow: 0 1px 4px #fffc; grid-area: 1/1; }
+.ticketHeading h3 { padding: 0; max-width: 9ch; text-align: center; text-transform: uppercase; font: 800 clamp(1.65rem,2.8vw,2.95rem)/1.02 var(--font-montserrat),sans-serif; color: #092e4f; text-shadow: 0 1px 4px #fffc; grid-area: 1/1; }
 .ticketHeading { grid-template-columns: 1fr; }
 .ticketStub { position: absolute; z-index: -1; inset: 0; margin: 0; border: 0; }
 .ticketStub img { object-fit: fill; }
@@ -240,14 +241,14 @@
 .ticketAction { background: var(--park-ocean); color: white; margin-top: .25rem; }
 @media (max-width:47.99rem) { .tickets { max-width: 30rem; margin-inline: auto; } .ticketHeading h3 { font-size: clamp(1.85rem,8vw,3rem); } }
 
-.rides { background: #10274b; color: white; }
-.rides .textLink { color: #ffdc54; }
+.rides { background: #092e4f; color: white; }
+.rides .textLink { color: #ffd532; }
 .rides .rideCard { border: 0; color: var(--park-navy); border-radius: 1.1rem; }
-.ridePhoto { aspect-ratio: 1.52; }
-.rideBody { border-top: .3rem solid #18b9cc; }
-.tag { color: #005761; }
-.controls p { color: #d3e7f3; }
-.filters button[aria-pressed="true"] { background: #ffd43b; color: #082d50; border-color: #ffd43b; }
+
+.rideBody { border-top: .3rem solid #59cbcb; }
+.tag { color: #092e4f; }
+.controls p { color: #f0faff; }
+.filters button[aria-pressed="true"] { background: #ffd532; color: #092e4f; border-color: #ffd532; }
 @media (min-width:64rem) {
   .rides .inner { display: grid; grid-template-columns: minmax(14rem,.75fr) minmax(0,2fr); gap: 1rem clamp(2rem,4vw,5rem); }
   .rides .heading { grid-column: 1; align-self: end; align-items: flex-start; flex-direction: column; gap: .45rem; }
@@ -266,4 +267,9 @@
   .rideCard, .ticketStub { transition: transform 210ms cubic-bezier(.22,.8,.3,1); }
   .rideCard:is(:hover,:focus-within) { transform: translateY(-3px); }
   .ticket:is(:hover,:focus-within) .ticketStub { transform: rotate(-1.25deg) scale(1.015); }
+}
+
+@media(max-width:47.99rem) {
+  .filters { flex-wrap:nowrap; overflow-x:auto; gap:.25rem; padding:.3rem; border-radius:.85rem; background:#092e4f; scrollbar-width:thin; }
+  .filters button { flex:none; min-height:44px; border-radius:.55rem; }
 }

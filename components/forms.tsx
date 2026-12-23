@@ -128,7 +128,7 @@ export function EnquiryForm({
   subject,
   title = "Enquiry",
   fields = ["name", "phone", "group", "date", "message"],
-  submitLabel = "Send on WhatsApp",
+  submitLabel = "Send enquiry",
   extra,
 }: {
   subject?: string;

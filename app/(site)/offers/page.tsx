@@ -7,6 +7,8 @@ import { OffersBrowser } from "@/components/OffersBrowser";
 import { Button } from "@/components/Button";
 import { birthdayOffer } from "@/content/offers";
 
+import "./offers.css";
+
 export const metadata: Metadata = publicMetadata("/offers/", {
   title: "Offers",
   description:
@@ -16,34 +18,31 @@ export const metadata: Metadata = publicMetadata("/offers/", {
 export default function OffersPage() {
   return (
     <>
-      <section className="offers-lead">
-        <Container className="offers-feature">
-          <div className="offers-intro">
-            <Breadcrumbs items={[{ label: "Offers" }]} dark={false} />
+      <section className="campaign-lead">
+        <Container className="campaign-inner">
+          <Breadcrumbs items={[{ label: "Offers" }]} dark={false} />
+          <div className="campaign-title">
             <h1>Park offers</h1>
-            <p>Plan a birthday splash, a weekday visit or a day out with your group.</p>
-            <nav aria-label="Offers and packages">
-              <Button href="#offers-by-audience" arrow>Find an offer</Button>
-              <Link href="/packages/">View packages</Link>
-            </nav>
+            <Link href="/packages/">View packages <span aria-hidden="true">&rarr;</span></Link>
           </div>
-          <article className="birthday-feature" id="birthday">
-            <Image src="/images/photos/hero-tube-slide.png" alt="" fill loading="eager"
-              sizes="(min-width: 1472px) 700px, (min-width: 768px) 50vw, 94vw" />
-            <div>
+          <article id="birthday" className="birthday-pass">
+            <div className="birthday-pass-copy">
               <h2>{birthdayOffer.title}</h2>
-              <p>{birthdayOffer.lines[0]}</p>
               <details><summary>Eligibility &amp; booking terms</summary>
-                <ul>{birthdayOffer.lines.slice(1).map((line) => <li key={line}>{line}</li>)}</ul>
+                <ul>{birthdayOffer.lines.map((line) => <li key={line}>{line}</li>)}</ul>
               </details>
               <Button href="/book/" size="sm" arrow>Book tickets</Button>
+            </div>
+            <div className="birthday-pass-photo">
+              <Image src="/images/photos/hero-tube-slide.png" alt="Riders emerging from the tube slide at Joy N Joyy" fill loading="eager"
+                sizes="(min-width: 1472px) 640px, (min-width: 640px) 44vw, 94vw" />
             </div>
           </article>
         </Container>
       </section>
-      <Container className="offer-directory">
-        <h2 id="offers-by-audience">Offers by audience</h2>
-        <p>Seasonal offers change. There are no live coupons. Call <a href="tel:+919739777566">+91 97397 77566</a> for current rates.</p>
+      <Container className="campaign-directory">
+        <h2 id="offers-by-audience">Find your offer</h2>
+        <p className="campaign-note">Seasonal rates vary. No live coupons. <a href="tel:+919739777566">Call the park</a> for current prices.</p>
         <OffersBrowser />
       </Container>
     </>

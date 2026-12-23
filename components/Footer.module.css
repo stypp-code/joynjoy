@@ -93,7 +93,7 @@
 @media (min-width:60rem) {
   .columns { grid-template-columns: minmax(0,1fr) minmax(0,.83fr) minmax(0,.93fr) minmax(0,1.36fr); gap: clamp(1.6rem,4vw,4.8rem); }
 }
-@media (max-width:63.99rem) { .footer { padding-bottom: calc(4.9rem + env(safe-area-inset-bottom)); } }
+@media (max-width:63.99rem) { :global(body:has(.booking-progress)) .footer { padding-bottom: calc(4.9rem + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion:no-preference) {
   .social a, .book, .column summary::after { transition: transform 180ms ease-out,background-color 180ms ease-out; }
   .book svg { transition: transform 180ms ease-out; }

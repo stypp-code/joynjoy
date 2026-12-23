@@ -143,7 +143,7 @@ export function BookingFlow() {
       else send();
     }
   };
-  const primaryLabel = step < 3 ? "Continue" : "Send booking on WhatsApp";
+  const primaryLabel = step < 3 ? "Continue" : "Request booking";
 
   // ---------- step bodies ----------
   const stepDate = (
@@ -240,7 +240,7 @@ export function BookingFlow() {
                   <p className="text-[16px] font-extrabold">
                     {e.label} · {inr(e.price)}
                   </p>
-                  {e.note ? <p className="text-[13px] font-bold text-coral-ink">{e.note}</p> : null}
+                  {e.note ? <p className="text-[14px] font-bold text-coral-ink">{e.note}</p> : null}
                 </div>
               </div>
               <Toggle checked={!!extras[e.id]} onChange={(v) => setExtras((x) => ({ ...x, [e.id]: v }))} label={`Add ${e.label}`} />
@@ -263,7 +263,7 @@ export function BookingFlow() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[16px] font-extrabold">{e.label}</p>
-                  <p className="text-[13px] text-slate">{e.note}</p>
+                  <p className="text-[14px] text-slate">{e.note}</p>
                 </div>
               </div>
               <Toggle checked={!!extras[e.id]} onChange={(v) => setExtras((x) => ({ ...x, [e.id]: v }))} label={`I want a ${e.label.toLowerCase()}`} />
@@ -304,7 +304,7 @@ export function BookingFlow() {
       </div>
       <RefundBlock compact />
       <button type="submit" tabIndex={-1} className="sr-only">
-        Send booking on WhatsApp
+        Request booking
       </button>
     </form>
   );
@@ -392,7 +392,7 @@ export function BookingFlow() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(11_31_77/0.08)] lg:hidden">
         <div className="mx-auto flex max-w-content items-center justify-between gap-3">
           <div className="shrink-0">
-            <p className="text-[13px] font-extrabold text-slate">
+            <p className="text-[14px] font-extrabold text-slate">
               Total · {count} ticket{count === 1 ? "" : "s"}
             </p>
             <p aria-live="polite" className="font-splash text-[28px] leading-none">
@@ -400,7 +400,7 @@ export function BookingFlow() {
             </p>
           </div>
           <Button size="md" arrow={step < 3} onClick={primary} disabled={!canContinue} loading={sending} className="min-w-0 px-5">
-            {step < 3 ? "Continue" : "Send on WhatsApp"}
+            {step < 3 ? "Continue" : "Request booking"}
           </Button>
         </div>
       </div>

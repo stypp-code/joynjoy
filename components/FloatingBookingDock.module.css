@@ -1,0 +1,46 @@
+.clearance {
+  --dock-bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+  --dock-height:50px;
+  height:calc(var(--dock-bottom) + var(--dock-height) + 12px);
+  background:#092e4f;
+}
+.dock {
+  position:fixed; z-index:30; bottom:var(--dock-bottom); inset-inline:0; margin-inline:auto;
+  box-sizing:border-box; width:min(284px,calc(100% - 24px)); height:var(--dock-height);
+  display:grid; grid-template-columns:1fr 1fr 1.23fr; align-items:stretch;
+  padding:3px; border-radius:100px; color:white;
+  background:linear-gradient(180deg,#2463a0 0%,#164d80 40%,#113f6c 100%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 29%),0 5px 18px rgb(9 46 79 / 23%);
+  font:700 13px/1 var(--font-montserrat),system-ui,sans-serif;
+}
+.dock a {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  gap:5px; border-radius:100px; white-space:nowrap; color:inherit;
+}
+.dock a + a::before {
+  content:""; position:absolute; inset-inline-start:-1px; height:15px; width:1px; background:rgb(255 255 255 / 32%);
+}
+.dock .book { background:#ffd532; color:#092e4f; margin-left:4px; }
+.dock .book::before { inset-inline-start:-3px; }
+.dock svg { width:16px; height:16px; flex:none; }
+.dock a:focus-visible { outline:2px solid white; outline-offset:-3px; }
+.dock .book:focus-visible { outline-color:#092e4f; }
+.dock a:active { filter:brightness(.93); }
+:global(body:has(dialog[open], [aria-modal="true"], input:focus, textarea:focus, select:focus, [contenteditable="true"]:focus)) .dock { display:none; }
+:global(html:has(.joy-home)) { scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width:48rem) {
+  .clearance { --dock-height:52px; --dock-bottom:calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .dock { width:336px; font-size:14px; }
+  .dock svg { width:18px; height:18px; }
+}
+@keyframes appear { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:no-preference) {
+  .dock { animation:appear 220ms ease-out; }
+  .dock a,.book svg { transition:transform 150ms ease-out,filter 150ms ease-out; }
+  .dock a:active { transform:scale(.98); }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .dock a:hover { transform:translateY(-1px); }
+  .book:hover svg { transform:translateX(2px); }
+}
+@media print { .clearance { display:none; } }

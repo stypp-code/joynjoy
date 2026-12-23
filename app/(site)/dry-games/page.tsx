@@ -29,7 +29,7 @@ function GameCard({ g }: { g: DryGame }) {
 export default function DryGamesPage() {
   return (
     <>
-      <PageHero photo="/images/photos/220-dry-zipline.jpg"
+      <PageHero edition="adventure" photo="/images/photos/220-dry-zipline.jpg"
         title="Dry Games & Adventure"
         highlight="Adventure"
         line={`${dryGamesCount} games and adventures on dry land, from the zipline and sky cycling to the 12D Theatre.`}
@@ -41,7 +41,7 @@ export default function DryGamesPage() {
           {dryFeatures.map((g) => (
             <li key={g.id} className={`group grid overflow-hidden rounded-card bg-navy text-white sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 ${shadow}`}>
               <div className="relative aspect-[366/231] overflow-hidden">
-                <Image src={g.photo} alt={g.alt} fill sizes="(min-width: 640px) 366px, 100vw" className={photoClass} />
+                <Image src={g.photo} alt={g.alt} fill sizes="(min-width: 640px) 366px, 100vw" className={g.id === "zipline" ? "zipline-crop object-cover" : photoClass} />
               </div>
               <div className="flex flex-col justify-center gap-2 p-5 md:p-6">
                 <h3 className="font-splash text-[34px] leading-none uppercase md:text-[40px]">{g.name}</h3>

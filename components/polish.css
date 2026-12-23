@@ -1,0 +1,234 @@
+/* ==================================================================
+   Polish pass for the customer pages (everything except the homepage).
+   Loaded after visitor.css. One colour system, one text scale.
+   Colours: navy #092e4f, blue #2463c9, yellow #ffd532, aqua #59cbcb,
+   warm white #fffcf4, coral #ff7054. Nothing else should appear here.
+   ================================================================== */
+
+/* ---- 1. Page headers: four families, no stray shades ------------------
+   Blue    = things to do      (rides, ride details, dry games, packages, about, stories)
+   Yellow  = money             (tickets, offers)
+   Cream   = guides and food   (plan, contact, FAQ, guest services, park map, food)
+   White   = forms and legal   (book, account, policies)
+   Photo   = destinations      (nearby, resort)                                   */
+body .visitor-hero:is([data-edition="adventure"],[data-edition="groups"],[data-edition="water"],[data-edition="park"]) {
+  --edition-ground: #2463c9; --edition-ink: #fff; --edition-edge: #ffd532; --edition-accent: #ffd532;
+}
+body .visitor-hero[data-edition="admission"] { --edition-ground: #ffd532; --edition-ink: #092e4f; --edition-edge: #2463c9; --edition-accent: #2463c9; }
+body .visitor-hero[data-edition="guide"] { --edition-ground: #fffcf4; --edition-ink: #092e4f; --edition-edge: #59cbcb; --edition-accent: #2463c9; }
+body .visitor-hero[data-edition="dining"] { --edition-ground: #fffcf4; --edition-ink: #092e4f; --edition-edge: #59cbcb; --edition-accent: #2463c9; }
+body .visitor-hero:is([data-edition="policy"],[data-edition="checkout"]) { --edition-ground: #fff; --edition-ink: #092e4f; --edition-accent: #2463c9; }
+body .visitor-hero[data-edition="policy"] { --edition-edge: #59cbcb; }
+body .visitor-hero[data-edition="checkout"] { --edition-edge: #ffd532; }
+
+/* ---- 2. Headline scale: two sizes only --------------------------------
+   Feature pages (a big photo or a promotion) and utility pages (forms, guides, legal). */
+body .visitor-hero h1,
+body .ride-mast h1,
+body .campaign-title h1 {
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.15rem, 4.3vw, 3.9rem);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+body .visitor-hero:is([data-edition="policy"],[data-edition="checkout"],[data-edition="guide"]) h1 {
+  font-size: clamp(1.9rem, 3.6vw, 3.1rem);
+}
+body .visitor-hero .visitor-intro,
+body .ride-mast p {
+  max-width: 52ch;
+  font-weight: 400;
+  line-height: 1.5;
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+}
+
+/* ---- 3. Section headings and the line under them -------------------- */
+body .visitor-main h2.font-splash {
+  font-size: clamp(1.7rem, 3vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+  text-transform: none;
+}
+body .visitor-main h3.font-splash {
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  text-transform: none;
+}
+body .visitor-main h2.font-splash + p,
+body .visitor-main h2.font-splash ~ p.text-slate {
+  max-width: 60ch;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: inherit;
+}
+body .visitor-main .campaign-directory > h2,
+body .visitor-main .birthday-pass h2 { font-weight: 800; }
+
+/* ---- 4. Body text: regular weight, comfortable measure ---------------- */
+body .visitor-main :is(.visitor-details, .campaign-copy p, .ride-information > p, .booking-steps p.text-slate) { font-weight: 400; }
+body .visitor-main:has([data-edition="policy"]) article p { font-weight: 400; line-height: 1.65; }
+body .visitor-main:has([data-edition="policy"]) article > div:first-child p:last-child { font-weight: 700; }
+body .visitor-main:has([data-edition="policy"]) article h2,
+body .visitor-main:has([data-edition="policy"]) article h3 { margin-top: 1.75rem; }
+
+/* ---- 5. Layout fixes -------------------------------------------------- */
+/* Rides: four columns on wide screens so eight rides sit in two full rows */
+@media (min-width: 87.5rem) {
+  body .ride-directory #ride-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Feature the first campaign when the remaining offers form pairs. */
+@media (min-width: 50rem) {
+  body .campaign-grid:has(>:last-child:nth-child(odd)) > :first-child { grid-column: 1 / -1; }
+}
+/* Policies: align the sidebar with the header and cap the article measure */
+@media (min-width: 64rem) {
+  body .visitor-main:has([data-edition="policy"]) .max-w-content.grid {
+    grid-template-columns: 17rem minmax(0, 52rem);
+    justify-content: start;
+  }
+}
+/* Contact: the map is as tall as the cards beside it */
+body .contact-map { display: flex; }
+body .contact-map iframe { flex: 1; aspect-ratio: auto; min-height: 20rem; }
+@media (min-width: 64rem) { body .contact-map { min-height: 100%; } }
+/* Dry games: crop the edges of the hero photo where the picture was stretched */
+body .visitor-hero[data-edition="adventure"] .visitor-hero-photo img { scale: 1.16; }
+
+body .visitor-main {
+  --color-aqua:#59cbcb; --color-teal-deep:#59cbcb; --color-coral:#ff7054;
+  --color-muted:#092e4f; --color-slate:#092e4f; --color-line:#092e4f33;
+  --color-ground:#fffcf4; --color-offwhite:#fffcf4; --color-slot:#f0faff;
+  --color-teal-ink:#092e4f; --color-coral-ink:#092e4f; --color-lime:#59cbcb; --color-orange:#ffd532;
+}
+body .visitor-main { --color-slate:#092e4f; --color-line:#092e4f33; }
+/* Section titles only (they carry .font-splash). Card titles keep their own size. */
+body .visitor-main h2.font-splash:not(.sr-only) { line-height:1.13; }
+/* Guest services: card titles stay card-sized and never break inside a word */
+body .service-directory h2 { font-size:1.125rem; line-height:1.2; font-weight:800; overflow-wrap:normal; hyphens:none; text-wrap:balance; }
+body .visitor-main p:not(.font-splash,.sr-only):not(:has(strong)):where(:not([class*="tracking-"])) {
+  max-width:65ch; line-height:1.55;
+}
+body .visitor-main p:is(.text-slate,.visitor-intro,.campaign-note),body .visitor-details p {
+  font-size:clamp(1rem,1.1vw,1.125rem); font-weight:400; text-transform:none;
+}
+body .visitor-main .package-enquiry { max-width:54rem; margin-inline:auto; grid-template-columns:minmax(0,1fr); background:#f0faff; }
+body .package-enquiry > div:first-child ul { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; }
+body .package-enquiry > div:first-child li { margin:0; }
+.destination-marker { position:absolute; inset:0; display:grid; place-items:center; color:#2463c9; background:repeating-radial-gradient(ellipse at 80% 68%,#fffcf4 0 15px,#59cbcb 16px,#fffcf4 17px 34px); }
+.destination-marker svg { background:#fffcf4; border-radius:50%; padding:.35rem; width:3.3rem; height:3.3rem; }
+body .zipline-crop { transform:scale(1.2); }
+body .visitor-main:has([data-edition="policy"]) article { width:100%; max-width:none; }
+body .visitor-main:has([data-edition="guide"]) section.scroll-mt-28:nth-of-type(3n+2),
+body .visitor-main [aria-labelledby="hours-h"],body .visitor-main [aria-labelledby="write"],
+body .visitor-main:has([data-edition="adventure"]) ul:has(>li > .aspect-square),
+body .visitor-main:has(.destination-stop) .max-w-content:has(.destination-stop) { background:#fffcf4; }
+body .visitor-main:has([data-edition="guide"]) section.scroll-mt-28:nth-of-type(3n),
+body .visitor-main [aria-labelledby="policy-h"],body .visitor-main #custom-trip,
+body .visitor-main .visitor-accordion > li:nth-of-type(3n),body .visitor-main .package-enquiry { background:#f0faff; }
+body .visitor-main [aria-labelledby="write"],body .visitor-main section.scroll-mt-28.border-b { padding-inline:clamp(.9rem,2vw,2rem); }
+body .visitor-main .visitor-accordion > li:nth-of-type(3n+2) { background:#fffcf4; }
+body .visitor-main :is(.bg-teal,.bg-aqua,.bg-coral,.bg-sun):not(button):not(a) { color:#092e4f; }
+body .visitor-main .bg-aqua { background-color:#59cbcb; }
+body .visitor-main .bg-coral.text-white { color:#092e4f; }
+body .visitor-main .text-coral, body .visitor-main .text-teal-ink { color:#092e4f; }
+body .visitor-main .bg-navy :is(.text-teal,.text-sun) { color:#ffd532; }
+body .visitor-main .bg-navy .text-coral { color:#ff7054; }
+body .visitor-main [role="tabpanel"] .grid:has(.package-option) { align-items:stretch; }
+body .visitor-main .destination-stop { height:100%; }
+@media (min-width:64rem) and (max-width:79.99rem) {
+  body .visitor-main ul:has(>li > .destination-stop) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media (min-width:40rem) {
+  body .visitor-main .grid:has(>.package-option):has(>:only-child) { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:39.99rem) {
+  body .visitor-main ul:has(>li > .aspect-square):has(>:last-child:nth-child(odd)) > li:first-child { grid-column:1/-1; }
+  body .visitor-main ul:has(>li > .aspect-square):has(>:last-child:nth-child(odd)) > li:first-child .aspect-square { aspect-ratio:2.4; }
+}
+
+/* Keep text legible across each header family and the featured pass. */
+body .ride-mast nav ol, body .ride-mast nav a { color:white; }
+body .visitor-hero[data-edition="admission"] { --edition-accent:#092e4f; }
+body .visitor-hero nav [aria-current="page"].bg-sun { color:#092e4f; }
+body .visitor-main:has([data-edition="groups"]) .package-option.bg-navy { background:#092e4f; }
+body .package-option.bg-navy p[class*="text-white"] { color:white; }
+body .visitor-main nav[aria-label="On this page"] { min-width:0; }
+body .visitor-main nav[aria-label="On this page"] ul { margin-inline:0; }
+body .visitor-main #wear ul { grid-template-columns:repeat(2,minmax(0,1fr)); }
+body .visitor-main p:not(.sr-only,.font-splash,[class*="tracking-"],[class*="font-bold"],[class*="font-extrabold"],[class*="font-black"]) {
+  font-weight:400; font-size:clamp(1rem,1.1vw,1.125rem); line-height:1.55; max-width:65ch;
+}
+body .nearby-map-band { background:#f0faff; padding:clamp(1rem,4vw,3rem); margin-top:2rem; border-radius:1.25rem; }
+
+body .visitor-main [aria-labelledby="watch"] > p { color:white; }
+body .campaign-copy { justify-content:flex-start; }
+body .campaign-copy > a:last-child { margin-top:auto; }
+body .campaign-copy > :nth-last-child(2) { margin-bottom:.75rem; }
+body .visitor-main ul:has(>li > .aspect-square) { padding:clamp(.65rem,2vw,1.5rem); border-radius:1rem; }
+@media (min-width:48rem) {
+  body .ride-directory #ride-grid.grid:has(>:last-child:nth-child(3)):has(>:nth-child(2)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
+/* The header height token includes its top inset; allow for its border too. */
+body .visitor-hero[data-edition] .visitor-hero-inner,
+body .ride-mast-inner, body .campaign-inner {
+  padding-top: calc(var(--park-header-height) + 1rem + 2px);
+}
+
+/* Give long reading and directory pages a distinct ground behind white cards. */
+body .visitor-main:has(.service-directory,.ride-directory,[data-edition="policy"],[data-edition="admission"],[data-edition="checkout"]) { background:#f0faff; }
+body .visitor-main:has([data-edition="groups"],[data-edition="dining"]) { background:#fffcf4; }
+body .visitor-main:has([data-edition="policy"]) .visitor-details h2 {
+  padding:.65rem .85rem; background:#fffcf4; border-inline-start:3px solid #59cbcb;
+}
+@media (max-width:32rem) {
+  body .visitor-main #wear ul { grid-template-columns:1fr; }
+}
+body .visitor-hero:is([data-edition="coast"],[data-edition="stay"]) .visitor-hero-photo {
+  inset-block-start:calc(var(--park-header-height) + 1rem + 2px);
+}
+
+/* On phones the pin identifies a place without needing a photo-sized frame. */
+@media (max-width: 419px) {
+  .destination-stop > div:has(> .destination-marker) {
+    aspect-ratio: auto;
+    height: 7.5rem;
+  }
+}
+
+/* A shared segmented rail for audience tabs and ride categories. */
+body .visitor-main .park-filter-strip {
+  display:flex; flex-wrap:nowrap; gap:.2rem; width:fit-content; max-width:100%;
+  margin-inline:0; padding:.3rem; overflow-x:auto; border-radius:.85rem;
+  background:#f0faff; box-shadow:inset 0 0 0 1px #092e4f24;
+  scrollbar-width:thin; scroll-padding-inline:.3rem;
+}
+body .visitor-main .park-filter-strip button {
+  flex:none; min-height:44px; padding:.45rem .85rem; border:0; border-radius:.55rem;
+  background:transparent; color:#092e4f; font-size:.9375rem; font-weight:650;
+}
+body .visitor-main .park-filter-strip button:hover { background:#59cbcb; }
+body .visitor-main .park-filter-strip button:is([aria-selected=true],[aria-pressed=true]) { background:#2463c9; color:white; }
+body .visitor-main .park-filter-strip button:focus-visible { outline:2px solid #092e4f; outline-offset:1px; }
+body .visitor-main :is(.park-action,.ride-details-button) { border-radius:.8rem; }
+body .visitor-main :is(.park-action,.ride-details-button,.park-filter-strip button):active:not(:disabled) { translate:0 1px; }
+@media(max-width:47.99rem) {
+  body .visitor-main .visitor-hero[data-edition] .visitor-hero-inner { row-gap:.8rem; }
+  body .visitor-main .visitor-hero h1 { font-size:clamp(1.9rem,7.8vw,2.55rem); }
+  body .visitor-main .visitor-hero-split .visitor-hero-photo:not([data-edition="stay"] *) { border-radius:.85rem; }
+  body .visitor-main .visitor-intro { margin-top:.4rem; }
+  body .visitor-main .max-w-content:is(.py-12,.py-16) { padding-block:clamp(1.6rem,6vw,2.5rem); }
+  body .visitor-main [role=tabpanel] { margin-top:1rem; min-width:0; }
+  body .visitor-main .ride-toolbar { gap:.35rem; }
+  body .visitor-main .campaign-copy { padding:.85rem; }
+  body .visitor-main .campaign-pass { grid-template-columns:minmax(0,.65fr) minmax(0,1fr); }
+  body .visitor-main .booking-steps :is(input,select,textarea) { font-size:1rem; }
+  body .visitor-main .package-option { padding:1.05rem; }
+}
+
+body .visitor-main .visitor-ride-card .ride-information > p { font-size:.90625rem; line-height:1.4; }

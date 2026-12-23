@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
 import "./visitor.css";
+import "./polish.css";
 
 /** Visitor pages other than the homepage: page content, then the frame 9 footer. The floating header is in app/layout.tsx. */
 export function SiteChrome({ children }: { children: ReactNode }) {

@@ -19,7 +19,7 @@ export function PriceLadder({ className }: { className?: string }) {
           >
             <p className="text-[15px] font-extrabold md:text-[17px]">{t.label}</p>
             <p className="mt-1 font-splash text-[38px] leading-none md:text-[56px]">{inr(t.price)}</p>
-            <p className="mt-1 text-[13px] font-bold text-navy/70 md:text-[14px]">per person, per day</p>
+            <p className="mt-1 text-[14px] font-bold text-navy/70 md:text-[14px]">per person, per day</p>
             <p className="mt-3 text-[14px] leading-snug md:text-[15px]">{t.note}</p>
             <span aria-hidden className={cn("absolute -right-6 -bottom-6 size-20 rounded-full border-[6px] opacity-30", i === 0 ? "border-white" : "border-teal")} />
           </li>
@@ -76,11 +76,11 @@ export function SeasonTable({ dark, className }: { dark?: boolean; className?: s
             <p className={cn("text-[14px] font-bold", dark ? "text-white/80" : "text-slate")}>{s.months}</p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-[15px]">
               <div className={cn("rounded-tile px-3 py-2", dark ? "bg-white/10" : "bg-ground")}>
-                <dt className="text-[12px] font-extrabold tracking-wide uppercase opacity-75">Weekdays</dt>
+                <dt className="text-[14px] font-extrabold tracking-wide uppercase opacity-75">Weekdays</dt>
                 <dd className="font-bold">{s.weekday}</dd>
               </div>
               <div className={cn("rounded-tile px-3 py-2", dark ? "bg-white/10" : "bg-sun/30")}>
-                <dt className="text-[12px] font-extrabold tracking-wide uppercase opacity-75">Weekends & holidays</dt>
+                <dt className="text-[14px] font-extrabold tracking-wide uppercase opacity-75">Weekends & holidays</dt>
                 <dd className="font-bold">{s.weekend}</dd>
               </div>
             </dl>
@@ -152,7 +152,7 @@ export function RefundBlock({ className, compact, stacked }: { className?: strin
         { ...refund, how: undefined },
       ].map((b, i) => (
         <section key={b.title} className="rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
-          <span className={cn("inline-flex rounded-full px-3 py-1 text-[13px] font-extrabold", i === 0 ? "bg-teal text-navy" : i === 1 ? "bg-coral text-navy" : "bg-sun text-navy")}>
+          <span className={cn("inline-flex rounded-full px-3 py-1 text-[14px] font-extrabold", i === 0 ? "bg-teal text-navy" : i === 1 ? "bg-coral text-navy" : "bg-sun text-navy")}>
             {b.title}
           </span>
           <ul className="mt-3 space-y-2 text-[16px] leading-[1.6]">

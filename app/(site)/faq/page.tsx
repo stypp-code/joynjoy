@@ -13,7 +13,7 @@ export const metadata: Metadata = publicMetadata("/faq/", {
 export default function FaqPage() {
   return (
     <>
-      <PageHero
+      <PageHero edition="guide"
         title="Your questions"
         highlight="questions"
         line="Answers on tickets, kids, lockers and what to bring. Search, or pick a group."
@@ -26,11 +26,8 @@ export default function FaqPage() {
             <p className="font-splash text-[28px] leading-none uppercase">
               Still <span className="text-sun">stuck?</span>
             </p>
-            <p className="mt-2 text-[16px] text-white/85">Ask us directly on WhatsApp, by phone or by email.</p>
+            <p className="mt-2 text-[16px] text-white/85">Call or email the park team.</p>
             <div className="mt-5 grid gap-3">
-              <Button href={site.whatsappHref} variant="whatsapp">
-                WhatsApp us
-              </Button>
               <Button href={site.phoneHref} variant="light">
                 Call {site.phone}
               </Button>

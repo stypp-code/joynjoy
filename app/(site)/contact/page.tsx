@@ -21,7 +21,7 @@ const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "y
 export default function ContactPage() {
   return (
     <>
-      <PageHero
+      <PageHero edition="guide"
         title="Contact us"
         highlight="us"
         line="Call, WhatsApp or write to us. For groups and trips, send a request and we reply on WhatsApp."
@@ -38,7 +38,7 @@ export default function ContactPage() {
               <p className="mt-2 text-[17px] leading-relaxed">{site.address}</p>
               <dl className="mt-4 grid gap-3 border-t border-navy/10 pt-4 text-[17px]">
                 <div>
-                  <dt className="text-[13px] font-extrabold tracking-wide text-slate uppercase">Phone</dt>
+                  <dt className="text-[14px] font-extrabold tracking-wide text-slate uppercase">Phone</dt>
                   {site.phones.map((p) => (
                     <dd key={p.href}>
                       <a href={p.href} className="inline-flex min-h-11 items-center gap-2 font-extrabold underline underline-offset-4">
@@ -49,7 +49,7 @@ export default function ContactPage() {
                   ))}
                 </div>
                 <div>
-                  <dt className="text-[13px] font-extrabold tracking-wide text-slate uppercase">Email</dt>
+                  <dt className="text-[14px] font-extrabold tracking-wide text-slate uppercase">Email</dt>
                   <dd>
                     <a href={site.emailHref} className="inline-flex min-h-11 items-center font-extrabold break-all underline underline-offset-4">
                       {site.email}
@@ -58,9 +58,6 @@ export default function ContactPage() {
                 </div>
               </dl>
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Button href={site.whatsappHref} variant="whatsapp">
-                  WhatsApp us
-                </Button>
                 <Button href={site.phoneHref} variant="outline">
                   Call now
                 </Button>
@@ -85,7 +82,7 @@ export default function ContactPage() {
               <p className="mt-4 text-[15px] text-slate">{site.venture}</p>
             </div>
           </div>
-          <MapEmbed className="lg:self-start" />
+          <MapEmbed className="contact-map lg:self-stretch" />
         </div>
 
         <section aria-labelledby="write" className="mt-14">

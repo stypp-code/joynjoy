@@ -13,7 +13,7 @@ export const metadata: Metadata = publicMetadata("/tickets/", {
 export default function TicketsPage() {
   return (
     <>
-      <PageHero photo="/images/photos/02-water-slide-riders.jpg" band="aqua"
+      <PageHero edition="admission" photo="/images/photos/02-water-slide-riders.jpg" band="aqua"
         title="Tickets and timings"
         highlight="Tickets"
         line="The same price on weekdays and weekends, online and at the gate."

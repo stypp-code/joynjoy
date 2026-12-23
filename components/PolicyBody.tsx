@@ -14,7 +14,7 @@ function Chips({ items, tone }: { items: string[]; tone: "ok" | "no" }) {
           className={
             tone === "ok"
               ? "rounded-full bg-teal/25 px-3.5 py-1.5 text-[15px] font-extrabold"
-              : "rounded-full bg-coral/15 px-3.5 py-1.5 text-[15px] font-extrabold text-[#a8321f]"
+              : "rounded-full bg-coral/15 px-3.5 py-1.5 text-[15px] font-extrabold text-[#092e4f]"
           }
         >
           {i}

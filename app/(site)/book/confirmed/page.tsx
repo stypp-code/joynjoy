@@ -18,7 +18,7 @@ const steps = [
 export default function ConfirmedPage() {
   return (
     <>
-      <PageHero title="Almost there" highlight="there" line="Your booking request is ready in WhatsApp." crumbs={[{ label: "Book", href: "/book/" }, { label: "Next steps" }]} />
+      <PageHero edition="checkout" title="Almost there" highlight="there" line="Your booking request is ready in WhatsApp." crumbs={[{ label: "Book", href: "/book/" }, { label: "Next steps" }]} />
       <Container className="grid gap-8 py-12 md:py-16 lg:grid-cols-[1fr_400px] lg:items-start">
         <ol className="grid gap-4">
           {steps.map((s, i) => (
@@ -32,11 +32,8 @@ export default function ConfirmedPage() {
           <p className="flex items-center gap-2 font-splash text-[26px] uppercase">
             <CheckGlyph className="text-sun" /> WhatsApp did not open?
           </p>
-          <p className="mt-2 text-[16px] text-white/85">Message or call us and we book it for you.</p>
+          <p className="mt-2 text-[16px] text-white/85">Call our team for help with your booking.</p>
           <div className="mt-5 grid gap-3">
-            <Button href={site.whatsappHref} variant="whatsapp">
-              Open WhatsApp
-            </Button>
             <Button href={site.phoneHref} variant="light">
               Call {site.phone}
             </Button>

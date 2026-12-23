@@ -12,10 +12,10 @@ export const metadata: Metadata = publicMetadata("/book/", {
 export default function BookPage() {
   return (
     <div className="pb-32 lg:pb-16">
-      <PageHero
+      <PageHero edition="checkout"
         title="Book tickets"
         highlight="tickets"
-        line="Four short steps. Your total updates as you go."
+        line="Choose a date to start your booking."
         crumbs={[{ label: "Tickets", href: "/tickets/" }, { label: "Book" }]}
       />
       <Container className="pt-10">

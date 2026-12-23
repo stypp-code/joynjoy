@@ -1,4 +1,5 @@
 import "./homepage.css";
+import { FloatingBookingDock } from "@/components/FloatingBookingDock";
 import { Footer } from "@/components/Footer";
 
 /**
@@ -12,6 +13,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
         {children}
       </main>
       <Footer />
+      <FloatingBookingDock />
     </>
   );
 }

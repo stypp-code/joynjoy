@@ -14,7 +14,7 @@ export const metadata: Metadata = publicMetadata("/policies/", {
 export default function PoliciesPage() {
   return (
     <>
-      <PageHero title="Park policies" highlight="policies" line="The rules of the park in plain words. Each one starts with a one-line summary." crumbs={[{ label: "Policies" }]} />
+      <PageHero edition="policy" title="Park policies" highlight="policies" line="Read the admission, booking and visitor policies." crumbs={[{ label: "Policies" }]} />
       <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[300px_1fr]">
         <div className="hidden lg:block">
           <PolicyNav />

@@ -26,7 +26,7 @@ export default async function DestinationPage({ params }: PageProps<"/nearby/[sl
     .sort((a, b) => Math.abs(a.km - place.km) - Math.abs(b.km - place.km)).slice(0, 3);
   return (
     <>
-      <PageHero title={place.name} photo={place.photo} line={`${place.km} km by road from the park. ${place.note ?? ""}.`}
+      <PageHero edition="coast" title={place.name} photo={place.photo} line={`${place.km} km by road from the park. ${place.note ?? ""}.`}
         crumbs={[{ label: "Nearby places", href: "/nearby/" }, { label: place.name }]}>
         <Button href={whatsappLink("Custom trip enquiry", { Destination: place.name })}>Ask about visiting</Button>
       </PageHero>

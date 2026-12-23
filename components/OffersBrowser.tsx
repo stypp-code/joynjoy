@@ -18,7 +18,7 @@ export function OffersBrowser() {
           content: (
             <>
               <h2 className="sr-only">{t.label} offers</h2>
-              <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="campaign-grid">
                 {list.map((o) => (
                   <li key={o.id}>
                     <OfferCard offer={o} />

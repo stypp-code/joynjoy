@@ -1,43 +1,49 @@
 "use client";
 
 import { useState } from "react";
-import { rideFilters, rides, type HeightBand } from "@/content/rides";
+import { heightBands, heightRules, rideFilters, rides, type HeightBand } from "@/content/rides";
 import { RideCard } from "./RideCard";
 import { ChipButton } from "./Chip";
 import { Button } from "./Button";
-import { HeightCheck } from "./HeightCheck";
+import { ChevronDown } from "./glyphs";
 
 /** Rides page: type chips, the height check, and the card grid, with an empty state. */
 export function RidesBrowser() {
   const [filter, setFilter] = useState<string>("all");
   const [band, setBand] = useState<HeightBand | null>(null);
+  const [heightOpen, setHeightOpen] = useState(false);
   const tag = rideFilters.find((f) => f.id === filter)?.tag ?? null;
   const list = rides.filter((r) => (!tag || r.tags.includes(tag)) && (!band || r.bands[band].status !== "no"));
 
   return (
     <>
-      <p id="filter-label" className="mb-2 text-[13px] font-extrabold tracking-[0.14em] text-slate uppercase">
-        Show me
-      </p>
-      <div role="group" aria-labelledby="filter-label" className="flex flex-wrap gap-2 pb-1">
-        {rideFilters.map((f) => (
-          <ChipButton key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} controls="ride-grid">
-            {f.label}
-          </ChipButton>
-        ))}
+      <div className="ride-toolbar">
+        <div className="ride-categories park-filter-strip" role="group" aria-label="Attraction categories">
+          {rideFilters.map((f) => (
+            <ChipButton key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} controls="ride-grid">
+              {f.label}
+            </ChipButton>
+          ))}
+        </div>
+        <button className="ride-height-toggle" type="button" aria-expanded={heightOpen} aria-controls="ride-height-options"
+          onClick={() => setHeightOpen((value) => !value)}>Height &amp; safety{band && <span>{heightBands.find((item) => item.id === band)?.label}</span>} <ChevronDown />
+        </button>
+        <div className="ride-height-options" id="ride-height-options" hidden={!heightOpen}>
+            <div role="group" aria-label="Child's height">
+              {heightBands.map((item) => (
+                <ChipButton key={item.id} selected={band === item.id} controls="ride-grid"
+                  onClick={() => setBand(band === item.id ? null : item.id)}>{item.label}</ChipButton>
+              ))}
+            </div>
+            <p>{heightRules.join(" ")}</p>
+        </div>
       </div>
-
-      <HeightCheck value={band} onChange={setBand} className="mt-6" />
-
-      <p aria-live="polite" className="mt-6 mb-4 text-[15px] font-bold text-slate">
-        {list.length} of {rides.length} attractions
-      </p>
-
+      <p className="ride-count" aria-live="polite">{list.length} of {rides.length} attractions</p>
       <h2 className="sr-only">Attractions</h2>
       {list.length ? (
         <div id="ride-grid" className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
-            <RideCard key={r.slug} ride={r} check={band ? r.bands[band] : undefined} />
+            <RideCard key={r.slug} listing ride={r} check={band ? r.bands[band] : undefined} />
           ))}
         </div>
       ) : (

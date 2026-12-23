@@ -64,7 +64,7 @@ export function Tabs({
       <div
         role="tablist"
         aria-label={label}
-        className={cn("no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-3 md:mx-0 md:flex-wrap md:px-0", listClassName)}
+        className={cn("park-filter-strip no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-3 md:mx-0 md:flex-wrap md:px-0", listClassName)}
       >
         {tabs.map((t, i) => {
           const selected = t.id === active;

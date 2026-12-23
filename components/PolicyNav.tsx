@@ -7,7 +7,7 @@ import { ChevronRight } from "./glyphs";
 export function PolicyNav({ current }: { current?: string }) {
   return (
     <nav aria-label="Policies" className="lg:sticky lg:top-28 lg:self-start">
-      <p className="mb-2 text-[13px] font-extrabold tracking-[0.14em] text-slate uppercase">All policies</p>
+      <p className="mb-2 text-[14px] font-extrabold tracking-[0.14em] text-slate uppercase">All policies</p>
       <ul className="grid gap-1 rounded-card bg-white p-2 shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
         {policies.map((p) => {
           const on = p.slug === current;

@@ -15,10 +15,10 @@ export const metadata: Metadata = publicMetadata("/nearby/", {
 export default function NearbyPage() {
   return (
     <>
-      <PageHero band="white" photo="/images/nearby/n_eco.jpg"
+      <PageHero edition="coast" band="white" photo="/images/nearby/n_eco.jpg"
         title="Nearby places"
         highlight="Nearby"
-        line="Make it a trip. Ten places on the coast and in the hills, from 5 to 40 km away."
+        line="Ten coastal and hillside stops within 40 km of the park."
         crumbs={[{ label: "Plan your visit", href: "/plan-your-visit/" }, { label: "Nearby places" }]}
       />
       <Container className="py-12 md:py-16">
@@ -31,7 +31,8 @@ export default function NearbyPage() {
           ))}
         </ul>
         <p className="mt-4 text-[15px] text-slate">Distances are from the park, by road.</p>
-        <h2 className="mt-12 mb-5 font-splash text-[clamp(28px,6vw,44px)] leading-none uppercase">Where the park is</h2>
+        <section className="nearby-map-band" aria-labelledby="park-location">
+        <h2 id="park-location" className="mb-5 font-splash text-[clamp(28px,6vw,44px)] leading-none uppercase">Where the park is</h2>
         <MapEmbed />
         <div className="mt-10 flex flex-col gap-4 rounded-card bg-navy p-6 text-white md:flex-row md:items-center md:justify-between md:p-8">
           <p className="font-splash text-[26px] leading-tight uppercase md:text-[32px]">
@@ -41,6 +42,7 @@ export default function NearbyPage() {
             Plan a custom trip
           </Button>
         </div>
+        </section>
       </Container>
     </>
   );

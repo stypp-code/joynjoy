@@ -27,14 +27,14 @@ export default async function PolicyPage({ params }: PageProps<"/policies/[slug]
   if (!p) notFound();
   return (
     <>
-      <PageHero title={p.title} line={p.text ? p.text.tagline : "Part of the park's policies. Read the one-line summary first."} crumbs={[{ label: "Policies", href: "/policies/" }, { label: p.title }]} />
+      <PageHero edition="policy" title={p.title} line={p.text ? p.text.tagline : "Visitor guidance from Joy N Joyy Water Park."} crumbs={[{ label: "Policies", href: "/policies/" }, { label: p.title }]} />
       <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[300px_1fr]">
         <div className="order-2 lg:order-1">
           <PolicyNav current={p.slug} />
         </div>
         <article className="order-1 max-w-[68ch] min-w-0 lg:order-2">
           <div className="rounded-card bg-teal/20 p-5 md:p-6">
-            <p className="text-[13px] font-extrabold tracking-[0.14em] uppercase">In one line</p>
+            <p className="text-[14px] font-extrabold tracking-[0.14em] uppercase">In one line</p>
             <p className="mt-2 text-[20px] leading-snug font-extrabold md:text-[22px]">{p.oneLine}</p>
           </div>
           {p.text ? (
@@ -62,9 +62,6 @@ export default async function PolicyPage({ params }: PageProps<"/policies/[slug]
           <div className="mt-10 flex flex-col gap-3 rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)] sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[17px] font-extrabold">A question about this policy?</p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button href={site.whatsappHref} variant="whatsapp" size="sm">
-                WhatsApp us
-              </Button>
               <Button href={site.phoneHref} variant="outline" size="sm">
                 Call
               </Button>

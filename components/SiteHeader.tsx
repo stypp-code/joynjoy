@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { drawerNav, headerNav, site, type NavItem } from "@/content/site";
 import { cn } from "@/lib/cn";
-import { CallIcon, CloseIcon, FacebookIcon, InstagramIcon, MenuIcon, WhatsAppIcon, YouTubeIcon } from "./splash/icons";
+import { CallIcon, CloseIcon, FacebookIcon, InstagramIcon, MenuIcon, YouTubeIcon } from "./splash/icons";
 
 function isActive(pathname: string, item: NavItem) {
   const keys = item.match ?? [item.href.replace(/\/$/, "")];
@@ -154,20 +154,12 @@ export function SiteHeader() {
             </ul>
           </nav>
 
-          <div className="drawer-item mt-6 grid grid-cols-2 gap-3" style={{ animationDelay: `${60 + drawerNav.length * 40}ms` }}>
+          <div className="drawer-item mt-6 grid" style={{ animationDelay: `${60 + drawerNav.length * 40}ms` }}>
             <a
               href={site.phoneHref}
               className="flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-white text-[16px] font-extrabold"
             >
               <CallIcon className="size-5" /> Call
-            </a>
-            <a
-              href={site.whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#25d366] text-[16px] font-extrabold text-navy"
-            >
-              <WhatsAppIcon className="size-5" /> WhatsApp
             </a>
           </div>
           <p className="mt-4 text-center text-[16px] font-bold text-white/85">
@@ -196,37 +188,6 @@ export function SiteHeader() {
         </div>
       </dialog>
 
-      {/* Phones: sticky Book Tickets and WhatsApp bar. Not on the booking flow, which has its own bar. */}
-      {!pathname.startsWith("/book") && !open ? (
-        <nav aria-label="Quick booking and contact" className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white/95 px-3 pt-[10px] pb-[calc(10px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(11_31_77/0.12)] backdrop-blur md:hidden">
-          <div className="grid grid-cols-2 gap-[10px]">
-            <Link href="/book/" className="flex h-[48px] items-center justify-center rounded-full bg-sun text-[16px] font-black text-navy uppercase">
-              Book Tickets
-            </Link>
-            <a
-              href={site.whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-[48px] items-center justify-center gap-2 rounded-full bg-[#25d366] text-[16px] font-extrabold text-navy"
-            >
-              <WhatsAppIcon className="size-[22px]" /> WhatsApp
-            </a>
-          </div>
-        </nav>
-      ) : null}
-
-      {/* 768px and up: the round WhatsApp button, bottom right */}
-      <nav aria-label="Contact the park">
-        <a
-          href={site.whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp (opens in a new tab)"
-          className={cn("lift fixed right-6 bottom-6 z-40 hidden size-[58px] place-items-center rounded-full bg-[#25d366] text-navy shadow-[0_10px_24px_rgb(11_31_77/0.3)]", pathname === "/book/" || pathname === "/book" ? "lg:grid" : "md:grid")}
-        >
-          <WhatsAppIcon className="size-[30px]" />
-        </a>
-      </nav>
     </>
   );
 }

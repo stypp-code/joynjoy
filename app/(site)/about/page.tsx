@@ -98,7 +98,7 @@ export default function AboutPage() {
 
   return (
     <>
-      <PageHero photo="/assets/attractions/castle-entrance.webp"
+      <PageHero edition="park" photo="/assets/attractions/castle-entrance.webp"
         title="About us"
         highlight="us"
         line="A water park on the Sharavati river, built for families, schools and teams from the coast and beyond."

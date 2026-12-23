@@ -32,7 +32,7 @@ export function Badge({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full font-extrabold whitespace-nowrap",
-        size === "sm" ? "px-2.5 py-0.5 text-[12px]" : "px-3.5 py-1 text-[14px]",
+        size === "sm" ? "px-2.5 py-0.5 text-[14px]" : "px-3.5 py-1 text-[14px]",
         tones[tone],
         className,
       )}
@@ -47,7 +47,7 @@ export function SampleTag({ className, dark }: { className?: string; dark?: bool
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border border-dashed px-2 py-px text-[12px] font-bold tracking-wide uppercase",
+        "inline-flex items-center rounded-full border border-dashed px-2 py-px text-[14px] font-bold tracking-wide uppercase",
         dark ? "border-white/70 text-white" : "border-muted text-muted",
         className,
       )}

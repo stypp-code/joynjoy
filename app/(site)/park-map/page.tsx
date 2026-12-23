@@ -12,7 +12,7 @@ export const metadata: Metadata = publicMetadata("/park-map/", {
 export default function ParkMapPage() {
   return (
     <>
-      <PageHero
+      <PageHero edition="guide"
         title="Park map"
         highlight="map"
         line="Door No 75, Angadihitlu, Mavinakurva: 2.5 km from Honnavar."

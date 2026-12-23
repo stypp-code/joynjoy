@@ -1,0 +1,32 @@
+.ride-mast { background: #2463c9; color: white; border-bottom: .35rem solid #ffd532; }
+.ride-mast-inner { position: relative; isolation: isolate; overflow: hidden; padding-block: calc(var(--park-header-height) + .35rem) clamp(1rem,2.2vw,2rem); }
+.ride-mast nav { margin-bottom: .2rem; }
+.ride-mast h1 { font-size: clamp(2rem,4.2vw,4rem); font-weight: 800; line-height: 1.03; letter-spacing: -.05em; }
+.ride-mast h1 span { color: #ffd532; }
+.ride-mast p { margin-top: .45rem; font-size: clamp(1rem,1.3vw,1.2rem); }
+.ride-mast-art { display: none; }
+.ride-directory { padding-block: clamp(1rem,1.8vw,1.65rem) clamp(2rem,4vw,4rem); }
+.ride-toolbar { display: flex; flex-wrap: wrap; align-items: start; gap: .4rem 1.25rem; justify-content: space-between; }
+.ride-categories { max-width: 100%; display: flex; gap: .35rem; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
+.ride-categories button { border-width: 1px; padding-inline: .8rem; font-size: .88rem; }
+.ride-height-toggle { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; padding-inline: .7rem; border-bottom: 2px solid #59cbcb; color: #092e4f; cursor: pointer; font-size: .9rem; font-weight: 700; }
+.ride-height-toggle span { background: #f0faff; border-radius: .4rem; padding: .2rem .5rem; font-size: .875rem; }
+.ride-height-toggle svg { width: 1rem; height: 1rem; }
+.ride-height-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ride-height-options { flex-basis: 100%; padding: 1rem; border-left: .3rem solid #2463c9; background: #f0faff; }
+.ride-height-options > div { display: flex; gap: .45rem; flex-wrap: wrap; }
+.ride-height-options p { margin-top: .55rem; font-size: .93rem; }
+.ride-count { padding: .45rem 0 .7rem; font-size: .875rem; color: #092e4f; }
+.ride-directory #ride-grid { gap: clamp(.9rem,1.5vw,1.4rem); }
+.ride-directory .ride-details-button { background: #ffd532; color: #092e4f; }
+.ride-directory .ride-details-button:hover { background: #092e4f; color: white; }
+.ride-directory .dry-feature { background: #ffd532; color: #092e4f; }
+.dry-feature a { background: #2463c9; color: white; border-color: #2463c9; }
+@media (min-width:48rem) {
+  .ride-mast-art { display: block; position: absolute; z-index: -1; right: var(--park-gutter); bottom: -.35rem; width: 17rem; height: 7.6rem; }
+  .ride-mast-art img { object-fit: contain; }
+  .ride-mast-art img:last-child { scale: .8; translate: 12% -10%; rotate: -9deg; }
+}
+
+.ride-directory .ride-upcoming .ride-audience { background: #ffd532; color: #092e4f; }
+.ride-directory .ride-upcoming h3 a { text-decoration: underline; text-underline-offset: .15em; }

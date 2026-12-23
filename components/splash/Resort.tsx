@@ -37,7 +37,7 @@ export function ResortRooms() {
             <h3>{room.title}</h3>
             <p>{room.line}</p>
             <a href={whatsappText(room.whatsapp)} target="_blank" rel="noopener noreferrer" className={styles.roomAction}>
-              Enquire on WhatsApp <Arrow /><span className="sr-only"> about the {room.title}</span>
+              Ask about this room <Arrow /><span className="sr-only"> on WhatsApp about the {room.title}</span>
             </a>
           </div>
         </li>

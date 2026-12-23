@@ -4,16 +4,23 @@ import type { Offer } from "@/content/offers";
 import { Button } from "./Button";
 
 export function OfferCard({ offer }: { offer: Offer }) {
+  const photo = offer.ticket
+    ? (offer.id === "weekday" ? "/images/photos/11-lazy-crazy-river.jpg" : "/images/photos/02-water-slide-riders.jpg")
+    : offer.image;
   return (
-    <article className="offer-promotion">
-      <div className={offer.ticket ? "offer-visual offer-paper" : "offer-visual"}>
-        <Image src={offer.image} alt="" fill sizes="(min-width: 1472px) 435px, (min-width: 1280px) 30vw, (min-width: 640px) 46vw, 92vw" />
-        <h3>{offer.title}</h3>
+    <article className="campaign-pass">
+      <div className="campaign-photo">
+        <Image src={photo} alt="" fill sizes="(min-width: 1472px) 300px, (min-width: 800px) 22vw, 36vw" />
+
       </div>
-      <div className="offer-copy">
+      <div className="campaign-copy">
+        <h3 className={offer.ticket ? "printed-offer-title" : undefined}>
+          {offer.ticket && <Image src={offer.image} alt="" fill sizes="(min-width: 800px) 200px, 145px" />}
+          <span>{offer.title}</span>
+        </h3>
         <p>{offer.description}</p>
+        <details><summary>Conditions</summary><p>For {offer.audience.toLowerCase()}. Confirm eligibility and dates with the park.</p></details>
         <Button href={site.phoneHref} size="sm" arrow aria-label={`Call about ${offer.title}`}>Call to enquire</Button>
-        <details><summary>Offer conditions</summary><p>For {offer.audience.toLowerCase()}. Confirm the current rate, eligibility and dates with the park before booking.</p></details>
       </div>
     </article>
   );

@@ -47,7 +47,7 @@ function PackageCard({
           Most chosen
         </Badge>
       ) : null}
-      <h3 className="font-splash text-[28px] leading-none uppercase">{name}</h3>
+      <h3 className="font-splash text-[22px] leading-none uppercase">{name}</h3>
       {sub ? <p className={cn("mt-1 text-[15px] font-bold", best ? "text-white/80" : "text-slate")}>{sub}</p> : null}
       <p className={cn("mt-4 font-splash text-[40px] leading-none", best && "text-sun")}>{price}</p>
       {rows ? (
@@ -72,11 +72,11 @@ function PackageCard({
 
 function Benefits({ title, items, tone = "teal" }: { title: string; items: string[]; tone?: "teal" | "sun" | "coral" }) {
   return (
-    <div className={cn("mt-8 rounded-card p-5 md:p-6", tone === "teal" ? "bg-teal/20" : tone === "sun" ? "bg-sun/25" : "bg-coral/15")}>
+    <div className={cn("mt-8 rounded-card p-5 md:p-6", tone === "teal" ? "bg-teal/20" : tone === "sun" ? "bg-sun/25" : "bg-sun/25")}>
       <h3 className="font-splash text-[24px] leading-none uppercase">{title}</h3>
       <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {items.map((b) => (
-          <li key={b} className="flex items-start gap-2 text-[16px] font-bold">
+          <li key={b} className="flex items-start gap-2 text-[16px]">
             <CheckGlyph className="mt-0.5 text-navy" /> <span>{b}</span>
           </li>
         ))}
@@ -97,7 +97,7 @@ export function PackagesBrowser() {
   };
 
   const form = (tab: string, label: string) => (
-    <section id={`enquiry-${tab}`} aria-label={`${label} enquiry`} className={cn("mt-10 grid scroll-mt-28 gap-6 rounded-card bg-white p-5 md:grid-cols-[1fr_1.4fr] md:p-8", shadow)}>
+    <section id={`enquiry-${tab}`} aria-label={`${label} enquiry`} className={cn("package-enquiry mt-10 grid scroll-mt-28 gap-5 rounded-card bg-white p-5 md:p-8", shadow)}>
       <div>
         <h3 className="font-splash text-[30px] leading-none uppercase">Ask about {label.toLowerCase()}</h3>
         <p className="mt-3 text-[17px] text-slate">Tell us a little about your group and we reply on WhatsApp.</p>

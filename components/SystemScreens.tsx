@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Container, PageHero } from "./Section";
 import { Button } from "./Button";
-import { site } from "@/content/site";
 
 /** Shared frame for the 404 and general error screens: the navy page top, calm words and a few ways on. */
 export function SystemScreen({
@@ -76,9 +75,6 @@ export function ErrorContent({ onRetry }: { onRetry?: () => void }) {
           </Button>
           <Button href="/" variant="light">
             Go to home
-          </Button>
-          <Button href={site.whatsappHref} variant="whatsapp">
-            WhatsApp us
           </Button>
         </>
       }

@@ -14,14 +14,14 @@ export const metadata: Metadata = publicMetadata("/guest-services/", {
 export default function ServicesPage() {
   return (
     <>
-      <PageHero
+      <PageHero edition="guide"
         title="Guest services"
         highlight="services"
         line="Fifteen ways we look after you, from the gate to the showers."
         crumbs={[{ label: "Plan your visit", href: "/plan-your-visit/" }, { label: "Guest services" }]}
       />
       <Container className="py-12 md:py-16">
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <ul className="service-directory grid grid-cols-1 gap-4 sm:grid-cols-3 xl:grid-cols-5">
           {services.map((s, i) => (
             <li key={s.name} className="flex flex-col gap-3 rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)] transition hover:-translate-y-1">
               <span className={`grid size-12 place-items-center rounded-full text-navy ${["bg-teal/25", "bg-sun/40", "bg-coral/20"][i % 3]}`}>
@@ -35,9 +35,6 @@ export default function ServicesPage() {
         <div className="mt-10 flex flex-col gap-4 rounded-card bg-navy p-6 text-white md:flex-row md:items-center md:justify-between">
           <p className="text-[18px] font-extrabold">Need something not on this list? Ask us before you visit.</p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button href={site.whatsappHref} variant="whatsapp">
-              WhatsApp us
-            </Button>
             <Button href={site.phoneHref} variant="light">
               Call {site.phone}
             </Button>

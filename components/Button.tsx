@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ArrowRight } from "./glyphs";
 
-export type ButtonVariant = "primary" | "outline" | "light" | "dark" | "whatsapp" | "ghost";
+export type ButtonVariant = "primary" | "outline" | "light" | "dark" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
@@ -14,7 +14,6 @@ const variants: Record<ButtonVariant, string> = {
   // Secondary on dark grounds: white outline pill
   light: "bg-transparent text-white border-white hover:bg-white hover:text-navy",
   dark: "bg-navy text-white border-navy hover:-translate-y-0.5",
-  whatsapp: "bg-[#25d366] text-navy border-[#25d366] hover:-translate-y-0.5 hover:brightness-105",
   ghost: "bg-transparent text-navy border-transparent underline decoration-2 underline-offset-4 hover:decoration-teal",
 };
 
@@ -26,7 +25,7 @@ const sizes: Record<Size, string> = {
 
 export function buttonClass(variant: ButtonVariant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "group inline-flex items-center justify-center gap-2 rounded-full border-2 font-extrabold leading-tight text-center transition-[translate,background-color,color,filter] duration-200 select-none",
+    "park-action group inline-flex items-center justify-center gap-2 rounded-xl border-2 font-extrabold leading-tight text-center transition-[translate,background-color,color,filter] duration-200 select-none",
     "disabled:pointer-events-none disabled:border-slot disabled:bg-slot disabled:text-muted disabled:shadow-none",
     "aria-disabled:pointer-events-none aria-disabled:border-slot aria-disabled:bg-slot aria-disabled:text-muted aria-disabled:shadow-none",
     variants[variant],

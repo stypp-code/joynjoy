@@ -63,8 +63,8 @@ export function ManageBooking() {
       {need === "Reschedule my visit" ? <Field label="New date you would like" name="newdate" type="date" hint="Within 90 days." /> : null}
       <Field label="Message" name="message" as="textarea" placeholder="Anything we should know?" />
       <div>
-        <Button type="submit" arrow className="w-full sm:w-auto">
-          Send on WhatsApp
+        <Button variant="primary" type="submit" arrow className="w-full sm:w-auto">
+          Send booking request
         </Button>
         <p className="mt-2 text-[14px] text-slate">Opens WhatsApp with your request, ready to send to +91 97397 77566.</p>
       </div>

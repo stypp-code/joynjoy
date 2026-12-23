@@ -32,7 +32,7 @@ export function ThrillMeter({ level, dark, className }: { level: number; dark?: 
           ),
         )}
       </span>
-      <span aria-hidden className={cn("text-[13px] font-extrabold", dark ? "text-white" : "text-slate")}>
+      <span aria-hidden className={cn("text-[14px] font-extrabold", dark ? "text-white" : "text-slate")}>
         Thrill {level}/5
       </span>
     </div>
@@ -48,7 +48,7 @@ const statusTone: Record<RideStatus, string> = {
 
 export function RideStatusBadge({ status, note }: { status: RideStatus; note: string }) {
   return (
-    <span className={cn("inline-flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1 text-[13px] font-extrabold", statusTone[status])}>
+    <span className={cn("inline-flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1 text-[14px] font-extrabold", statusTone[status])}>
       {status === "no" ? <CloseGlyph className="size-4" /> : <CheckGlyph className="size-4" />}
       {statusText[status]}
       <span className="font-bold">· {note}</span>
@@ -59,22 +59,26 @@ export function RideStatusBadge({ status, note }: { status: RideStatus; note: st
 export function RideCard({
   ride,
   check,
+  listing = false,
   className,
 }: {
   ride: Ride;
+  listing?: boolean;
   check?: { status: RideStatus; note: string };
   className?: string;
 }) {
   const soon = ride.comingSoon;
+  const detailHref = `/rides/${ride.slug}/`;
+  const enquiryOnly = listing && soon;
   return (
-    <article className={cn("visitor-ride-card", className)}>
+    <article className={cn("visitor-ride-card", soon && "ride-upcoming", className)}>
       <div className="ride-cover">
         <Slot id={ride.art} fill alt={ride.name} caption={ride.name}
           sizes="(min-width: 1472px) 440px, (min-width: 1280px) 31vw, (min-width: 768px) 46vw, 92vw" />
         <span className="ride-audience">{soon ? "Coming soon" : ride.audience}</span>
       </div>
       <div className="ride-information">
-        <h3>{ride.name}</h3>
+        <h3>{enquiryOnly ? <Link href={detailHref}>{ride.name}</Link> : ride.name}</h3>
         <p>{ride.promise}</p>
         <div className="ride-safety">
           <span><strong>Height</strong> {ride.height}</span>
@@ -82,12 +86,12 @@ export function RideCard({
         </div>
         {check && <RideStatusBadge {...check} />}
         {soon && (
-          <a className="ride-opening" href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}
-            target="_blank" rel="noopener noreferrer">Ask when it opens</a>
+          <a className={enquiryOnly ? "ride-details-button" : "ride-opening"} href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}
+            target="_blank" rel="noopener noreferrer">Ask when it opens <span className="sr-only">(opens WhatsApp)</span></a>
         )}
-        <Link href={`/rides/${ride.slug}/`} className="ride-details-button" aria-label={`Ride details for ${ride.name}`}>
+        {!enquiryOnly && <Link href={detailHref} className="ride-details-button" aria-label={`Ride details for ${ride.name}`}>
           Ride details <ArrowRight />
-        </Link>
+        </Link>}
       </div>
     </article>
   );

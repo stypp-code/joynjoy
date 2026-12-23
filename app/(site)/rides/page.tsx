@@ -1,10 +1,12 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
-import { Container, PageHero } from "@/components/Section";
+import { Breadcrumbs, Container } from "@/components/Section";
 import Image from "next/image";
 import { RidesBrowser } from "@/components/RidesBrowser";
 import { Button } from "@/components/Button";
 import { dryFeatures, dryGames, dryGamesCount } from "@/content/dry-games";
+
+import "./rides.css";
 
 const dryPeek = [dryFeatures[0], dryFeatures[1], dryGames[8], dryGames[10], dryGames[0]];
 
@@ -17,24 +19,29 @@ export const metadata: Metadata = publicMetadata("/rides/", {
 export default function RidesPage() {
   return (
     <>
-      <PageHero photo="/assets/attractions/slide-tower.webp"
-        title="Rides and attractions"
-        highlight="Rides"
-        line="Six attractions open, two coming soon. Filter by type or by your child's height."
-        crumbs={[{ label: "Rides" }]}
-      />
-      <Container className="py-12 md:py-16">
+      <header className="ride-mast">
+        <Container className="ride-mast-inner">
+          <Breadcrumbs items={[{ label: "Rides" }]} />
+          <h1>Rides &amp; <span>attractions</span></h1>
+          <p>Find your thrill, from the water slide to the lazy river.</p>
+          <div aria-hidden="true" className="ride-mast-art">
+            <Image src="/assets/water-effects/blue-splash-swoosh.webp" alt="" fill sizes="(min-width: 768px) 260px, 0px" />
+            <Image src="/assets/pool-accessories/illustrated-yellow-ring.webp" alt="" fill sizes="(min-width: 768px) 160px, 0px" />
+          </div>
+        </Container>
+      </header>
+      <Container className="ride-directory">
         <RidesBrowser />
-        <section aria-labelledby="dry-title" className="mt-14 grid gap-6 rounded-card bg-navy p-6 text-white shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-8 lg:grid-cols-[1fr_1.3fr] lg:items-center">
+        <section aria-labelledby="dry-title" className="dry-feature mt-10 grid gap-6 rounded-card p-6 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-8 lg:grid-cols-[1fr_1.3fr] lg:items-center">
           <div>
             <h2 id="dry-title" className="font-splash text-[clamp(30px,6vw,44px)] leading-none uppercase">
-              Dry Games & <span className="text-sun">Adventure</span>
+              Dry games &amp; adventure
             </h2>
-            <p className="mt-3 text-[17px] text-white/85">
-              {dryGamesCount} more on dry land: zipline, sky cycling, wall climbing, zorbing, the 12D Theatre and more.
+            <p className="mt-3 text-[17px]">
+              Try ziplining, sky cycling or the 12D Theatre.
             </p>
             <Button href="/dry-games/" arrow className="mt-5">
-              See all {dryGamesCount}
+              Explore {dryGamesCount} dry games
             </Button>
           </div>
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">

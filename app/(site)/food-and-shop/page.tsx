@@ -17,10 +17,10 @@ export const metadata: Metadata = publicMetadata("/food-and-shop/", {
 export default function FoodShopPage() {
   return (
     <>
-      <PageHero band="white" photo="/images/food/f_meal.jpg"
+      <PageHero edition="dining" band="white" photo="/images/food/f_meal.jpg"
         title="Food and shop"
         highlight="Food"
-        line="Coastal meals, Chinese, snacks and ice cream inside the park, and a shop for everything you forgot to pack."
+        line="Coastal meals, cool drinks and poolside essentials."
         crumbs={[{ label: "Food and shop" }]}
       />
       <Container className="py-12 md:py-16">

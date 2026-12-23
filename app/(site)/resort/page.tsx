@@ -12,7 +12,7 @@ export const metadata: Metadata = publicMetadata("/resort/", {
 export default function ResortPage() {
   return (
     <>
-      <PageHero band="white" title="Adventure Resort" line="Stay at the park in Honnavar, with rooms for two and dormitory accommodation for groups."
+      <PageHero edition="stay" band="white" title="Adventure Resort" line="Stay at the park in Honnavar, with rooms for two and dormitory accommodation for groups."
         photo="/images/photos/30-resort-exterior.jpg" crumbs={[{ label: "Plan your visit", href: "/plan-your-visit/" }, { label: "Adventure Resort" }]} />
       <Container className="resort-stay py-12 md:py-16">
         <SectionHeading title="Rooms & group stays" line="Choose a room and share your dates with the resort team on WhatsApp." />

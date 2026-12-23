@@ -65,9 +65,6 @@ export function FaqBrowser() {
               <Button variant="outline" onClick={() => setQ("")}>
                 Clear search
               </Button>
-              <Button href={site.whatsappHref} variant="whatsapp">
-                WhatsApp us
-              </Button>
               <Button href={site.phoneHref} variant="outline">
                 Call {site.phone}
               </Button>

@@ -58,18 +58,20 @@ export function PageHero({
   children,
   photo,
   band,
+  edition,
 }: {
   title: string;
   highlight?: string;
   line: ReactNode;
   crumbs: Crumb[];
   band?: Band;
+  edition?: "adventure" | "water" | "dining" | "stay" | "coast" | "admission" | "groups" | "checkout" | "guide" | "park" | "policy";
   children?: ReactNode;
   photo?: string;
   next?: "ground" | "white" | "navy";
 }) {
   return (
-    <section className="visitor-hero" data-tone={band ?? (photo || children ? "navy" : "white")}>
+    <section className="visitor-hero" data-edition={edition} data-tone={band ?? (photo || children ? "navy" : "white")}>
       <Container className={cn("visitor-hero-inner", photo && "visitor-hero-split")}>
         <div>
           <Breadcrumbs items={crumbs} dark={!(band === "white" || (!band && !photo && !children))} />
@@ -109,7 +111,7 @@ export function SectionHeading({
     <div className={cn("mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between", className)}>
       <div className="max-w-3xl">
         {eyebrow ? (
-          <p className={cn("mb-2 text-[13px] font-black tracking-[0.22em] uppercase", dark ? "text-teal" : "text-coral-ink")}>
+          <p className={cn("mb-2 text-[14px] font-black tracking-[0.22em] uppercase", dark ? "text-teal" : "text-coral-ink")}>
             {eyebrow}
           </p>
         ) : null}
