@@ -1,0 +1,298 @@
+// The only file that calls the park's backend. Every route and field here already exists there.
+import { backendUrl, online } from "./online";
+
+/**
+ * offline      no connection, so nothing was sent
+ * unreachable  the request left, but no answer came back
+ * slow         no answer in time
+ * signed-out   401: a wrong login or code, or an ended session
+ * refused      any other 4xx: the server did not accept the request
+ * unavailable  5xx, or an answer that is not in the agreed format
+ */
+export type Trouble = "offline" | "unreachable" | "slow" | "signed-out" | "refused" | "unavailable";
+
+export class BackendError extends Error {
+  readonly trouble: Trouble;
+  /** The server's own words. Compare them; do not show them. */
+  readonly reason: string;
+  constructor(trouble: Trouble, reason = "") {
+    super(trouble);
+    this.trouble = trouble;
+    this.reason = reason;
+  }
+  /** The server may have done what was asked, so the same request must not simply be sent again. */
+  get uncertain() {
+    return this.trouble === "unreachable" || this.trouble === "slow" || this.trouble === "unavailable";
+  }
+}
+
+const words: Record<Trouble, string> = {
+  offline: "You are offline. Check your connection and try again.",
+  unreachable: "We could not reach the park's system. Check your connection and try again.",
+  slow: "The park's system is taking too long to answer. Please try again in a few minutes.",
+  "signed-out": "Your login has ended. Please log in again.",
+  refused: "The park's system did not accept this. Check your details and try again.",
+  unavailable: "The park's system is not available right now. Please try again in a few minutes.",
+};
+
+/** What to tell the customer. */
+export const explain = (error: unknown) => words[error instanceof BackendError ? error.trouble : "unavailable"];
+
+type Json = Record<string, unknown>;
+const isJson = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+const rows = (v: unknown) => (Array.isArray(v) ? v.filter(isJson) : []);
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+async function call(method: "GET" | "POST", path: string, { body, token, seconds = 15 }: { body?: Json; token?: string; seconds?: number } = {}) {
+  if (!online) throw new BackendError("unavailable");
+  if (navigator.onLine === false) throw new BackendError("offline");
+  let status: number;
+  let reply: unknown;
+  try {
+    const response = await fetch(backendUrl.replace(/\/+$/, "") + path, {
+      method,
+      headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(seconds * 1000),
+    });
+    status = response.status;
+    reply = await response.text().then((t) => JSON.parse(t) as unknown).catch((e: unknown) => {
+      if (e instanceof SyntaxError) return null;
+      throw e;
+    });
+  } catch (e) {
+    throw new BackendError(e instanceof DOMException && e.name === "TimeoutError" ? "slow" : "unreachable");
+  }
+  const reason = isJson(reply) ? text(reply.message) : "";
+  if (status === 401) throw new BackendError("signed-out", reason);
+  if (status >= 400 && status < 500) throw new BackendError("refused", reason);
+  if (status >= 300 || !isJson(reply) || reply.data === undefined || reply.data === null) throw new BackendError("unavailable", reason);
+  return reply.data;
+}
+
+const object = (v: unknown) => {
+  if (!isJson(v)) throw new BackendError("unavailable");
+  return v;
+};
+
+/** Money arrives as a number, as text, or as the database's { $numberDecimal: "789" }. */
+function money(v: unknown): number | null {
+  const raw = isJson(v) ? v.$numberDecimal : v;
+  const n = typeof raw === "string" && raw.trim() ? Number(raw) : raw;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// ---------- prices, extras and coupons ----------
+
+export type TicketKind = "adult" | "child" | "senior" | "disabled";
+export const ticketKinds: TicketKind[] = ["adult", "child", "senior", "disabled"];
+export type TicketPrices = Partial<Record<TicketKind, number>>;
+export type BookingRules = {
+  weekday: TicketPrices;
+  weekend: TicketPrices;
+  /** Dates (yyyy-mm-dd, both included) on which the park has closed bookings. */
+  closed: { from: string; to: string } | null;
+  /** The daily limit is 0, which refuses every booking. */
+  stopped: boolean;
+};
+
+/** A stored time as the park's calendar day. */
+const parkDay = (v: unknown) =>
+  typeof v === "number" && v > 0 ? new Date(v).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }) : "";
+
+export async function getBookingRules(): Promise<BookingRules> {
+  const settings = object(await call("GET", "/settings"));
+  const meta = object(settings.priceMeta);
+  const prices = (v: unknown) => {
+    const given = object(v);
+    const found: TicketPrices = {};
+    for (const kind of ticketKinds) {
+      const price = money(given[kind]);
+      if (price !== null) found[kind] = price;
+    }
+    // The server would charge nothing for a price that is not set, so do not sell at all.
+    if (!found.adult) throw new BackendError("unavailable");
+    return found;
+  };
+  const from = parkDay(settings.startDate);
+  const to = parkDay(settings.endDate);
+  return {
+    weekday: prices(meta.weekdaysPrice),
+    weekend: prices(meta.weekendPrice),
+    closed: settings.activeStatus === false && from && to ? { from, to } : null,
+    stopped: settings.maxCount === 0,
+  };
+}
+
+export type Extra = { id: string; name: string; type: string; group: string; sizes: string[]; price: number };
+
+function extra(v: Json): Extra | null {
+  const price = money(v.price);
+  const [id, name] = [text(v._id), text(v.name)];
+  if (!id || !name || price === null) return null;
+  return { id, name, type: text(v.type), group: text(v.categoryId), sizes: Array.isArray(v.size) ? v.size.map(text).filter(Boolean) : [], price };
+}
+const extras = (v: unknown) => rows(v).map(extra).filter((x) => x !== null);
+
+export async function getExtras() {
+  const [shop, food, groups] = await Promise.all([call("GET", "/merchandise/all"), call("GET", "/dinning/all"), call("GET", "/dinning/category")]);
+  return {
+    shop: extras(object(shop).merchandise),
+    food: extras(object(food).foods),
+    groups: rows(groups).map((g) => ({ id: text(g._id), name: text(g.name) })).filter((g) => g.id && g.name),
+  };
+}
+
+export type Coupon = { code: string; name: string; percentage: number; minTickets: number; from: string; to: string };
+
+/** The coupon, or null when the code does not exist or is switched off. The server still decides the discount. */
+export async function findCoupon(code: string): Promise<Coupon | null> {
+  const c = object(await call("GET", `/coupons/getcoupon/${encodeURIComponent(code)}`));
+  if (c.exists !== true || c.status !== 1 || c.isEnabled === false) return null;
+  return {
+    code: text(c.couponCode),
+    name: text(c.offerName),
+    percentage: money(c.percentage) ?? 0,
+    minTickets: money(c.minTickets) ?? 0,
+    from: parkDay(c.startDate),
+    to: parkDay(c.endDate),
+  };
+}
+
+// ---------- booking ----------
+
+const dayFull = "Booking capacity exceeded for the selected date. Please try a different date.";
+export const isDayFull = (error: unknown) => error instanceof BackendError && error.reason === dayFull;
+
+export type NewBooking = {
+  /** yyyy-mm-dd */
+  date: string;
+  tickets: Record<TicketKind, number>;
+  food: { item: Extra; count: number }[];
+  shop: { item: Extra; count: number; size?: string }[];
+  couponCode?: string;
+  name: string;
+  phone: string;
+  email: string;
+  pincode: string;
+};
+
+/** Every amount is the server's own. */
+export type SavedBooking = {
+  reference: string;
+  /** DD/MM/YY, as the server keeps it. */
+  date: string;
+  status: "pending" | "success" | "failure";
+  ticketCount: number;
+  tickets: number | null;
+  discount: number | null;
+  food: number | null;
+  shop: number | null;
+  beforeTax: number | null;
+  gst: number | null;
+  total: number;
+};
+
+function savedBooking(v: unknown): SavedBooking {
+  const b = object(v);
+  const total = money(b.totalAmount) ?? money(b.amount);
+  const status = b.payment_status;
+  if (!text(b.bookingId) || total === null || (status !== "pending" && status !== "success" && status !== "failure")) throw new BackendError("unavailable");
+  return {
+    reference: text(b.bookingId),
+    date: text(b.bookingDate),
+    status,
+    ticketCount: isJson(b.ticketMeta) ? (money(b.ticketMeta.totalTicketCount) ?? 0) : 0,
+    tickets: money(b.totalAmountBeforeDiscount),
+    discount: money(b.discountAmount),
+    food: money(b.foodTotal),
+    shop: money(b.merchadiseTotal), // spelled this way by the server
+    beforeTax: money(b.totalBeforeTax),
+    gst: money(b.gstAmount),
+    total,
+  };
+}
+
+/** Saves an unpaid booking. It takes a place on that day, so never send it a second time by itself. */
+export async function createBooking(b: NewBooking) {
+  const [y, m, d] = b.date.split("-");
+  return savedBooking(
+    await call("POST", "/ticket-booking/create", {
+      seconds: 30,
+      body: {
+        bookingDate: `${d}/${m}/${y.slice(2)}`,
+        ...b.tickets,
+        food: b.food.map(({ item, count }) => ({ foodId: item.id, foodName: item.name, foodCategory: item.group, count })),
+        merchandise: b.shop.map(({ item, count, size }) => ({ merchandiseId: item.id, merchandiseName: item.name, merchandiseType: item.type, count, size: size ?? null })),
+        couponCode: b.couponCode ?? null,
+        fullName: b.name,
+        phoneNumber: b.phone,
+        email: b.email,
+        pincode: b.pincode,
+      },
+    }),
+  );
+}
+
+// ---------- login ----------
+
+/** A session, or the account that must first enter the code sent to its phone. */
+export type LoginResult = { token: string } | { codeFor: string };
+
+function loginResult(v: unknown): LoginResult {
+  const reply = object(v);
+  if (text(reply.token)) return { token: text(reply.token) };
+  const waiting = reply.message === "Please verify OTP" && isJson(reply.data) ? text(reply.data.userId) : "";
+  if (!waiting) throw new BackendError("unavailable");
+  return { codeFor: waiting };
+}
+
+export const logIn = async (email: string, password: string) => loginResult(await call("POST", "/customer/login", { body: { email, password } }));
+
+export const enterCode = async (account: string, code: string) => loginResult(await call("POST", "/customer/verify-otp", { body: { _id: account, enteredOtp: code } }));
+
+export const sendCodeAgain = (account: string) => call("POST", "/customer/send-otp", { body: { _id: account, channel: "web" } });
+
+/** Creates the account and has a code sent to its phone. */
+export async function signUp(a: { name: string; email: string; phone: string; password: string }): Promise<LoginResult> {
+  const reply = object(
+    await call("POST", "/customer/signup", {
+      seconds: 30,
+      body: { fullName: a.name, email: a.email, phone: a.phone, password: a.password, confirmPassword: a.password, customerType: "Individual" },
+    }),
+  );
+  if (!text(reply._id)) throw new BackendError("unavailable");
+  return { codeFor: text(reply._id) };
+}
+export const accountExists = (error: unknown) => error instanceof BackendError && error.reason === "Customer with same email already exists";
+
+/** The answer is the same whether or not the account exists. */
+export const forgotPassword = (email: string) => call("POST", "/customer/forgot-password", { body: { email, channel: "web" } });
+
+/** Does not log the customer in, and ends every open session. */
+export const resetPassword = (a: { email: string; code: string; password: string }) =>
+  call("POST", "/customer/reset-password", { body: { email: a.email, code: a.code, password: a.password, confirmPassword: a.password } });
+
+export type Account = { name: string; email: string; phone: string; bookings: SavedBooking[] };
+
+export async function getAccount(token: string): Promise<Account> {
+  const reply = object(await call("POST", "/customer/me", { token }));
+  const c = object(reply.customer);
+  return {
+    name: text(c.fullName),
+    email: text(c.email),
+    phone: text(c.phone),
+    // An old record that cannot be read must not hide the others.
+    bookings: rows(reply.bookings).flatMap((b) => {
+      try {
+        return b.status === 0 ? [] : [savedBooking(b)];
+      } catch {
+        return [];
+      }
+    }),
+  };
+}

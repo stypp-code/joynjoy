@@ -1,0 +1,188 @@
+/**
+ * A stand-in for the park's backend, for local tests of login and online booking only. It copies the routes,
+ * fields and replies of the real one. Everyone in it is made up, and it sends no messages and takes no money.
+ * Its prices differ from the website's own on purpose, so a test notices if the website uses its own.
+ */
+import http from "node:http";
+
+const DAY = 86_400_000;
+const id = (n) => n.toString(16).padStart(24, "0");
+const decimal = (n) => ({ $numberDecimal: n.toFixed(2) });
+const dayFull = "Booking capacity exceeded for the selected date. Please try a different date.";
+
+export const CODE = "246810";
+export const RESET_CODE = "135791";
+
+export function freshState() {
+  const customer = (n, fullName, email, phone, password, verified) => ({ _id: id(n), fullName, email, phone, password, isOtpVerified: verified, status: 1, customerType: "Individual", tries: 0, session: null });
+  return {
+    settings: {
+      _id: id(1), appName: "Mock park", activeStatus: true, startDate: null, endDate: null, minCount: 0, maxCount: 50, status: 1, socialMeta: null,
+      priceMeta: {
+        weekdaysPrice: { adult: decimal(811), child: decimal(655), senior: decimal(655), disabled: decimal(645) },
+        weekendPrice: { adult: 922, child: 733, senior: 733, disabled: 722 },
+      },
+    },
+    merchandise: [
+      { _id: id(20), name: "Mock swim cap", type: "Caps", size: [], price: 111, isEnabled: true, status: 1 },
+      { _id: id(21), name: "Mock T-shirt", type: "Clothing", size: ["S", "M", "L"], price: 222, isEnabled: true, status: 1 },
+    ],
+    groups: [{ _id: id(30), name: "Mock meals", status: 1 }, { _id: id(31), name: "Mock drinks", status: 1 }],
+    foods: [
+      { _id: id(40), name: "Mock veg meal", type: "veg", price: 133, categoryId: id(30), isEnabled: true, status: 1 },
+      { _id: id(41), name: "Mock lime soda", type: "veg", price: 44, categoryId: id(31), isEnabled: true, status: 1 },
+    ],
+    coupons: [
+      { _id: id(50), offerName: "Mock splash", couponCode: "MOCKTEN", percentage: 10, minTickets: 2, startDate: Date.now() - 30 * DAY, endDate: Date.now() + 90 * DAY, isEnabled: true, status: 1 },
+      { _id: id(51), offerName: "Mock ended", couponCode: "MOCKOLD", percentage: 20, minTickets: 1, startDate: Date.now() - 90 * DAY, endDate: Date.now() - 30 * DAY, isEnabled: true, status: 1 },
+      { _id: id(52), offerName: "Mock group", couponCode: "MOCKGROUP", percentage: 15, minTickets: 10, startDate: null, endDate: null, isEnabled: true, status: 1 },
+      { _id: id(53), offerName: "Mock used up", couponCode: "MOCKUSED", percentage: 10, minTickets: 1, startDate: null, endDate: null, isEnabled: true, status: 1, usedUp: true },
+    ],
+    customers: [
+      customer(60, "Asha Mock", "asha@example.test", "9000000001", "Mock-pass-1", true),
+      customer(61, "Ravi Mock", "ravi@example.test", "9000000002", "Mock-pass-2", false),
+    ],
+    bookings: [
+      { _id: id(70), bookingId: "JOYNMOCK", bookingDate: "02/01/27", email: "asha@example.test", fullName: "Asha Mock", phoneNumber: "9000000001", status: 1, payment_status: "success", amount: decimal(1622), totalAmount: "1622.00", totalAmountBeforeDiscount: 1622, discountAmount: 0, foodTotal: 0, merchadiseTotal: 0, gstAmount: "247.42", totalBeforeTax: "1374.58", ticketMeta: { adult: 2, totalTicketCount: 2 } },
+    ],
+    /** DD/MM/YY dates that take no more bookings. */
+    fullDays: new Set(),
+    /** Faults for coming requests: { path, status, delay, drop, afterSaving, html }, each used once. */
+    faults: [],
+    requests: [],
+  };
+}
+
+export async function startMock(port = 0) {
+  const mock = { state: freshState() };
+  const fail = (status, message) => Object.assign(new Error(message), { status });
+  const denied = () => fail(401, "Invalid or expired login");
+
+  const startSession = (c) => {
+    c.isOtpVerified = true;
+    c.session = `mock-session-${c._id.slice(-4)}-${Math.random().toString(36).slice(2)}`;
+    return { ...publicCustomer(c), token: c.session };
+  };
+  const publicCustomer = ({ _id, fullName, email, phone, customerType, isOtpVerified, status }) => ({ _id, fullName, email, phone, customerType, isOtpVerified, status });
+  const sendCode = (c) => { c.code = CODE; c.tries = 5; };
+
+  function book(b) {
+    const s = mock.state;
+    if (typeof b.bookingDate !== "string" || !/^\d\d\/\d\d\/\d\d$/.test(b.bookingDate)) throw fail(500, "Booking operation failed");
+    const [d, m, y] = b.bookingDate.split("/").map(Number);
+    const day = new Date(2000 + y, m - 1, d);
+    if (s.fullDays.has(b.bookingDate) || s.bookings.filter((x) => x.bookingDate === b.bookingDate && x.status === 1).length >= s.settings.maxCount) throw fail(400, dayFull);
+    const price = s.settings.priceMeta[[0, 6].includes(day.getDay()) ? "weekendPrice" : "weekdaysPrice"];
+    const value = (v) => Number(v?.$numberDecimal ?? v ?? 0);
+    const count = b.adult + b.child + b.senior + b.disabled;
+    const before = ["adult", "child", "senior", "disabled"].reduce((sum, k) => sum + b[k] * value(price[k]), 0);
+    let tickets = before, discount;
+    const coupon = b.couponCode !== null && s.coupons.find((c) => c.couponCode === b.couponCode && c.status === 1);
+    if (coupon) {
+      if (coupon.usedUp) throw fail(500, "Booking operation failed");
+      if (count >= coupon.minTickets) {
+        if (coupon.startDate && coupon.endDate && (day < coupon.startDate || day > coupon.endDate)) throw fail(500, "Booking operation failed");
+        discount = (tickets * coupon.percentage) / 100;
+        tickets -= discount;
+      }
+    }
+    const total = (list, stock, key) => list.reduce((sum, x) => sum + (stock.find((i) => i._id === x[key])?.price ?? 0) * x.count, 0);
+    const food = total(b.food, s.foods, "foodId"), shop = total(b.merchandise, s.merchandise, "merchandiseId");
+    const all = Math.ceil(tickets + food + shop);
+    const saved = {
+      _id: id(100 + s.bookings.length), bookingId: "JOYN" + String.fromCharCode(...[0, 0, 0, 0].map(() => 65 + Math.floor(Math.random() * 26))), bookingDate: b.bookingDate, email: b.email, fullName: b.fullName,
+      phoneNumber: b.phoneNumber, pincode: b.pincode, status: 1, payment_status: all > 0 ? "pending" : "success", amount: decimal(all), totalAmount: all.toFixed(2),
+      totalAmountBeforeDiscount: before, discountAmount: discount ? Number(discount.toFixed(2)) : 0, foodTotal: food, merchadiseTotal: shop,
+      gstAmount: ((tickets * 18) / 118).toFixed(2), totalBeforeTax: ((tickets * 100) / 118 + food + shop).toFixed(2), ticketMeta: { totalTicketCount: count },
+    };
+    s.bookings.push(saved);
+    return saved;
+  }
+
+  const routes = {
+    "GET /settings": () => mock.state.settings,
+    "GET /merchandise/all": () => ({ merchandise: mock.state.merchandise, totals: 2 }),
+    "GET /dinning/all": () => ({ foods: mock.state.foods, totals: 2 }),
+    "GET /dinning/category": () => mock.state.groups,
+    "GET /coupons/getcoupon/:code": (_b, _t, code) => {
+      const c = mock.state.coupons.find((x) => x.couponCode === code);
+      return c ? { ...c, exists: true } : { message: "Coupon not Exists", exists: false };
+    },
+    "POST /ticket-booking/create": book,
+    "POST /customer/signup": (b) => {
+      if (b.password !== b.confirmPassword) throw fail(400, "Password and Confirm Password not matched");
+      if (mock.state.customers.some((c) => c.email === b.email)) throw fail(400, "Customer with same email already exists");
+      const c = { _id: id(200 + mock.state.customers.length), fullName: b.fullName, email: b.email, phone: b.phone, password: b.password, customerType: b.customerType, isOtpVerified: false, status: 1 };
+      mock.state.customers.push(c);
+      sendCode(c);
+      return publicCustomer(c);
+    },
+    "POST /customer/login": (b) => {
+      const c = mock.state.customers.find((x) => x.email === b.email && x.password === b.password);
+      if (!c) throw fail(401, "Invalid login");
+      if (!c.isOtpVerified) {
+        sendCode(c);
+        return { success: false, statusCode: 400, message: "Please verify OTP", data: { userId: c._id } };
+      }
+      return startSession(c);
+    },
+    "POST /customer/verify-otp": (b) => {
+      const c = mock.state.customers.find((x) => x._id === b._id);
+      if (!c || !(c.tries > 0)) throw denied();
+      c.tries--;
+      if (c.code !== b.enteredOtp) throw denied();
+      c.tries = 0;
+      return { ...startSession(c), success: true, message: "OTP verified successfully" };
+    },
+    "POST /customer/send-otp": (b) => {
+      if (b.channel !== "web" || Object.keys(b).some((k) => k !== "_id" && k !== "channel")) throw fail(410, "Sign in again to request a login OTP");
+      return { message: "If still pending, the login code will be sent again." };
+    },
+    "POST /customer/forgot-password": (b) => {
+      if (Object.keys(b).some((k) => !["email", "channel"].includes(k))) throw fail(400, "Invalid or expired recovery request");
+      const c = mock.state.customers.find((x) => x.email === b.email);
+      if (c) c.resetTries = 5;
+      return { success: true, message: "If eligible, the account will receive recovery instructions." };
+    },
+    "POST /customer/reset-password": (b) => {
+      const c = mock.state.customers.find((x) => x.email === b.email);
+      if (typeof b.password !== "string" || b.password.length < 8 || b.password !== b.confirmPassword || !c || !(c.resetTries-- > 0) || b.code !== RESET_CODE) throw fail(400, "Invalid or expired recovery request");
+      Object.assign(c, { password: b.password, session: null, resetTries: 0 });
+      return { success: true, message: "Password changed. Sign in again." };
+    },
+    "POST /customer/me": (_b, token) => {
+      const c = token && mock.state.customers.find((x) => x.session === token);
+      if (!c) throw fail(401, "Session expired. Please sign in again.");
+      return { customer: publicCustomer(c), bookings: mock.state.bookings.filter((b) => b.email === c.email).reverse(), bookingLogs: [], bookingSubscription: [] };
+    },
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const s = mock.state;
+    const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE", "Content-Type": "application/json" };
+    if (req.method === "OPTIONS") return res.writeHead(204, { ...headers, "Access-Control-Allow-Headers": req.headers["access-control-request-headers"] ?? "" }).end();
+    let raw = "";
+    for await (const part of req) raw += part;
+    const body = raw ? JSON.parse(raw) : {};
+    const token = req.headers.authorization?.replace(/^Bearer +/i, "");
+    s.requests.push({ method: req.method, url: req.url, body, token, referer: req.headers.referer });
+    const code = /^\/coupons\/getcoupon\/([^/?]+)$/.exec(req.url)?.[1];
+    const route = routes[`${req.method} ${code ? "/coupons/getcoupon/:code" : req.url}`];
+    const at = s.faults.findIndex((f) => req.url.startsWith(f.path));
+    const fault = at < 0 ? {} : s.faults.splice(at, 1)[0];
+    if (fault.delay) await new Promise((r) => setTimeout(r, fault.delay));
+    if (fault.drop) return req.socket.destroy();
+    if (fault.html) return res.writeHead(502, { ...headers, "Content-Type": "text/html" }).end("<h1>Bad gateway</h1>");
+    try {
+      if (fault.status && !fault.afterSaving) throw fail(fault.status, fault.message ?? "Mock fault");
+      if (!route) throw fail(404, "Not found");
+      const data = route(body, token, code && decodeURIComponent(code));
+      if (fault.status) throw fail(fault.status, "Booking operation failed");
+      res.writeHead(req.method === "POST" ? 201 : 200, headers).end(JSON.stringify({ data, statusCode: 200, timestamp: new Date().toISOString() }));
+    } catch (e) {
+      res.writeHead(e.status ?? 500, headers).end(JSON.stringify({ statusCode: e.status ?? 500, timestamp: new Date().toISOString(), error: "Mock", message: e.message }));
+    }
+  });
+  await new Promise((r) => server.listen(port, "127.0.0.1", r));
+  return Object.assign(mock, { url: `http://127.0.0.1:${server.address().port}`, reset: () => (mock.state = freshState()), close: () => new Promise((r) => { server.closeAllConnections(); server.close(r); }) });
+}
