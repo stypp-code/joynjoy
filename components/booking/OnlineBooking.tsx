@@ -7,10 +7,11 @@ import { inr, tickets as ticketTypes } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { site } from "@/content/site";
 import {
-  BackendError, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, isCouponRefused, isDayFull, ticketKinds,
+  BackendError, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, getPaymentPage, isCouponRefused, isDayFull, isPaymentPage, ticketKinds,
   type BookingRules, type Coupon, type Extra, type SavedBooking, type TicketKind,
 } from "@/lib/backend";
 import { emailHelp, isEmail, mobileDigits, mobileHelp } from "@/lib/contact-details";
+import { onlinePayment } from "@/lib/online";
 import { endSession, useSession } from "@/lib/session";
 import { tabStore } from "@/lib/tab-store";
 import { Button } from "../Button";
@@ -23,8 +24,10 @@ import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading
 /**
  * The last booking sent from this tab: saved, or sent without a clear answer. It outlives a reload, so that a
  * booking is not sent twice. It holds no name, phone number or email.
+ * `payment` is there once a payment page was asked for: its address, or "" when no usable answer came. The server is
+ * then never asked again for this booking, because a second link could take a second payment.
  */
-type LastBooking = { saved: SavedBooking; couponCode?: string } | { unsure: true };
+type LastBooking = { saved: SavedBooking; couponCode?: string; payment?: string } | { unsure: true };
 const store = tabStore("joynjoyy-booking");
 const remember = (last: LastBooking | null) => store.write(last ? JSON.stringify(last) : "");
 
@@ -284,7 +287,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
         void save();
       }}
     >
-      <StepHeading title="Your details">We save your booking and show the exact total. You do not pay now.</StepHeading>
+      <StepHeading title="Your details">We save your booking and show the exact total. {process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" ? "Then you can pay." : "You do not pay now."}</StepHeading>
       <div className={`grid gap-5 ${card}`}>
         <Field label="Name for the booking" name="name" autoComplete="name" required error={errors.name} />
         <Field label="Mobile number" name="phone" type="tel" inputMode="tel" autoComplete="tel" required error={errors.phone} />
@@ -347,9 +350,57 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
   );
 }
 
-/** What the server saved, or what to do when its answer never came. Payment is not open yet, so it stops here. */
+/** Paying a saved booking on PayU's page. One link for each booking, however often the buttons are pressed. */
+function usePayment(last: LastBooking) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const busyNow = useRef(false);
+  const settle = () => {
+    busyNow.current = false;
+    setBusy(false);
+  };
+  // The Back button can bring this page back as it was left.
+  useEffect(() => {
+    window.addEventListener("pageshow", settle);
+    return () => window.removeEventListener("pageshow", settle);
+  }, []);
+  if ("unsure" in last) return null;
+  const { payment } = last;
+  const leave = (page: string) => {
+    if (isPaymentPage(page)) window.location.assign(page);
+    else settle();
+  };
+  return {
+    busy,
+    problem,
+    asked: payment !== undefined && !(busy && !payment),
+    canReopen: !!payment && isPaymentPage(payment),
+    open: async () => {
+      if (busyNow.current) return;
+      busyNow.current = true;
+      setBusy(true);
+      setProblem("");
+      if (payment !== undefined) return leave(payment);
+      remember({ ...last, payment: "" });
+      try {
+        const page = await getPaymentPage(last.saved.id);
+        remember({ ...last, payment: page });
+        leave(page);
+      } catch (e) {
+        if (e instanceof BackendError && e.trouble === "offline") {
+          remember(last);
+          setProblem(explain(e));
+        }
+        settle();
+      }
+    },
+  };
+}
+
+/** What the server saved, or what to do when its answer never came. Then the payment, when that is open. */
 function AfterBooking({ last }: { last: LastBooking }) {
   const session = useSession();
+  const pay = usePayment(last);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -364,7 +415,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
         {title("Please check before you book again")}
         <p className="mt-4 text-[17px] leading-relaxed">We did not get a clear answer from the park&rsquo;s system. <strong>Your booking may already be saved.</strong> Nothing has been charged.</p>
         <p className="mt-3 text-[17px] leading-relaxed">Call the park on <Call /> and ask them to check{session ? <>, or look under <Link href="/account/" className={link}>My bookings</Link></> : null}. A coupon that has ended can also cause this.</p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row [&_button]:min-h-14!">
           <Button href={site.phoneHref} size="lg">Call the park</Button>
           <Button variant="outline" size="lg" onClick={startAgain}>Not saved, start again</Button>
         </div>
@@ -373,6 +424,8 @@ function AfterBooking({ last }: { last: LastBooking }) {
   }
 
   const { saved, couponCode } = last;
+  const nothingToPay = saved.total === 0 || saved.status === "success";
+  const canPay = onlinePayment && !!pay && !nothingToPay && saved.status === "pending" && !!saved.id;
   const [d, m, y] = saved.date.split("/");
   const amounts: [string, number | null][] = [
     ["Ticket price", saved.tickets],
@@ -387,16 +440,34 @@ function AfterBooking({ last }: { last: LastBooking }) {
       <div className={`rounded-card bg-white p-5 md:p-8 ${shadow}`}>
         {title("Your booking is saved")}
         <p className="mt-4 text-[17px]">Booking number <strong className="text-[20px]">{saved.reference}</strong></p>
-        {saved.total === 0 ? (
+        {nothingToPay ? (
           <p className="mt-4 rounded-tile bg-teal/20 p-4 text-[17px] leading-relaxed font-bold">There is nothing to pay for this booking.</p>
+        ) : canPay && pay.asked ? (
+          <div role="status" className="mt-4 rounded-tile bg-sun/25 p-4 text-[17px] leading-relaxed">
+            <p className="font-extrabold">{pay.canReopen ? "If you have paid, do not pay again." : "We could not open the payment page."}</p>
+            {pay.canReopen ? (
+              <p className="mt-1">We cannot show the result of your payment here yet. Call the park on <Call /> with your booking number, and our team checks it.</p>
+            ) : (
+              <p className="mt-1">Your booking is still saved. Call the park on <Call /> with your booking number, and our team tells you how to pay. If a payment link reaches you, ask them before you use it.</p>
+            )}
+          </div>
+        ) : canPay ? (
+          <div className="mt-4 rounded-tile bg-sun/25 p-4 text-[17px] leading-relaxed">
+            <p className="font-extrabold">It is not paid yet.</p>
+            <p className="mt-1">You pay on PayU&rsquo;s own page. Pay only once.</p>
+          </div>
         ) : (
           <div className="mt-4 rounded-tile bg-sun/25 p-4 text-[17px] leading-relaxed">
             <p className="font-extrabold">It is not paid yet. Online payment is not open.</p>
             <p className="mt-1">Nothing has been charged. Call the park on <Call /> with your booking number, and our team tells you how to pay.</p>
           </div>
         )}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Button href={site.phoneHref} size="lg">Call the park</Button>
+        {pay?.problem ? <div className="mt-4"><Problem>{pay.problem}</Problem></div> : null}
+        {/* The site's rule for small touch targets would make the buttons lower than the links beside them. */}
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&_button]:min-h-14!">
+          {canPay && !pay.asked ? <Button size="lg" arrow loading={pay.busy} onClick={() => void pay.open()}>Pay {money(saved.total)}</Button> : null}
+          <Button href={site.phoneHref} variant={canPay && !pay.asked ? "outline" : undefined} size="lg">Call the park</Button>
+          {canPay && pay.asked && pay.canReopen ? <Button variant="outline" size="lg" loading={pay.busy} onClick={() => void pay.open()}>Not paid, open it again</Button> : null}
           <Button href="/account/" variant="outline" size="lg">My bookings</Button>
           <Button variant="ghost" size="lg" onClick={startAgain}>Make another booking</Button>
         </div>

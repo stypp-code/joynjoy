@@ -1,5 +1,5 @@
 // The only file that calls the park's backend. Every route and field here already exists there.
-import { backendUrl, online } from "./online";
+import { backendUrl, online, onlinePayment, paymentHosts } from "./online";
 
 /**
  * offline      no connection, so nothing was sent
@@ -197,6 +197,8 @@ export type BookingStatus = (typeof statuses)[number] | "other";
 
 /** Every amount is the server's own. */
 export type SavedBooking = {
+  /** The database ID, or "" when the server gave none. It opens the booking's payment, so it is never shown. */
+  id: string;
   reference: string;
   /** DD/MM/YY, as the server keeps it. */
   date: string;
@@ -216,6 +218,7 @@ function savedBooking(v: unknown): SavedBooking {
   const total = money(b.totalAmount) ?? money(b.amount);
   if (!text(b.bookingId) || total === null) throw new BackendError("unavailable");
   return {
+    id: /^[a-f\d]{24}$/i.test(text(b._id)) ? text(b._id) : "",
     reference: text(b.bookingId),
     date: text(b.bookingDate),
     status: statuses.find((s) => s === b.payment_status) ?? "other",
@@ -249,6 +252,28 @@ export async function createBooking(b: NewBooking) {
       },
     }),
   );
+}
+
+// ---------- payment ----------
+
+/** A payment page may be opened only over https, on a host name that is on the list exactly as written there. */
+export function isPaymentPage(link: string) {
+  if (!onlinePayment || !URL.canParse(link)) return false;
+  const url = new URL(link);
+  return url.protocol === "https:" && !url.port && !url.username && !url.password && paymentHosts.includes(url.hostname);
+}
+
+/**
+ * Asks for the PayU page of a saved, unpaid booking. The server may make a payable link even when its answer never
+ * arrives, so ask once for each booking. "offline" is the only trouble after which nothing can have been made.
+ * The server itself can take 20 seconds, so this waits longer than it does.
+ */
+export async function getPaymentPage(bookingId: string) {
+  if (!onlinePayment) throw new BackendError("refused");
+  const reply = object(await call("POST", "/payments/create-link", { seconds: 40, body: { orderId: bookingId, channel: "web" } }));
+  const link = text(reply.paymentLink) || text(reply.payment_link); // a new link, or the one it made in the last 15 minutes
+  if (!isPaymentPage(link)) throw new BackendError("unavailable");
+  return link;
 }
 
 // ---------- login ----------

@@ -10,6 +10,8 @@ const id = (n) => n.toString(16).padStart(24, "0");
 const decimal = (n) => ({ $numberDecimal: n.toFixed(2) });
 const dayFull = "Booking capacity exceeded for the selected date. Please try a different date.";
 
+/** A payment page that does not exist. The tests answer for it themselves, so nothing leaves this computer. */
+export const PAY_HOST = "checkout.mock.test";
 export const CODE = "246810";
 export const RESET_CODE = "135791";
 
@@ -45,6 +47,8 @@ export function freshState() {
     bookings: [
       { _id: id(70), bookingId: "JOYNMOCK", bookingDate: "02/01/27", email: "asha@example.test", fullName: "Asha Mock", phoneNumber: "9000000001", status: 1, payment_status: "success", amount: decimal(1622), totalAmount: "1622.00", totalAmountBeforeDiscount: 1622, discountAmount: 0, foodTotal: 0, merchadiseTotal: 0, gstAmount: "247.42", totalBeforeTax: "1374.58", ticketMeta: { adult: 2, totalTicketCount: 2 } },
     ],
+    /** Payment links that were made: { bookingId, payment_status, payment_link, paymentLinkUpdatedAt }. */
+    payments: [],
     /** DD/MM/YY dates that take no more bookings. */
     fullDays: new Set(),
     /** Faults for coming requests: { path, status, delay, drop, afterSaving, html }, each used once. */
@@ -109,6 +113,20 @@ export async function startMock(port = 0) {
       return c ? { ...c, exists: true } : { message: "Coupon not Exists", exists: false };
     },
     "POST /ticket-booking/create": book,
+    "POST /payments/create-link": (b) => {
+      const s = mock.state;
+      if (!/^[a-f0-9]{24}$/i.test(b.orderId ?? "") || !["admin", "web"].includes(b.channel)) throw fail(400, "Invalid payment link request");
+      const booking = s.bookings.find((x) => x._id === b.orderId && x.status === 1 && x.payment_status === "pending");
+      if (!booking) throw fail(409, "Payment requires reconciliation");
+      const known = s.payments.find((p) => p.bookingId === booking._id);
+      if (known && Date.now() < known.paymentLinkUpdatedAt + 15 * 60_000) return known;
+      const paymentLink = s.nextLink ?? `https://${PAY_HOST}/v3/${Math.random().toString(36).slice(2, 10)}`;
+      const row = { _id: id(300 + s.payments.length), bookingId: booking._id, amount: booking.amount, payment_status: "pending", payment_link: paymentLink, paymentLinkUpdatedAt: Date.now() };
+      if (known) Object.assign(known, row);
+      else s.payments.push(row);
+      s.linksMade = (s.linksMade ?? 0) + 1;
+      return { subAmount: Number(booking.totalAmount), invoiceNumber: booking.bookingId + "00mock", paymentLink };
+    },
     "POST /customer/signup": (b) => {
       if (b.password !== b.confirmPassword) throw fail(400, "Password and Confirm Password not matched");
       if (mock.state.customers.some((c) => c.email === b.email)) throw fail(400, "Customer with same email already exists");

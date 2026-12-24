@@ -2,13 +2,15 @@
  * Browser checks of login and online booking, with the switch on, against scripts/online-mock.mjs only.
  * Build first: NEXT_PUBLIC_ONLINE_BOOKING=on NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:4010 npm run build
  * Then: node scripts/verify-online.mjs [part ...]   Every other host is blocked. No real server is ever called.
+ * To test paying, set NEXT_PUBLIC_ONLINE_PAYMENT=on and NEXT_PUBLIC_PAYMENT_HOSTS=checkout.mock.test for both commands.
+ * BROWSER=webkit runs the same checks in Safari's engine, when Playwright has it.
  */
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { CODE, RESET_CODE, startMock } from "./online-mock.mjs";
+import { CODE, PAY_HOST, RESET_CODE, startMock } from "./online-mock.mjs";
 
 const load = createRequire(import.meta.url);
 const npx = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
@@ -18,7 +20,8 @@ const installed = (name) => {
   }
   throw Error(`Install ${name} first.`);
 };
-const { chromium } = load(process.env.PLAYWRIGHT_MODULE || installed("playwright-core"));
+const engine = process.env.BROWSER || "chromium";
+const browsers = load(process.env.PLAYWRIGHT_MODULE || installed("playwright-core"));
 const axePath = installed("axe-core/axe.min.js");
 const backend = "http://127.0.0.1:4010";
 const shots = process.env.QA_OUTPUT;
@@ -33,17 +36,23 @@ const port = await new Promise((r) => { const s = net.createServer().listen(0, "
 const origin = `http://127.0.0.1:${port}`;
 const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)], { stdio: "ignore", windowsHide: true });
 for (let i = 0; i < 100; i++) { try { if ((await fetch(origin + "/robots.txt")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+const browser = await browsers[engine].launch({ executablePath: process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE });
+/** Whether this build has payment open. */
+const paying = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" && process.env.NEXT_PUBLIC_PAYMENT_HOSTS === PAY_HOST;
 
 /** A visitor with a browser and a backend of their own. */
 async function visitor(part, { width = 390, direct = false } = {}) {
   const mock = await startMock(direct ? 4010 : 0);
   const context = await browser.newContext({ viewport: { width, height: width < 700 ? 844 : 900 }, reducedMotion: "reduce", locale: "en-IN", timezoneId: "Asia/Kolkata" });
-  const outside = [], console_ = [];
+  const outside = [], console_ = [], paid = [];
   await context.route("**/*", (r) => {
     const url = r.request().url();
     if (url.startsWith(origin + "/")) return r.continue();
     if (url.startsWith(backend + "/")) return direct ? r.continue() : r.continue({ url: mock.url + url.slice(backend.length) });
+    if (paying && r.request().isNavigationRequest() && url.startsWith(`https://${PAY_HOST}/`)) {
+      paid.push({ url, referer: r.request().headers().referer ?? "" });
+      return r.fulfill({ contentType: "text/html", body: "<title>Mock payment page</title><h1>Mock payment page</h1>" });
+    }
     outside.push(url);
     return r.abort();
   });
@@ -55,9 +64,12 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   const sent = (path_) => mock.state.requests.filter((q) => q.url.startsWith(path_));
   const text = () => page.locator("main").innerText();
   const see = async (name, words) => check(`${part}: ${name}`, await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 6000 }).then(() => true, () => false), await text());
-  const finish = async () => {
+  const finish = async ({ payments = 0 } = {}) => {
     check(`${part}: no other host is contacted`, !outside.length, outside.join());
-    check(`${part}: no payment route is called`, !mock.state.requests.some((q) => /payment/.test(q.url)));
+    const asked = mock.state.requests.filter((q) => /payment/.test(q.url)).map((q) => q.url);
+    check(`${part}: the payment route is called ${payments} times`, asked.length === payments && asked.every((u) => u === "/payments/create-link"), asked.join());
+    const links = mock.state.payments.map((p) => p.payment_link);
+    check(`${part}: a payment link is never logged or kept for long`, !links.some((l) => console_.some((c) => c.includes(l))) && !(await page.evaluate(() => JSON.stringify(localStorage)).catch(() => "")).includes(PAY_HOST));
     const tokens = [...new Set(mock.state.requests.map((q) => q.token).filter(Boolean))];
     const leaks = [page.url(), ...console_, ...mock.state.requests.flatMap((q) => [q.url, JSON.stringify(q.body), q.referer ?? ""])].filter((x) => tokens.some((t) => x.includes(t)));
     check(`${part}: the token is never in an address, a body or a log`, !leaks.length, leaks.join());
@@ -65,7 +77,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
     await context.close();
     await mock.close();
   };
-  return { page, context, mock, sent, see, text, finish };
+  return { page, context, mock, sent, see, text, finish, paid };
 }
 
 /** Every width, plus accessibility and pictures at phone and desktop size. */
@@ -375,7 +387,8 @@ Object.assign(parts, {
     const saved = mock.state.bookings.at(-1), money = (n) => "₹" + Number(n).toLocaleString("en-IN", Number.isInteger(Number(n)) ? {} : { minimumFractionDigits: 2 });
     const shown = await text();
     for (const [name, value] of Object.entries({ reference: saved.bookingId, tickets: money(saved.totalAmountBeforeDiscount), discount: "−" + money(saved.discountAmount), food: money(saved.foodTotal), shop: money(saved.merchadiseTotal), "before tax": money(saved.totalBeforeTax), GST: money(saved.gstAmount), total: money(saved.totalAmount) })) check(`the server's ${name} is shown`, shown.includes(value), `${value} not in ${shown}`);
-    check("it stops before payment with a clear message", shown.includes("It is not paid yet. Online payment is not open.") && shown.includes("Nothing has been charged"), shown);
+    if (paying) check("it can be paid once the total is known", (await seen(page, `Pay ${money(saved.totalAmount)}`).count()) === 1 && shown.includes("Pay only once."), shown);
+    else check("it stops before payment with a clear message", shown.includes("It is not paid yet. Online payment is not open.") && shown.includes("Nothing has been charged") && !(await page.locator("main button", { hasText: /^Pay/ }).count()), shown);
     check("the address holds no booking", page.url() === origin + "/book/?adults=2&children=1", page.url());
     check("no personal detail is kept in the tab", await page.evaluate(() => !/Dev Mock|9000000007|dev@example|581335/.test(JSON.stringify(sessionStorage))));
     await page.reload();
@@ -539,7 +552,7 @@ Object.assign(parts, {
     await screen(page, "booking 4 details");
     await press(page, "Save booking");
     await see("saved", "Your booking is saved");
-    await screen(page, "booking 5 saved not paid");
+    await screen(page, paying ? "payment 1 ready to pay" : "booking 5 saved not paid");
     await finish();
   },
   async "booking notices"() {
@@ -565,6 +578,149 @@ Object.assign(parts, {
     await see("closed", "Online booking is closed right now");
     await screen(page, "booking closed");
     await finish();
+  },
+});
+
+/** Saves a booking and returns its total, as the Pay button shows it. */
+async function bookOne(page, see, coupon) {
+  await toDetails(page, ahead(false));
+  if (coupon) {
+    await fill(page, { "Coupon code": coupon });
+    await press(page, "Use coupon");
+    await see(`coupon ${coupon}`, `${coupon} added`);
+  }
+  await next(page);
+  await fill(page, guest);
+  await press(page, "Save booking");
+  await see("the booking is saved", "Your booking is saved");
+}
+const payButton = (page) => page.locator("main button", { hasText: /^Pay/ });
+
+if (paying) Object.assign(parts, {
+  async "payment"() {
+    const { page, mock, see, sent, text, finish, paid } = await visitor("payment");
+    await page.goto(origin + "/book/");
+    await bookOne(page, see);
+    const booking = mock.state.bookings.at(-1);
+    check("the Pay button shows the server's total", (await payButton(page).innerText()).trim() === "Pay ₹1,622", await payButton(page).innerText());
+    check("the Pay button is as high as the others", await page.locator("main").getByRole("link", { name: "Call the park" }).evaluate((a) => Math.abs(a.offsetHeight - a.previousElementSibling.offsetHeight) <= 1));
+    check("the booking's ID is not shown", !(await text()).includes(booking._id) && !page.url().includes(booking._id));
+    mock.state.faults.push({ path: "/payments/create-link", delay: 500 });
+    await payButton(page).evaluate((b) => { for (let i = 0; i < 6; i++) b.click(); });
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`https://${PAY_HOST}/**`);
+    const asked = sent("/payments/create-link");
+    check("six clicks and Enter ask for one payment page", asked.length === 1 && mock.state.linksMade === 1, asked.length);
+    check("the request uses the agreed fields", JSON.stringify(asked[0]?.body) === JSON.stringify({ orderId: booking._id, channel: "web" }), JSON.stringify(asked[0]?.body));
+    check("the payment page opens once", paid.length === 1 && paid[0].url === mock.state.payments[0].payment_link, JSON.stringify(paid));
+    check("the payment page learns only the website's name", paid.every((p) => ["", origin + "/"].includes(p.referer)), JSON.stringify(paid));
+    await page.goBack();
+    await see("coming back warns against paying twice", "If you have paid, do not pay again.");
+    check("there is no Pay button any more", !(await payButton(page).count()));
+    await page.reload();
+    await see("the warning stays after a reload", "If you have paid, do not pay again.");
+    await seen(page, "Not paid, open it again").first().dblclick();
+    await page.waitForURL(`https://${PAY_HOST}/**`);
+    check("opening it again uses the same payment page", paid.length >= 2 && new Set(paid.map((p) => p.url)).size === 1, JSON.stringify(paid));
+    check("and asks the server for nothing", sent("/payments/create-link").length === 1);
+    for (const way of ["paymentsuccess", "paymentfailed"]) {
+      await page.goto(`${origin}/${way}/${booking._id}`);
+      await see(`${way} says it is being checked`, "Your payment is being checked");
+      check(`${way} claims no result`, !/successful|succeeded|confirmed!|payment failed/i.test(await text()));
+    }
+    await page.goto(origin + "/book/");
+    await see("booking page after returning", "If you have paid, do not pay again.");
+    check("still one payment page was made", mock.state.linksMade === 1);
+    await finish({ payments: 1 });
+  },
+  async "payment links"() {
+    const { page, mock, see, sent, finish, paid } = await visitor("payment links");
+    await page.goto(origin + "/book/");
+    let asked = 0;
+    // The first two are the server's two ways to give the same good link.
+    for (const [name, link, opens] of [
+      ["a new link", undefined, true], ["a link the server made before", "cached", true],
+      ["another host", "https://pay.other.test/v3/x"], ["a host inside the approved one", `https://a.${PAY_HOST}/v3/x`], ["the approved name inside another", `https://${PAY_HOST}.other.test/x`],
+      ["no https", `http://${PAY_HOST}/v3/x`], ["a port", `https://${PAY_HOST}:8443/v3/x`], ["a user name", `https://x@${PAY_HOST}/v3/x`], ["a script", "javascript:alert(1)"], ["no link", ""],
+    ]) {
+      await bookOne(page, see);
+      const booking = mock.state.bookings.at(-1), before = paid.length;
+      mock.state.nextLink = link === "cached" ? undefined : link;
+      if (link === "cached") mock.state.payments.push({ _id: booking._id, bookingId: booking._id, amount: booking.amount, payment_status: "pending", payment_link: `https://${PAY_HOST}/v3/cached`, paymentLinkUpdatedAt: Date.now() });
+      await payButton(page).click();
+      asked++;
+      if (opens) {
+        await page.waitForURL(`https://${PAY_HOST}/**`);
+        await page.goto(origin + "/book/");
+        await see(`${name}: opened`, "If you have paid, do not pay again.");
+      } else {
+        await see(`${name}: not opened`, "We could not open the payment page.");
+        check(`${name}: the visitor stays on the website`, page.url().startsWith(origin + "/book/") && paid.length === before, page.url());
+        check(`${name}: it cannot be asked for again`, !(await payButton(page).count()) && !(await seen(page, "Not paid, open it again").count()));
+      }
+      check(`${name}: asked once`, sent("/payments/create-link").length === asked);
+      await press(page, "Make another booking");
+    }
+    await finish({ payments: asked });
+  },
+  async "payment faults"() {
+    const { page, context, mock, see, sent, finish, paid } = await visitor("payment faults");
+    await page.goto(origin + "/book/");
+    let asked = 0;
+    for (const [name, fault] of [["503", { status: 503 }], ["409", { status: 409 }], ["400", { status: 400 }], ["429", { status: 429 }], ["a made link, then an error", { status: 503, afterSaving: true }], ["no answer in time", { delay: 2500 }], ["a page that is not the backend", { html: true }]]) {
+      await bookOne(page, see);
+      mock.state.faults.push({ path: "/payments/create-link", ...fault });
+      await payButton(page).dblclick();
+      asked++;
+      await see(`${name}: explained`, "We could not open the payment page.");
+      await page.reload();
+      await see(`${name}: stays after a reload`, "We could not open the payment page.");
+      check(`${name}: asked once, and no Pay button`, sent("/payments/create-link").length === asked && !(await payButton(page).count()), sent("/payments/create-link").length);
+      await press(page, "Make another booking");
+    }
+    await bookOne(page, see);
+    mock.state.faults.push({ path: "/payments/create-link", delay: 800 });
+    await payButton(page).click();
+    await page.waitForTimeout(150);
+    await page.reload();
+    asked++;
+    await see("leaving while it is asked", "We could not open the payment page.");
+    check("leaving while it is asked: no Pay button", !(await payButton(page).count()));
+    await press(page, "Make another booking");
+    await bookOne(page, see);
+    await context.setOffline(true);
+    await payButton(page).click();
+    await see("offline is explained", "You are offline");
+    check("offline sends nothing", sent("/payments/create-link").length === asked);
+    await context.setOffline(false);
+    await payButton(page).click();
+    asked++;
+    await page.waitForURL(`https://${PAY_HOST}/**`);
+    check("after going online it opens one payment page", paid.length === 1);
+    await page.goto(origin + "/book/");
+    await press(page, "Make another booking");
+    mock.state.coupons.push({ ...mock.state.coupons[0], couponCode: "MOCKFREE", percentage: 100 });
+    await bookOne(page, see, "MOCKFREE");
+    await see("nothing to pay", "There is nothing to pay for this booking.");
+    check("nothing to pay: no Pay button", !(await payButton(page).count()));
+    await finish({ payments: asked });
+  },
+  async "payment screens"() {
+    const { page, mock, see, finish } = await visitor("payment screens");
+    await page.goto(origin + "/book/");
+    await bookOne(page, see);
+    await payButton(page).click();
+    await page.waitForURL(`https://${PAY_HOST}/**`);
+    await page.goto(origin + "/book/");
+    await see("opened", "If you have paid, do not pay again.");
+    await screen(page, "payment 2 opened");
+    await press(page, "Make another booking");
+    await bookOne(page, see);
+    mock.state.faults.push({ path: "/payments/create-link", status: 503 });
+    await payButton(page).click();
+    await see("not opened", "We could not open the payment page.");
+    await screen(page, "payment 3 not opened");
+    await finish({ payments: 2 });
   },
 });
 
