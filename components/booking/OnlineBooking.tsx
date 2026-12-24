@@ -7,7 +7,7 @@ import { exactInr as money, tickets as ticketTypes } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { site } from "@/content/site";
 import {
-  BackendError, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, getPaymentPage, isCouponRefused, isDayFull, isPaymentPage, ticketKinds,
+  BackendError, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, getPaymentPage, isCouponRefused, isDayFull, isItemRefused, isPaymentPage, ticketKinds,
   type BookingRules, type Coupon, type Extra, type SavedBooking, type TicketKind,
 } from "@/lib/backend";
 import { emailHelp, isEmail, mobileDigits, mobileHelp } from "@/lib/contact-details";
@@ -33,6 +33,8 @@ const store = tabStore("joynjoyy-booking");
 const remember = (last: LastBooking | null) => store.write(last ? JSON.stringify(last) : "");
 
 type Loading<T> = { value?: T; problem?: string };
+type Extras = Loading<Awaited<ReturnType<typeof getExtras>>>;
+const loadExtras = (show: (extras: Extras) => void) => getExtras().then((value) => show({ value }), (e: unknown) => show({ problem: explain(e) }));
 /** One thing to choose: an item, or one size of it. */
 type Line = { key: string; item: Extra; size?: string };
 const linesOf = (items: Extra[]): Line[] => items.flatMap((item) => (item.sizes.length ? item.sizes.map((size) => ({ key: `${item.id} ${size}`, item, size })) : [{ key: item.id, item }]));
@@ -64,7 +66,8 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
   const today = useToday();
   const [date, setDate] = useState("");
   const [rules, setRules] = useState<Loading<BookingRules>>({});
-  const [extras, setExtras] = useState<Loading<Awaited<ReturnType<typeof getExtras>>>>({});
+  const [extras, setExtras] = useState<Extras>({});
+  const [extrasNote, setExtrasNote] = useState("");
   const [attempt, setAttempt] = useState(0);
   const starting = useStartingCounts();
   const [picked, setPicked] = useState<Partial<Record<TicketKind, number>>>({});
@@ -78,7 +81,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
 
   useEffect(() => {
     getBookingRules().then((value) => setRules({ value }), (e: unknown) => setRules({ problem: explain(e) }));
-    getExtras().then((value) => setExtras({ value }), (e: unknown) => setExtras({ problem: explain(e) }));
+    void loadExtras(setExtras);
   }, [attempt]);
 
   useEarlyDate(top, setDate);
@@ -143,6 +146,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
     if (!/^[1-9]\d{5}$/.test(get("pincode"))) found.pincode = "Enter your 6-digit PIN code.";
     setErrors(found);
     setProblem("");
+    setExtrasNote("");
     const first = Object.keys(found)[0];
     if (first) return form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
 
@@ -174,6 +178,12 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
         setCoupon(null);
         setCouponNote(`${explain(e)} It was removed from your booking.`);
         go(2);
+      } else if (isItemRefused(e)) {
+        // The new list has only what is still sold, and only what is on the list is booked.
+        setExtras({});
+        void loadExtras(setExtras);
+        setExtrasNote(`${explain(e)} The list below is up to date, and items that are not on it were taken out of your booking.`);
+        go(2);
       } else if (session && e.trouble === "signed-out") {
         endSession(session);
         setProblem("Your login has ended, so nothing was saved. Log in again first, or press Save booking once more to book without a login.");
@@ -197,8 +207,9 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
   const row = ({ key, item, size }: Line) => (
     <li key={key} className="booking-ticket py-3">
       <div className="min-w-0">
-        <p className="text-[16px] font-extrabold">{item.name}{size ? `, size ${size}` : ""}</p>
+        <p className="text-[16px] font-extrabold break-words">{item.name}{size ? `, size ${size}` : ""}</p>
         <p className="text-[14px] text-slate">{money(item.price)} each</p>
+        {item.about.length && (!size || size === item.sizes[0]) ? <p className="mt-1 text-[14px] break-words text-slate">{item.about.join(" ")}</p> : null}
       </div>
       <Counter label={size ? `${item.name}, size ${size}` : item.name} unit="" value={added[key] ?? 0} onChange={(n) => setAdded((a) => ({ ...a, [key]: n }))} />
     </li>
@@ -230,6 +241,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
   const extraStep = (
     <div className="space-y-6">
       <StepHeading title="Add extras">All optional. {outsideFoodNote}</StepHeading>
+      {extrasNote ? <Problem>{extrasNote}</Problem> : null}
       {extras.problem ? (
         <div className={card}>
           <Problem>Food and shop items cannot be added right now. You can continue without them.</Problem>
@@ -276,6 +288,13 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
           {coupon ? <Button variant="ghost" size="sm" onClick={() => { setCoupon(null); setCouponNote(""); }}>Remove {coupon.code}</Button> : null}
         </div>
         {coupon && !couponError ? <p role="status" className="mt-3 rounded-tile bg-teal/20 p-3 text-[16px] font-bold">{coupon.code} added: {coupon.percentage}% off tickets. You see the exact discount after you save your booking.</p> : null}
+        {coupon && (coupon.name || coupon.about.length) ? (
+          <div className="mt-3 text-[16px] break-words">
+            <p className="font-extrabold">{coupon.name || coupon.code}</p>
+            {coupon.subtitle ? <p className="mt-1">{coupon.subtitle}</p> : null}
+            {coupon.about.map((line, i) => <p key={i} className="mt-1 text-[15px] text-slate">{line}</p>)}
+          </div>
+        ) : null}
       </form>
     </div>
   );

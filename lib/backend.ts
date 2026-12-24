@@ -1,5 +1,6 @@
 // The only file that calls the park's backend. Every route and field here already exists there.
 import { backendUrl, online, onlinePayment, paymentHosts } from "./online";
+import { plainLines, plainText } from "./safe-text";
 
 /**
  * offline      no connection, so nothing was sent
@@ -29,9 +30,10 @@ export class BackendError extends Error {
 
 // The server's fixed reasons for refusing a booking. It stops before saving anything.
 const noPrices = "Pricing information is unavailable. Please try again later.";
-const couponReasons = ["This coupon has expired.", "This coupon is not available.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25."];
+const couponReasons = ["This coupon has expired.", "This coupon is not available.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25.", "This coupon code does not exist."];
+const itemReasons = ["One of the food items is not available. Please remove it and try again.", "One of the merchandise items is not available. Please remove it and try again."];
 /** These are written for customers, so they are shown as they are. An older server answers with a general error instead. */
-const showable = [...couponReasons, "Please choose a visit date.", "Please choose a valid visit date.", "Please choose today or a later date.", "The park is closed on the selected date. Please try a different date.", "Please choose at least one ticket, in whole numbers.", "This prepaid plan was just used for another booking. Please try again.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
+const showable = [...couponReasons, ...itemReasons, "Please choose a visit date.", "Please choose a valid visit date.", "Please choose today or a later date.", "The park is closed on the selected date. Please try a different date.", "Please choose at least one ticket, in whole numbers.", "This prepaid plan was just used for another booking. Please try again.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
 
 const words: Record<Trouble, string> = {
   offline: "You are offline. Check your connection and try again.",
@@ -140,13 +142,13 @@ export async function getBookingRules(): Promise<BookingRules> {
   };
 }
 
-export type Extra = { id: string; name: string; type: string; group: string; sizes: string[]; price: number };
+export type Extra = { id: string; name: string; /** The description, line by line. */ about: string[]; type: string; group: string; sizes: string[]; price: number };
 
 function extra(v: Json): Extra | null {
   const price = money(v.price);
-  const [id, name] = [text(v._id), text(v.name)];
+  const [id, name] = [text(v._id), plainText(v.name)];
   if (!id || !name || price === null) return null;
-  return { id, name, type: text(v.type), group: text(v.categoryId), sizes: Array.isArray(v.size) ? v.size.map(text).filter(Boolean) : [], price };
+  return { id, name, about: plainLines(v.desc), type: plainText(v.type), group: text(v.categoryId), sizes: Array.isArray(v.size) ? v.size.map(plainText).filter(Boolean) : [], price };
 }
 const extras = (v: unknown) => rows(v).map(extra).filter((x) => x !== null);
 
@@ -155,11 +157,11 @@ export async function getExtras() {
   return {
     shop: extras(object(shop).merchandise),
     food: extras(object(food).foods),
-    groups: rows(groups).map((g) => ({ id: text(g._id), name: text(g.name) })).filter((g) => g.id && g.name),
+    groups: rows(groups).map((g) => ({ id: text(g._id), name: plainText(g.name) })).filter((g) => g.id && g.name),
   };
 }
 
-export type Coupon = { code: string; name: string; percentage: number; minTickets: number; from: string; to: string };
+export type Coupon = { code: string; name: string; subtitle: string; /** Both descriptions, line by line. */ about: string[]; percentage: number; minTickets: number; from: string; to: string };
 
 /** The coupon, or null when the code does not exist or is switched off. The server still decides the discount. */
 export async function findCoupon(code: string): Promise<Coupon | null> {
@@ -167,7 +169,9 @@ export async function findCoupon(code: string): Promise<Coupon | null> {
   if (c.exists !== true || c.status !== 1 || c.isEnabled === false) return null;
   return {
     code: text(c.couponCode),
-    name: text(c.offerName),
+    name: plainText(c.offerName),
+    subtitle: plainText(c.subTitle),
+    about: [...plainLines(c.description), ...plainLines(c.subDescription)],
     percentage: money(c.percentage) ?? 0,
     minTickets: money(c.minTickets) ?? 0,
     from: parkDay(c.startDate),
@@ -180,6 +184,8 @@ export async function findCoupon(code: string): Promise<Coupon | null> {
 const dayFull = "Booking capacity exceeded for the selected date. Please try a different date.";
 export const isDayFull = (error: unknown) => error instanceof BackendError && error.reason === dayFull;
 export const isCouponRefused = (error: unknown) => error instanceof BackendError && couponReasons.includes(error.reason);
+/** A chosen item is no longer sold. */
+export const isItemRefused = (error: unknown) => error instanceof BackendError && itemReasons.includes(error.reason);
 
 export type NewBooking = {
   /** yyyy-mm-dd */

@@ -26,16 +26,16 @@ export function freshState() {
       },
     },
     merchandise: [
-      { _id: id(20), name: "Mock swim cap", type: "Caps", size: [], price: 111, isEnabled: true, status: 1 },
+      { _id: id(20), name: "Mock swim cap", desc: "<p>One size. <strong>Mock</strong> colours.</p>", type: "Caps", size: [], price: 111, isEnabled: true, status: 1 },
       { _id: id(21), name: "Mock T-shirt", type: "Clothing", size: ["S", "M", "L"], price: 222, isEnabled: true, status: 1 },
     ],
     groups: [{ _id: id(30), name: "Mock meals", status: 1 }, { _id: id(31), name: "Mock drinks", status: 1 }],
     foods: [
-      { _id: id(40), name: "Mock veg meal", type: "veg", price: 133, categoryId: id(30), isEnabled: true, status: 1 },
+      { _id: id(40), name: "Mock veg meal", desc: "<p>A mock plate with:</p><ul><li>mock rice</li><li>mock dal</li></ul>", type: "veg", price: 133, categoryId: id(30), isEnabled: true, status: 1 },
       { _id: id(41), name: "Mock lime soda", type: "veg", price: 44, categoryId: id(31), isEnabled: true, status: 1 },
     ],
     coupons: [
-      { _id: id(50), offerName: "Mock splash", couponCode: "MOCKTEN", percentage: 10, minTickets: 2, startDate: Date.now() - 30 * DAY, endDate: Date.now() + 90 * DAY, isEnabled: true, status: 1 },
+      { _id: id(50), offerName: "Mock splash", subTitle: "For mock groups", description: "<h2>How it works</h2><p>Mock words with <em>style</em> &amp; a <a href=\"https://example.test/\">link</a>.</p>", subDescription: "<ol><li>Mock rule one</li><li>Mock rule two</li></ol>", couponCode: "MOCKTEN", percentage: 10, minTickets: 2, startDate: Date.now() - 30 * DAY, endDate: Date.now() + 90 * DAY, isEnabled: true, status: 1 },
       { _id: id(51), offerName: "Mock ended", couponCode: "MOCKOLD", percentage: 20, minTickets: 1, startDate: Date.now() - 90 * DAY, endDate: Date.now() - 30 * DAY, isEnabled: true, status: 1 },
       { _id: id(52), offerName: "Mock group", couponCode: "MOCKGROUP", percentage: 15, minTickets: 10, startDate: null, endDate: null, isEnabled: true, status: 1 },
       { _id: id(53), offerName: "Mock used up", couponCode: "MOCKUSED", percentage: 10, minTickets: 1, startDate: null, endDate: null, isEnabled: true, status: 1, usedUp: true },
@@ -93,6 +93,10 @@ export async function startMock(port = 0) {
     const before = ["adult", "child", "senior", "disabled"].reduce((sum, k) => sum + b[k] * value(price[k]), 0);
     let tickets = before, discount;
     const coupon = b.couponCode !== null && s.coupons.find((c) => c.couponCode === b.couponCode && c.status === 1);
+    if (b.couponCode && !coupon) throw fail(400, "This coupon code does not exist.");
+    const ended = (list, stock, key) => list.some((x) => stock.find((i) => i._id === x[key])?.isEnabled === false);
+    if (ended(b.food, s.foods, "foodId")) throw fail(400, "One of the food items is not available. Please remove it and try again.");
+    if (ended(b.merchandise, s.merchandise, "merchandiseId")) throw fail(400, "One of the merchandise items is not available. Please remove it and try again.");
     if (coupon) {
       if (coupon.isEnabled === false) throw fail(400, "This coupon is not available.");
       if (coupon.usedUp) throw fail(400, "This coupon has expired.");
@@ -125,8 +129,8 @@ export async function startMock(port = 0) {
 
   const routes = {
     "GET /settings": () => mock.state.settings,
-    "GET /merchandise/all": () => ({ merchandise: mock.state.merchandise, totals: 2 }),
-    "GET /dinning/all": () => ({ foods: mock.state.foods, totals: 2 }),
+    "GET /merchandise/all": () => ({ merchandise: mock.state.merchandise.filter((x) => x.isEnabled), totals: 2 }),
+    "GET /dinning/all": () => ({ foods: mock.state.foods.filter((x) => x.isEnabled), totals: 2 }),
     "GET /dinning/category": () => mock.state.groups,
     "GET /coupons/getcoupon/:code": (_b, _t, code) => {
       const c = mock.state.coupons.find((x) => x.couponCode === code);

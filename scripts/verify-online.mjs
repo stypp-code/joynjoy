@@ -10,7 +10,7 @@ import path from "node:path";
 import net from "node:net";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { CODE, PAY_HOST, RESET_CODE, startMock } from "./online-mock.mjs";
+import { CODE, freshState, PAY_HOST, RESET_CODE, startMock } from "./online-mock.mjs";
 
 const load = createRequire(import.meta.url);
 const npx = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
@@ -684,6 +684,136 @@ Object.assign(parts, {
     await press(page, "Save booking");
     await see("words for staff are not shown", "did not accept this");
     check("nothing was saved", mock.state.bookings.length === 1);
+    await finish();
+  },
+  async "refused items"() {
+    const { page, mock, see, sent, text, finish } = await visitor("refused items");
+    await page.goto(origin + "/book/");
+    await toDetails(page, ahead(false));
+    const add = async (name) => page.getByRole("button", { name: `One more ${name}`, exact: true }).click();
+    await page.getByText("Mock meals").click();
+    await add("Mock veg meal");
+    await add("Mock swim cap");
+    await add("Mock T-shirt, size M");
+    await fill(page, { "Coupon code": "MOCKTEN" });
+    await press(page, "Use coupon");
+    await see("a coupon", "MOCKTEN added");
+    await next(page);
+    await fill(page, guest);
+    const refused = async (name, words, gone) => {
+      const tries = sent("/ticket-booking/create").length;
+      await press(page, "Save booking");
+      await see(name, words);
+      check(`refused items: ${name}: nothing is saved or sent again`, mock.state.bookings.length === 1 && sent("/ticket-booking/create").length === tries + 1);
+      await page.getByText("Loading food and shop items").waitFor({ state: "hidden" });
+      check(`refused items: ${name}: it is out of the booking`, !(await text()).includes(gone), await text());
+      await next(page);
+      check(`refused items: ${name}: the details are kept`, (await page.getByLabel("PIN code").inputValue()) === "581335");
+    };
+    mock.state.foods[0].isEnabled = false;
+    await refused("a food item that ended", "One of the food items is not available. Please remove it and try again. The list below is up to date", "Mock veg meal");
+    mock.state.merchandise[0].isEnabled = false;
+    await refused("a shop item that ended", "One of the merchandise items is not available. Please remove it and try again. The list below is up to date", "Mock swim cap");
+    mock.state.coupons.shift();
+    await refused("a coupon that was deleted", "This coupon code does not exist. It was removed from your booking.", "MOCKTEN added");
+    await press(page, "Save booking");
+    await see("the rest is saved", "Your booking is saved");
+    const last = sent("/ticket-booking/create").at(-1).body;
+    check("refused items: only what is still sold is booked", !last.food.length && last.merchandise.length === 1 && last.merchandise[0].size === "M" && last.couponCode === null, JSON.stringify(last));
+    await finish();
+  },
+  async "unsafe text"() {
+    const { page, context, mock, see, text, finish } = await visitor("unsafe text");
+    // Every sample only sets a mark on the page. None of them may run, load anything or add an element.
+    const ran = "(window.top.qaRan??=[]).push(1)";
+    const samples = {
+      "image error": `<img src="/none.png" onerror="${ran}">`,
+      "image error without quotes": "<IMG SRC=/none.png OnError=(window.top.qaRan??=[]).push(1)>",
+      script: `<script>${ran}</script>`,
+      "script address": `<script src="https://outside.example.test/x.js"></script>`,
+      "drawing load": `<svg onload="${ran}"><title>x</title></svg>`,
+      "script in a drawing": `<svg><script>${ran}</script></svg>`,
+      "frame document": `<iframe srcdoc="<script>${ran}</script>"></iframe>`,
+      "frame address": `<iframe src="javascript:${ran}"></iframe>`,
+      "link address": `<a href="javascript:${ran}">Link</a>`,
+      "hidden link address": `<a href="java&#10;script:${ran}">Link</a>`,
+      "open details": `<details open ontoggle="${ran}">x</details>`,
+      "focused field": `<input autofocus onfocus="${ran}">`,
+      "nested markup": `<noscript><p title="</noscript><img src=/none.png onerror=${ran}>"></noscript>`,
+      "math and style": `<math><mtext><table><mglyph><style><img src=/none.png onerror=${ran}></style></mglyph></table></mtext></math>`,
+      "outside picture": `<img src="https://outside.example.test/seen.png">`,
+      "style sheet": `<style>@import "https://outside.example.test/x.css"; body{display:none}</style><link rel="stylesheet" href="https://outside.example.test/y.css">`,
+      "other page": `<meta http-equiv="refresh" content="0;url=https://outside.example.test/"><base href="https://outside.example.test/">`,
+      "sent form": `<form action="https://outside.example.test/"><button>Go</button></form>`,
+      "broken tag": `<img src=/none.png onerror=${ran} //`,
+      "escaped twice": `&lt;img src=/none.png onerror=${ran}&gt;`,
+    };
+    // First, that the samples do work where text is put on a page as HTML.
+    const control = await context.newPage();
+    await control.setContent("<div></div>");
+    await control.evaluate((html) => { document.querySelector("div").innerHTML = html; }, samples["image error"] + samples["frame document"]);
+    check("unsafe text: the samples work on an unsafe page", await control.waitForFunction(() => window.qaRan?.length === 2, null, { timeout: 4000 }).then(() => true, () => false));
+    await control.close();
+
+    const s = mock.state;
+    const all = Object.entries(samples);
+    const around = (html, n) => `<p>Before ${n}.</p>${html}<p>After ${n}.</p>`;
+    s.groups = [{ _id: "1".repeat(24), name: `Mock group ${samples["image error"]}`, status: 1 }];
+    s.foods = all.map(([, html], i) => ({ _id: (1000 + i).toString(16).padStart(24, "0"), name: `Food ${i} ${html}`, desc: around(html, `food ${i}`), type: html, price: 10, categoryId: "1".repeat(24), isEnabled: true, status: 1 }));
+    s.merchandise = all.map(([, html], i) => ({ _id: (2000 + i).toString(16).padStart(24, "0"), name: `Shop ${i} ${html}`, desc: around(html, `shop ${i}`), type: html, size: i ? [] : [`S ${html}`], price: 20, isEnabled: true, status: 1 }));
+    s.coupons = all.map(([, html], i) => ({ ...s.coupons[2], couponCode: `MOCK${i}`, minTickets: 1, offerName: `Offer ${i} ${html}`, subTitle: `Subtitle ${html}`, description: around(html, `offer ${i}`), subDescription: around(html, `rules ${i}`) }));
+    const clean = async (name) => {
+      const found = await page.evaluate(() => ({
+        ran: window.qaRan ?? null,
+        added: [...document.querySelectorAll("main *")].filter((e) => !e.matches("script[type='application/ld+json'], img[data-nimg]")).filter((e) => /^(script|style|iframe|img|link|meta|base|math|object|embed)$/.test(e.localName) || [...e.attributes].some((a) => /^on/i.test(a.name) || /^\s*j\s*a\s*v\s*a\s*script:/i.test(a.value))).map((e) => e.outerHTML.slice(0, 80)),
+        base: document.baseURI,
+        shown: getComputedStyle(document.body).display,
+      }));
+      check(`unsafe text: ${name} is only text`, !found.ran && !found.added.length && found.base.startsWith(origin) && found.shown !== "none" && page.url().startsWith(origin + "/"), JSON.stringify(found));
+    };
+    await page.goto(origin + "/book/");
+    await toDetails(page, ahead(false));
+    await page.getByText("Mock group").click();
+    await page.waitForTimeout(400);
+    await clean("food and shop");
+    const words = await text();
+    all.forEach(([name, html], i) => {
+      // An unfinished tag swallows what follows it in a browser too.
+      const cut = name === "broken tag";
+      check(`unsafe text: ${name}: the words stay`, ["food", "shop"].every((k) => words.includes(`Before ${k} ${i}.`) && (cut || words.includes(`After ${k} ${i}.`))));
+      check(`unsafe text: ${name}: a name is shown as it was typed`, words.replace(/\s+/g, " ").includes(`Food ${i} ${html.replace(/\s+/g, " ")}`));
+    });
+    await screen(page, "unsafe text");
+    await page.getByRole("button", { name: "One more Food 0" }).click();
+    await page.getByRole("button", { name: "One more Shop 0" }).click();
+    for (const [i, [name]] of all.entries()) {
+      await fill(page, { "Coupon code": `MOCK${i}` });
+      await press(page, "Use coupon");
+      await see(`coupon with ${name}`, `Before rules ${i}.`);
+      await clean(`coupon with ${name}`);
+    }
+    await fill(page, { "Coupon code": samples["image error"] });
+    await press(page, "Use coupon");
+    await see("a code that is not a code", "This coupon does not exist, or it has ended.");
+    await next(page);
+    await fill(page, { ...guest, "Name for the booking": `Dev ${samples["image error"]}` });
+    s.faults.push({ path: "/ticket-booking/create", status: 400, message: samples["image error"] });
+    await press(page, "Save booking");
+    await see("a reason that is not known is not shown", "did not accept this");
+    await clean("a refusal");
+    s.settings.priceMeta.weekdaysPrice.adult = { $numberDecimal: samples["image error"] };
+    await page.goto(origin + "/tickets/");
+    await see("a price that is not a number", "Ticket prices are unavailable right now");
+    await clean("a price");
+    // Characters that nobody sees can turn words around. Kannada and emoji need the joiners.
+    s.settings = freshState().settings;
+    const family = "\u{1F468}\u200d\u{1F469}\u200d\u{1F467}", kannada = "\u0c95\u0ccd\u200d\u0cb7";
+    s.foods = [{ ...s.foods[0], name: `Mock \u202eevil\u202c \u200bmeal\u0007 ${family} ${kannada}`, desc: `<p>Plain \u2066turned\u2069 words</p>` }];
+    await page.goto(origin + "/book/");
+    await toDetails(page, ahead(false));
+    await page.getByText("Mock group").click();
+    await see("hidden characters are gone, joiners stay", `Mock evil meal ${family} ${kannada}`);
+    check("unsafe text: no hidden character is on the page", !/[\u202a-\u202e\u2066-\u2069\u200b\u0007]/.test(await page.evaluate(() => document.querySelector("main").textContent)));
     await finish();
   },
   async "return from payment"() {
