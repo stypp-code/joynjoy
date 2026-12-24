@@ -36,6 +36,8 @@ const moved: Record<string, string> = {
   "/heightrequirement": "/policies/height-requirements/",
   "/cancellation-refund": "/policies/cancellation-and-refund/",
   "/refund-return": "/policies/refund-and-return/",
+  "/terms&conditions": "/policies/terms-and-conditions/",
+  "/terms%26conditions": "/policies/terms-and-conditions/", // the same address, as some apps write it
   "/privacy-policy": "/policies/privacy/",
   "/environment": "/policies/environmental-health-and-safety/",
 };
@@ -45,8 +47,13 @@ const untilLoginIsDecided = [
   "/login", "/signup", "/verify-otp", "/forgot-password", "/reset-password", "/accountflow", "/accountsuccess",
 ];
 
-// Left alone on purpose: /paymentsuccess/:id and /paymentfailed/:id. The payment provider may still send customers there.
 export const oldAddressRedirects: Redirects = [
   ...Object.entries(moved).map(([source, destination]) => ({ source, destination, permanent: true })),
   ...untilLoginIsDecided.map((source) => ({ source, destination: "/account/", permanent: false })),
 ];
+
+/**
+ * The backend sends customers here after a payment, with a booking ID, and links already sent on WhatsApp point
+ * here too. The address stays as it is, and one page answers for every ID.
+ */
+export const paymentReturns = ["/paymentsuccess/:id*", "/paymentfailed/:id*"].map((source) => ({ source, destination: "/payment-check/" }));

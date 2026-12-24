@@ -125,7 +125,7 @@ export function CustomTrip() {
                         aria-checked={on}
                         onClick={() => toggle(r.label)}
                         className={cn(
-                          "flex min-h-16 w-full items-center gap-3 rounded-tile border-2 px-4 py-2 text-left transition",
+                          "flex min-h-16 w-full items-center gap-3 rounded-tile border-2 px-4 py-2 text-left transition max-[359px]:flex-wrap max-[359px]:gap-y-0",
                           on ? "border-teal bg-teal/20" : "border-navy/15 bg-white hover:bg-ground",
                         )}
                       >
@@ -134,7 +134,7 @@ export function CustomTrip() {
                         </span>
                         {r.icon ? <Icon name={r.icon} size={26} className="hidden sm:block" /> : null}
                         <span className="flex-1 text-[17px] font-extrabold">{r.label}</span>
-                        <span className="text-right text-[14px] font-bold text-slate">{r.price}</span>
+                        <span className="text-right text-[14px] font-bold text-slate max-[359px]:basis-full max-[359px]:pl-10 max-[359px]:text-left">{r.price}</span>
                       </button>
                     </li>
                   );
