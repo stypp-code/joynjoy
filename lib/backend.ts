@@ -253,6 +253,7 @@ function loginResult(v: unknown): LoginResult {
 
 export const logIn = async (email: string, password: string) => loginResult(await call("POST", "/customer/login", { body: { email, password } }));
 
+/** Five tries in 15 minutes. After that, logging in sends a new code. */
 export const enterCode = async (account: string, code: string) => loginResult(await call("POST", "/customer/verify-otp", { body: { _id: account, enteredOtp: code } }));
 
 export const sendCodeAgain = (account: string) => call("POST", "/customer/send-otp", { body: { _id: account, channel: "web" } });
@@ -268,6 +269,8 @@ export async function signUp(a: { name: string; email: string; phone: string; pa
   if (!text(reply._id)) throw new BackendError("unavailable");
   return { codeFor: text(reply._id) };
 }
+/** The account and password are fine, but the message with the code could not be sent. */
+export const codeNotSent = (error: unknown) => error instanceof BackendError && error.reason === "Invalid or expired login";
 export const accountExists = (error: unknown) => error instanceof BackendError && error.reason === "Customer with same email already exists";
 
 /** The answer is the same whether or not the account exists. */

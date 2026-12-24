@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { online } from "./online";
 
 type Redirects = Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>>;
 
@@ -42,14 +43,16 @@ const moved: Record<string, string> = {
   "/environment": "/policies/environmental-health-and-safety/",
 };
 
-/** Login addresses: temporary (307, not cached by browsers) until the park decides how login will work. */
-const untilLoginIsDecided = [
-  "/login", "/signup", "/verify-otp", "/forgot-password", "/reset-password", "/accountflow", "/accountsuccess",
-];
+/** The previous website's login addresses. Temporary (307), because they depend on the switch in lib/online.ts. */
+const loginPages = ["/login", "/signup", "/forgot-password", "/reset-password"];
+const loginSteps = ["/verify-otp", "/accountflow", "/accountsuccess"];
+const loginRedirects = online
+  ? loginSteps.map((source) => ({ source, destination: "/login/", permanent: false }))
+  : [...loginPages, ...loginSteps].map((source) => ({ source, destination: "/account/", permanent: false }));
 
 export const oldAddressRedirects: Redirects = [
   ...Object.entries(moved).map(([source, destination]) => ({ source, destination, permanent: true })),
-  ...untilLoginIsDecided.map((source) => ({ source, destination: "/account/", permanent: false })),
+  ...loginRedirects,
 ];
 
 /**

@@ -14,6 +14,8 @@ const baseExtensions = ["tsx", "ts", "jsx", "js", ...(online ? ["online.tsx"] : 
 const config = (phase: string): NextConfig => ({
   pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? [...baseExtensions, "dev.tsx"] : baseExtensions,
   trailingSlash: true,
+  // Written into the code even when it is not set, so that a build with the switch off leaves the login code out.
+  env: { NEXT_PUBLIC_ONLINE_BOOKING: online ? "on" : "off" },
   redirects: async () => oldAddressRedirects,
   rewrites: async () => paymentReturns,
   images: {
