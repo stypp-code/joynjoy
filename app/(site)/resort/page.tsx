@@ -7,7 +7,7 @@ import { amenities } from "@/content/home";
 export const metadata: Metadata = publicMetadata("/resort/", {
   title: "Adventure Resort accommodation",
   description: "Explore deluxe rooms and dormitory accommodation at Joy n Joyy Adventure Resort, Honnavar. Ask the park about dates and group stays.",
-});
+}, { src: "/images/photos/30-resort-exterior.jpg", width: 1015, height: 527, alt: "Exterior of Joy n Joyy Adventure Resort" });
 
 export default function ResortPage() {
   return (

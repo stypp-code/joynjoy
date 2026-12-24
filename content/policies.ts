@@ -6,7 +6,15 @@ import { ticketPolicy } from "./seasons";
 import { policyTexts, type PolicyText } from "./policy-texts";
 
 export type PolicyBlock = { heading?: string; text?: string; list?: string[] };
-export type Policy = { slug: string; title: string; oneLine: string; text?: PolicyText; blocks?: PolicyBlock[] };
+export type Policy = {
+  slug: string;
+  title: string;
+  oneLine: string;
+  /** What search engines show, when the title is too long for them or oneLine states terms that belong on the page only. */
+  search?: { title?: string; description: string };
+  text?: PolicyText;
+  blocks?: PolicyBlock[];
+};
 
 export const policies: Policy[] = [
   {
@@ -37,6 +45,7 @@ export const policies: Policy[] = [
     slug: "cancellation-and-refund",
     title: "Cancellation and refund",
     oneLine: "Reschedule once, free. Cancel 48 hours ahead for 95% back, or later for 85%; no cancellation on the visit day.",
+    search: { description: "How to reschedule or cancel a Joy n Joyy Water Park booking. Read the park's full cancellation and refund policy." },
     blocks: [
       { heading: ticketPolicy.reschedule.title, list: ticketPolicy.reschedule.lines, text: `How: ${ticketPolicy.reschedule.how}` },
       { heading: ticketPolicy.cancellation.title, list: ticketPolicy.cancellation.lines },
@@ -48,6 +57,7 @@ export const policies: Policy[] = [
     slug: "refund-and-return",
     title: "Refund, return, shipping and cancellation",
     oneLine: "Pre-ordered food and collected merchandise are not refunded, faulty items can be exchanged, and nothing is shipped.",
+    search: { title: "Refund, return and shipping policy", description: "Read the full refund, return, shipping and cancellation policy of Joy n Joyy Water Park, Honnavar." },
     text: policyTexts["refund-and-return"],
   },
   {
@@ -66,9 +76,10 @@ export const policies: Policy[] = [
     slug: "environmental-health-and-safety",
     title: "Environmental and occupational health and safety",
     oneLine: "How the park looks after its staff, its visitors and the Sharavati riverside.",
+    search: { title: "Environment, health and safety policy", description: "Read the environmental and occupational health and safety policy of Joy n Joyy Water Park, Honnavar." },
     text: policyTexts["environmental-health-and-safety"],
   },
-  { slug: "services", title: "Services", oneLine: "Fifteen guest services, from lockers to first aid.", blocks: [{ text: "See the full list on the Guest services page." }] },
+  { slug: "services", title: "Services", oneLine: "Fifteen guest services, from lockers to first aid.", search: { description: "Fifteen guest services at Joy n Joyy Water Park, Honnavar, from ticketing and lockers to first aid and parking." }, blocks: [{ text: "See the full list on the Guest services page." }] },
 ];
 
 export const policyBySlug = (slug: string) => policies.find((p) => p.slug === slug);

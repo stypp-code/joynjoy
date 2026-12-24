@@ -114,7 +114,7 @@ async function shot(p,name,full=true){
 }
 async function inspect(p,route){
   await p.goto(origin+route,{waitUntil:"load"});await p.evaluate(()=>document.fonts.ready);
-  const meta=await p.evaluate(()=>({path:location.pathname,title:document.title,description:document.querySelector('meta[name="description"]')?.content,robots:document.querySelector('meta[name="robots"]')?.content,canonical:document.querySelector('link[rel="canonical"]')?.href,og:document.querySelector('meta[property="og:title"]')?.content,jsonld:[...document.querySelectorAll('script[type="application/ld+json"]')].map(e=>JSON.parse(e.textContent)["@type"]),h1:document.querySelectorAll("h1").length,ids:[...document.querySelectorAll("[id]")].map(e=>e.id),links:[...document.links].map(a=>a.href),images:[...document.images].map(i=>i.src)}));
+  const meta=await p.evaluate(()=>({path:location.pathname,title:document.title,description:document.querySelector('meta[name="description"]')?.content,robots:document.querySelector('meta[name="robots"]')?.content,canonical:document.querySelector('link[rel="canonical"]')?.href,og:document.querySelector('meta[property="og:title"]')?.content,share:document.querySelector('meta[property="og:image"]')?.content,jsonld:[...document.querySelectorAll('script[type="application/ld+json"]')].map(e=>JSON.parse(e.textContent)["@type"]),h1:document.querySelectorAll("h1").length,ids:[...document.querySelectorAll("[id]")].map(e=>e.id),links:[...document.links].map(a=>a.href),images:[...document.images].map(i=>i.src)}));
   for(const src of meta.images)if(!assetExists(src))result.broken.push({route,src});
   const {links,images,ids,...detail}=meta;
   result.routes.push({route,images:images.length,...detail});result.links.push({route,ids,links:links.filter(l=>l.startsWith(origin+"/")).map(l=>l.slice(origin.length).split("?")[0])});
@@ -201,13 +201,21 @@ async function lab(browser,w){
  try{
   const c=await context(browser);let cursor=0;
   const robots=await (await fetch(origin+"/robots.txt")).text();
-  assert(/^Disallow: \/$/m.test(robots.replaceAll("\r","")));
+  // SEARCH_ENGINES=on must be set here too when the build had it.
+  const open=process.env.SEARCH_ENGINES==="on";
+  assert.equal(/^Disallow: \/$/m.test(robots),!open);assert.equal(/^Sitemap: https:\/\/joynjoyy\.com\/sitemap\.xml$/m.test(robots),open);assert(/^Disallow: \/admin\/$/m.test(robots));
   const sitemap=await (await fetch(origin+"/sitemap.xml")).text();
   result.sitemapEntries=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
   for(const entry of result.sitemapEntries){const u=new URL(entry);assert.equal(u.origin,"https://joynjoyy.com");assert(routes.includes(u.pathname));}
   await Promise.all(Array.from({length:3},async()=>{const p=await c.newPage();p.on("pageerror",e=>result.runtime.push({url:p.url(),error:e.message}));while(cursor<routes.length)await inspect(p,routes[cursor++]);await p.close();}));
   const ids=new Map(result.links.map(r=>[r.route,new Set(r.ids)]));const unique=new Set();
   for(const page of result.links)for(const l of page.links){unique.add(l);const [to,hash]=l.split("#");const target=ids.get(to)||ids.get(to+"/");if(!target || (hash&&!target.has(hash)&&![...target].some(id=>id.endsWith("-tab-"+hash))))result.broken.push({from:page.route,link:l});}
+  const listed=new Set(result.sitemapEntries.map(e=>new URL(e).pathname));
+  for(const {route,robots:tag,canonical,share} of result.routes){
+    if(route==="/_global-error/")continue;
+    assert.equal(/noindex/.test(tag??""),!open||!listed.has(route),"search tag on "+route);
+    if(listed.has(route)){assert.equal(canonical,"https://joynjoyy.com"+route);assert(fs.existsSync("public"+new URL(share).pathname),"sharing picture of "+route);}
+  }
   result.uniqueLocalDestinations=unique.size;delete result.links;
   if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}

@@ -1,5 +1,0 @@
-# Preview build. Do not index until the park approves launch.
-User-agent: *
-Disallow: /
-# Keep this line after launch: the staff panel mock-up is never public.
-Disallow: /admin/

@@ -9,7 +9,7 @@ import { parkWithHours } from "@/lib/structured-data";
 export const metadata: Metadata = publicMetadata("/tickets/", {
   title: "Tickets and timings",
   description:
-    "Day tickets: Adult ₹789. Child (under 140 cm), senior citizen and disabled ₹636. Same price every day, online and at the gate. Hours by season and the reschedule and refund rules.",
+    "Joy n Joyy day tickets: adult ₹789; child under 140 cm, senior citizen and disabled ₹636. See the opening hours for each season, and book.",
 });
 
 export default function TicketsPage() {

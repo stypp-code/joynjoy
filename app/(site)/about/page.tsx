@@ -16,7 +16,7 @@ import { services } from "@/content/services";
 export const metadata: Metadata = publicMetadata("/about/", {
   title: "About us",
   description:
-    "Joy n Joyy is North Kanara's first water park, at Mavinakurva near Honnavar on the Sharavati river. A venture of Atharva Adventures and Resorts Pvt. Ltd. See the park and open jobs.",
+    "North Kanara's first water park, at Mavinakurva near Honnavar. Read about the park, Atharva Adventures and Resorts Pvt. Ltd. and open jobs.",
 });
 
 const openRides = rides.filter((r) => !r.comingSoon).length;

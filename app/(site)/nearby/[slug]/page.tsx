@@ -17,7 +17,7 @@ async function destinationFor(params: PageProps<"/nearby/[slug]">["params"]) {
 
 export async function generateMetadata({ params }: PageProps<"/nearby/[slug]">): Promise<Metadata> {
   const place = await destinationFor(params);
-  return publicMetadata(`/nearby/${place.id}/`, { title: place.name, description: `${place.name} is ${place.km} km by road from Joy n Joyy Water Park. ${place.note ?? ""}.` }, place.photo);
+  return publicMetadata(`/nearby/${place.id}/`, { title: place.name, description: `${place.name} is ${place.km} km by road from Joy n Joyy Water Park. ${place.note ?? ""}.` });
 }
 
 export default async function DestinationPage({ params }: PageProps<"/nearby/[slug]">) {
@@ -26,7 +26,7 @@ export default async function DestinationPage({ params }: PageProps<"/nearby/[sl
     .sort((a, b) => Math.abs(a.km - place.km) - Math.abs(b.km - place.km)).slice(0, 3);
   return (
     <>
-      <PageHero edition="coast" title={place.name} photo={place.photo} line={`${place.km} km by road from the park. ${place.note ?? ""}.`}
+      <PageHero edition="coast" title={place.name} photo={place.photo} photoAlt={place.name} line={`${place.km} km by road from the park. ${place.note ?? ""}.`}
         crumbs={[{ label: "Nearby places", href: "/nearby/" }, { label: place.name }]}>
         <Button href={whatsappLink("Custom trip enquiry", { Destination: place.name })}>Ask about visiting</Button>
       </PageHero>

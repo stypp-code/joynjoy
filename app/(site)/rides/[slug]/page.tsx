@@ -47,6 +47,7 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
       {ride.comingSoon ? null : <JsonLd data={rideData(ride)} />}
       <PageHero edition="water"
         photo={imageFor(ride.art) ?? imageFor(ride.photo)}
+        photoAlt={ride.photoAlt}
         title={ride.name}
         line={ride.promise}
         crumbs={[{ label: "Rides", href: "/rides/" }, { label: ride.name }]}

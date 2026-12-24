@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/policies/[slug]">
   const { slug } = await params;
   const p = policyBySlug(slug);
   if (!p) return {};
-  return publicMetadata(`/policies/${slug}/`, { title: p.title, description: p.oneLine });
+  return publicMetadata(`/policies/${slug}/`, { title: p.search?.title ?? p.title, description: p.search?.description ?? p.oneLine });
 }
 
 export default async function PolicyPage({ params }: PageProps<"/policies/[slug]">) {

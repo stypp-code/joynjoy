@@ -19,6 +19,8 @@ export type Ride = {
   comingSoon?: boolean;
   art: string;
   photo: string;
+  /** What the big photo on the ride's own page shows. */
+  photoAlt?: string;
   video: string;
   icon: string;
   /** what the "Can my child ride?" check says for each height band */
@@ -39,6 +41,7 @@ export const rides: Ride[] = [
     tags: ["slides"],
     art: "ART-ride-slide",
     photo: "PHOTO-ride-01",
+    photoAlt: "The water slide tower",
     video: "VIDEO-ride-01",
     icon: "water-slide",
     bands: {
@@ -59,6 +62,7 @@ export const rides: Ride[] = [
     tags: ["waves", "pools"],
     art: "ART-ride-wavepool",
     photo: "PHOTO-ride-02",
+    photoAlt: "Visitors in the wave pool",
     video: "VIDEO-ride-02",
     icon: "wave-pool",
     bands: {
@@ -79,6 +83,7 @@ export const rides: Ride[] = [
     tags: ["pools", "calm"],
     art: "ART-ride-river",
     photo: "PHOTO-ride-03",
+    photoAlt: "Rings floating down the lazy river",
     video: "VIDEO-ride-03",
     icon: "lazy-river",
     bands: {
@@ -99,6 +104,7 @@ export const rides: Ride[] = [
     tags: ["waves"],
     art: "ART-ride-raindance",
     photo: "PHOTO-ride-04",
+    photoAlt: "People dancing under the rain dance showers",
     video: "VIDEO-ride-04",
     icon: "rain-dance",
     bands: {
@@ -119,6 +125,7 @@ export const rides: Ride[] = [
     tags: ["pools", "calm"],
     art: "ART-ride-pools",
     photo: "PHOTO-ride-05",
+    photoAlt: "The pool in front of the water slides",
     video: "VIDEO-ride-05",
     icon: "swimming-pool",
     bands: {
@@ -139,6 +146,7 @@ export const rides: Ride[] = [
     tags: ["kids"],
     art: "ART-ride-kids",
     photo: "PHOTO-ride-06",
+    photoAlt: "Small slides and climbing frames in the kids' play area",
     video: "VIDEO-ride-06",
     icon: "kids-play",
     bands: {

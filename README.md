@@ -1,10 +1,10 @@
 # Joy n Joyy Water Park: website preview (UI only)
 
-A static website for Joy n Joyy Water Park, Honnavar, built from the "Joy n Joyy – UI build prompt". It is a **preview with placeholders**: every page is a real, working screen, but there is no backend, no payment, no login and no database. Forms check what you type and then say that nothing was sent.
+A static website for Joy n Joyy Water Park, Honnavar, built from the "Joy n Joyy – UI build prompt". Bookings and enquiries go to the park on WhatsApp. Login, online booking and payment are built too, but they are switched off (see [Settings](#settings)).
 
 - Next.js 16 (App Router), TypeScript, Tailwind CSS 4. Every page is prerendered at build time; static export was dropped so the built-in image optimizer can serve AVIF and WebP.
-- No API routes, no server code, no environment variables, no keys or secrets.
-- Every page is `noindex, nofollow`, and `public/robots.txt` disallows everything, until the park approves launch.
+- No API routes, no keys or secrets. With no settings at all, the site calls no server.
+- Search engines are kept out of every page until the park approves launch.
 - The staff panel lives under `/admin/` and is not linked from the visitor menu or footer.
 
 ## Run and build
@@ -29,6 +29,20 @@ This prerenders every page into `.next/`. Other commands:
 | `npm run lint` | ESLint, must pass with no errors |
 | `npm run assets` | Rescans `public/assets` and rewrites `content/asset-manifest.json` (runs automatically before `dev` and `build`) |
 | `npm start` | Serves the built site locally (`next start`, port 3000) |
+
+## Settings
+
+None of these is a secret. All are read when the site is **built**, so a change needs a new build. Without them everything below is off.
+
+| Name | What it does |
+|---|---|
+| `SEARCH_ENGINES` | `on` lets search engines in: the one step to lift the staging noindex. See `lib/search.ts` |
+| `NEXT_PUBLIC_ONLINE_BOOKING` | `on` opens login, My bookings and online booking. See `lib/online.ts` |
+| `NEXT_PUBLIC_BACKEND_URL` | The https address of the park's backend. Needed when online booking is on |
+| `NEXT_PUBLIC_ONLINE_PAYMENT` | `on` opens payment for saved bookings, when online booking is on too |
+| `NEXT_PUBLIC_PAYMENT_HOSTS` | Exact host names of PayU's payment pages, separated by commas. Payment stays closed while it is empty |
+
+`scripts/verify-frontend.mjs` checks the site with the switches off. `scripts/verify-online.mjs` checks login, booking and payment against a local stand-in for the backend.
 
 ## Homepage
 

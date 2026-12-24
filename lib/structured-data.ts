@@ -14,9 +14,14 @@ export const park = {
   name: site.name,
   url: abs("/"),
   telephone: site.phone,
-  address: site.address,
+  email: site.email,
+  // site.address, in the parts that search engines ask for.
+  address: { "@type": "PostalAddress", streetAddress: "Door No 75, Angadihitlu, PO Mavinakurva", addressLocality: "Honnavara", addressRegion: "Karnataka", postalCode: "581335", addressCountry: "IN" },
   image: abs("/images/photos/01-castle-entrance-gate.jpg"),
 };
+
+/** The name that search engines show for the whole site. */
+export const website = { "@type": "WebSite", "@id": abs("/#website"), name: site.name, alternateName: site.short, url: abs("/") };
 
 const parkRef = { "@type": "AmusementPark", "@id": park["@id"], name: site.name, url: park.url };
 

@@ -11,7 +11,7 @@ import { shopCards, shopGroups, shopPhoto } from "@/content/shop";
 export const metadata: Metadata = publicMetadata("/food-and-shop/", {
   title: "Food and shop",
   description:
-    "Two restaurants (veg and non-veg) with local coastal food, Taste of China, and snacks, drinks and ice cream. Outside food is not allowed. Park shop price list: swimwear, essentials and souvenirs.",
+    "Two restaurants, veg and non-veg, with local coastal food, plus Taste of China, snacks and ice cream. See the park shop's price list too.",
 });
 
 export default function FoodShopPage() {

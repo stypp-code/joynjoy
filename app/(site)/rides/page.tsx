@@ -15,7 +15,7 @@ const dryPeek = [dryFeatures[0], dryFeatures[1], dryGames[8], dryGames[10], dryG
 export const metadata: Metadata = publicMetadata("/rides/", {
   title: "Rides and attractions",
   description:
-    "Eight attractions at Joy n Joyy: Water Slide, Wave Pool, Lazy Crazy River, Rain Dance, Swimming Pools, Children's Play Area, and VR Theatre and Dashing Cars coming soon. Height rules for each.",
+    "Water slide, wave pool, lazy river, rain dance, swimming pools and a children's play area at Joy n Joyy, Honnavar. See the height rule for each ride.",
 });
 
 export default function RidesPage() {
