@@ -29,9 +29,9 @@ export class BackendError extends Error {
 
 // The server's fixed reasons for refusing a booking. It stops before saving anything.
 const noPrices = "Pricing information is unavailable. Please try again later.";
-const couponReasons = ["This coupon has expired.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25."];
+const couponReasons = ["This coupon has expired.", "This coupon is not available.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25."];
 /** These are written for customers, so they are shown as they are. An older server answers with a general error instead. */
-const showable = [...couponReasons, "Please choose a visit date.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
+const showable = [...couponReasons, "Please choose a visit date.", "Please choose a valid visit date.", "Please choose today or a later date.", "The park is closed on the selected date. Please try a different date.", "Please choose at least one ticket, in whole numbers.", "This prepaid plan was just used for another booking. Please try again.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
 
 const words: Record<Trouble, string> = {
   offline: "You are offline. Check your connection and try again.",
@@ -213,6 +213,10 @@ export type SavedBooking = {
   beforeTax: number | null;
   gst: number | null;
   total: number;
+  /** The customer's prepaid plan paid for some or all of the tickets. */
+  plan: boolean;
+  /** The booking is saved, but its WhatsApp message could not be sent. */
+  messageFailed: boolean;
 };
 
 function savedBooking(v: unknown): SavedBooking {
@@ -232,15 +236,21 @@ function savedBooking(v: unknown): SavedBooking {
     beforeTax: money(b.totalBeforeTax),
     gst: money(b.gstAmount),
     total,
+    plan: b.isSubscriptionBooking === true,
+    messageFailed: b.messageStatus === "failed",
   };
 }
 
-/** Saves an unpaid booking. It takes a place on that day, so never send it a second time by itself. */
-export async function createBooking(b: NewBooking) {
+/**
+ * Saves an unpaid booking. It takes a place on that day, so never send it a second time by itself.
+ * The login of a customer goes with it, because a prepaid plan counts only for its own holder.
+ */
+export async function createBooking(b: NewBooking, session?: string) {
   const [y, m, d] = b.date.split("-");
   return savedBooking(
     await call("POST", "/ticket-booking/create", {
       seconds: 30,
+      token: session,
       body: {
         bookingDate: `${d}/${m}/${y.slice(2)}`,
         ...b.tickets,
@@ -276,6 +286,14 @@ export async function getPaymentPage(bookingId: string) {
   const link = text(reply.paymentLink) || text(reply.payment_link); // a new link, or the one it made in the last 15 minutes
   if (!isPaymentPage(link)) throw new BackendError("unavailable");
   return link;
+}
+
+export type PaymentStatus = { reference: string; status: BookingStatus };
+
+/** What the server has stored about a payment. Anyone with the long booking ID may ask, so it tells nothing else. */
+export async function getPaymentStatus(bookingId: string): Promise<PaymentStatus> {
+  const reply = object(await call("GET", `/payments/status/${bookingId}`));
+  return { reference: text(reply.bookingId), status: statuses.find((s) => s === reply.status) ?? "other" };
 }
 
 // ---------- login ----------

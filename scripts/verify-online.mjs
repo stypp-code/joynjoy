@@ -71,7 +71,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   const see = async (name, words) => check(`${part}: ${name}`, await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 6000 }).then(() => true, () => false), await text());
   const finish = async ({ payments = 0 } = {}) => {
     check(`${part}: no other host is contacted`, !outside.length, outside.join());
-    const asked = mock.state.requests.filter((q) => /payment/.test(q.url)).map((q) => q.url);
+    const asked = mock.state.requests.filter((q) => /payment/.test(q.url) && !q.url.startsWith("/payments/status/")).map((q) => q.url);
     check(`${part}: the payment route is called ${payments} times`, asked.length === payments && asked.every((u) => u === "/payments/create-link"), asked.join());
     const links = mock.state.payments.map((p) => p.payment_link).filter(Boolean);
     check(`${part}: a payment link is never logged or kept for long`, !links.some((l) => console_.some((c) => c.includes(l))) && !(await page.evaluate(() => JSON.stringify(localStorage)).catch(() => "")).includes(PAY_HOST));
@@ -554,6 +554,114 @@ Object.assign(parts, {
     check("an ended login is cleared", !(await token(page)));
     await finish();
   },
+  async "booking with a login"() {
+    const { page, mock, see, sent, text, finish } = await visitor("booking with a login");
+    const create = "/ticket-booking/create";
+    const day = ahead(false);
+    const saveAgain = async () => { await press(page, "Make another booking"); await toDetails(page, day); await next(page); };
+    mock.state.plans.push({ email: asha.Email, left: 3 });
+    await page.goto(origin + "/book/");
+    await toDetails(page, day);
+    await next(page);
+    await fill(page, { ...guest, "Email (required)": asha.Email });
+    await press(page, "Save booking");
+    await see("a guest with a plan holder's email pays the normal price", "It is not paid yet");
+    await see("a guest learns how long the place is kept", "30 minutes");
+    check("a guest sends no login, and hears nothing of a plan", !sent(create)[0].token && mock.state.plans[0].left === 3 && !/plan/i.test(await text()));
+    await page.goto(origin + "/login/");
+    await fill(page, asha);
+    await press(page, "Log in");
+    await see("logged in", "JOYNMOCK");
+    await page.goto(origin + "/book/");
+    await saveAgain();
+    await fill(page, { "PIN code": "581335" });
+    await press(page, "Save booking");
+    await see("a plan holder has nothing to pay", "Your prepaid plan covers it");
+    check("the login goes with the booking", sent(create).at(-1).token === mock.state.customers[0].session && mock.state.plans[0].left === 1);
+    mock.state.messages = "failed";
+    mock.state.plans[0].left = 2;
+    await saveAgain();
+    await fill(page, { "PIN code": "581335" });
+    await press(page, "Save booking");
+    await see("a message that was not sent is explained", "We could not send you a WhatsApp message");
+    check("and the booking number is shown", (await text()).includes(mock.state.bookings.at(-1).bookingId));
+    mock.state.plans[0].left = 1;
+    await saveAgain();
+    await fill(page, { "PIN code": "581335" });
+    await press(page, "Save booking");
+    await see("a plan that covers a part", "The total is for the rest");
+    await see("and the rest is the server's price", "₹811");
+    await saveAgain();
+    await fill(page, { "PIN code": "581335" });
+    mock.state.customers[0].session = "mock-session-elsewhere";
+    const before = mock.state.bookings.length;
+    await press(page, "Save booking");
+    await see("a login that ended is explained", "nothing was saved");
+    check("nothing is booked as a guest without asking", mock.state.bookings.length === before && !(await token(page)));
+    await press(page, "Save booking");
+    await see("the customer can then book as a guest", "It is not paid yet");
+    check("without a login and with the same details", !sent(create).at(-1).token && sent(create).at(-1).body.pincode === "581335" && mock.state.bookings.length === before + 1);
+    await finish();
+  },
+  async "booking reasons"() {
+    const { page, mock, see, finish } = await visitor("booking reasons");
+    await page.goto(origin + "/book/");
+    await toDetails(page, ahead(false));
+    await next(page);
+    await fill(page, guest);
+    for (const [status, message] of [[400, "Please choose a valid visit date."], [400, "Please choose today or a later date."], [400, "The park is closed on the selected date. Please try a different date."], [400, "Please choose at least one ticket, in whole numbers."], [409, "This prepaid plan was just used for another booking. Please try again."]]) {
+      mock.state.faults.push({ path: "/ticket-booking/create", status, message });
+      await press(page, "Save booking");
+      await see(`"${message}"`, message);
+    }
+    mock.state.faults.push({ path: "/ticket-booking/create", status: 403, message: "This customer has a prepaid plan, and your role may not book with it." });
+    await press(page, "Save booking");
+    await see("words for staff are not shown", "did not accept this");
+    check("nothing was saved", mock.state.bookings.length === 1);
+    await finish();
+  },
+  async "return from payment"() {
+    const { page, mock, see, sent, text, finish } = await visitor("return from payment");
+    const booking = mock.state.bookings[0];
+    const asked = () => sent("/payments/status/").length;
+    const open = async (way, id = booking._id) => { mock.state.requests.length = 0; await page.goto(`${origin}/${way}/${id}`); };
+    for (const [way, status, words] of [["paymentsuccess", "success", "This booking is paid"], ["paymentfailed", "success", "This booking is paid"], ["paymentsuccess", "failure", "This booking is not paid"], ["paymentfailed", "refund-initiated", "A refund was started"]]) {
+      booking.payment_status = status;
+      await open(way);
+      await see(`/${way}/ with the stored result "${status}"`, words);
+      check(`${way} ${status}: the booking number is shown, not its ID`, (await text()).includes("JOYNMOCK") && !(await text()).includes(booking._id));
+      check(`${way} ${status}: asked once and without a login`, asked() === 1 && !sent("/payments/status/")[0].token && !sent("/payments/status/")[0].referer);
+      if (way === "paymentsuccess") await screen(page, `payment result ${status}`);
+    }
+    for (const [name, status] of [["pending", "pending"], ["a status this site does not know", "a-later-status"]]) {
+      booking.payment_status = status;
+      await open("paymentsuccess");
+      await page.waitForTimeout(600);
+      await see(`${name}: claims nothing`, "Your payment is being checked");
+      check(`${name}: no result in words`, !/is paid|is not paid|refund was/i.test(await text()));
+    }
+    booking.payment_status = "pending";
+    await open("paymentfailed");
+    await see("still being checked", "Your payment is being checked");
+    booking.payment_status = "success";
+    await see("a result that comes later appears by itself", "This booking is paid");
+    for (const [name, id, times] of [["an unknown booking", "f".repeat(24), 1], ["not an ID", "abc", 0], ["an ID with more behind it", booking._id + "0", 0], ["no ID", "", 0]]) {
+      await open("paymentsuccess", id);
+      await page.waitForTimeout(600);
+      await see(`${name}: claims nothing`, "Your payment is being checked");
+      check(`${name}: asked ${times} times`, asked() === times, asked());
+    }
+    mock.state.faults.push({ path: "/payments/status/", status: 500 });
+    await open("paymentsuccess");
+    await see("a server fault: asks again", "This booking is paid");
+    check("a server fault: asked twice", asked() === 2, asked());
+    booking.payment_status = "pending";
+    await page.clock.install();
+    await open("paymentsuccess");
+    for (let i = 0; i < 120; i++) { await page.clock.runFor(1000); await page.waitForTimeout(8); }
+    check("it stops asking after five times", asked() === 5, asked());
+    await finish();
+  },
   async "booking screens"() {
     const { page, see, finish } = await visitor("booking screens");
     const day = ahead(false);
@@ -656,6 +764,12 @@ if (paying) Object.assign(parts, {
     await page.goto(origin + "/book/");
     await see("booking page after returning", "If you have paid, do not pay again.");
     check("still one payment page was made", mock.state.linksMade === 1);
+    for (const [status, words] of [["success", "This booking is paid"], ["failure", "This booking is not paid"]]) {
+      mock.state.bookings.at(-1).payment_status = status;
+      await page.reload();
+      await see(`the stored result "${status}" is shown`, words);
+      check(`${status}: the payment page is not offered again`, !(await payButton(page).count()) && !(await seen(page, "Not paid, open it again").count()));
+    }
     await finish({ payments: 1 });
   },
   async "payment links"() {

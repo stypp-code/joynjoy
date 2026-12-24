@@ -47,6 +47,10 @@ export function freshState() {
     bookings: [
       { _id: id(70), bookingId: "JOYNMOCK", bookingDate: "02/01/27", email: "asha@example.test", fullName: "Asha Mock", phoneNumber: "9000000001", status: 1, payment_status: "success", amount: decimal(1622), totalAmount: "1622.00", totalAmountBeforeDiscount: 1622, discountAmount: 0, foodTotal: 0, merchadiseTotal: 0, gstAmount: "247.42", totalBeforeTax: "1374.58", ticketMeta: { adult: 2, totalTicketCount: 2 } },
     ],
+    /** Prepaid plans: { email, left }. They count only for the logged-in holder. */
+    plans: [],
+    /** What WhatsApp answers for a booking that is already paid. */
+    messages: "accepted",
     /** Payment links that were made: { bookingId, payment_status, payment_link, paymentLinkUpdatedAt }. */
     payments: [],
     /** DD/MM/YY dates that take no more bookings. */
@@ -70,11 +74,18 @@ export async function startMock(port = 0) {
   const publicCustomer = ({ _id, fullName, email, phone, customerType, isOtpVerified, status }) => ({ _id, fullName, email, phone, customerType, isOtpVerified, status });
   const sendCode = (c) => { c.code = CODE; c.tries = 5; };
 
-  function book(b) {
+  function book(b, token) {
     const s = mock.state;
+    const buyer = token && s.customers.find((c) => c.session === token);
+    if (token && !buyer) throw fail(401, "Session expired. Please sign in again.");
+    const kinds = ["adult", "child", "senior", "disabled"];
+    if (kinds.some((k) => !Number.isSafeInteger(b[k]) || b[k] < 0) || !kinds.some((k) => b[k])) throw fail(400, "Please choose at least one ticket, in whole numbers.");
     if (typeof b.bookingDate !== "string" || !/^\d\d\/\d\d\/\d\d$/.test(b.bookingDate)) throw fail(400, "Please choose a visit date.");
     const [d, m, y] = b.bookingDate.split("/").map(Number);
     const day = new Date(2000 + y, m - 1, d);
+    const now = new Date();
+    if (day < new Date(now.getFullYear(), now.getMonth(), now.getDate())) throw fail(400, "Please choose today or a later date.");
+    if (s.settings.activeStatus === false && s.settings.startDate && +day + DAY > s.settings.startDate && +day <= s.settings.endDate) throw fail(400, "The park is closed on the selected date. Please try a different date.");
     if (s.fullDays.has(b.bookingDate) || s.bookings.filter((x) => x.bookingDate === b.bookingDate && x.status === 1).length >= s.settings.maxCount) throw fail(400, dayFull);
     const price = s.settings.priceMeta[[0, 6].includes(day.getDay()) ? "weekendPrice" : "weekdaysPrice"];
     const value = (v) => Number(v?.$numberDecimal ?? v ?? 0);
@@ -83,12 +94,21 @@ export async function startMock(port = 0) {
     let tickets = before, discount;
     const coupon = b.couponCode !== null && s.coupons.find((c) => c.couponCode === b.couponCode && c.status === 1);
     if (coupon) {
+      if (coupon.isEnabled === false) throw fail(400, "This coupon is not available.");
       if (coupon.usedUp) throw fail(400, "This coupon has expired.");
       if (count >= coupon.minTickets) {
         if (coupon.startDate && coupon.endDate && (day < coupon.startDate || day > coupon.endDate)) throw fail(400, "This coupon is not valid for the selected booking date.");
         discount = (tickets * coupon.percentage) / 100;
         tickets -= discount;
       }
+    }
+    const plan = buyer?.email === b.email && s.plans.find((p) => p.email === b.email && p.left > 0);
+    if (plan) {
+      // The plan pays for what it can. Adults are the first to be left to pay, as on the real server.
+      let unpaid = Math.max(0, count - plan.left);
+      plan.left -= count - unpaid;
+      tickets = kinds.reduce((sum, k) => { const n = Math.min(b[k], unpaid); unpaid -= n; return sum + n * value(price[k]); }, 0);
+      discount = undefined;
     }
     const total = (list, stock, key) => list.reduce((sum, x) => sum + (stock.find((i) => i._id === x[key])?.price ?? 0) * x.count, 0);
     const food = total(b.food, s.foods, "foodId"), shop = total(b.merchandise, s.merchandise, "merchandiseId");
@@ -97,10 +117,10 @@ export async function startMock(port = 0) {
       _id: id(100 + s.bookings.length), bookingId: "JOYN" + String.fromCharCode(...[0, 0, 0, 0].map(() => 65 + Math.floor(Math.random() * 26))), bookingDate: b.bookingDate, email: b.email, fullName: b.fullName,
       phoneNumber: b.phoneNumber, pincode: b.pincode, status: 1, payment_status: all > 0 ? "pending" : "success", amount: decimal(all), totalAmount: all.toFixed(2),
       totalAmountBeforeDiscount: before, discountAmount: discount ? Number(discount.toFixed(2)) : 0, foodTotal: food, merchadiseTotal: shop,
-      gstAmount: ((tickets * 18) / 118).toFixed(2), totalBeforeTax: ((tickets * 100) / 118 + food + shop).toFixed(2), ticketMeta: { totalTicketCount: count },
+      gstAmount: ((tickets * 18) / 118).toFixed(2), totalBeforeTax: ((tickets * 100) / 118 + food + shop).toFixed(2), ticketMeta: { totalTicketCount: count }, isSubscriptionBooking: !!plan, isLinkSharable: false,
     };
     s.bookings.push(saved);
-    return saved;
+    return { ...saved, messageStatus: all > 0 ? undefined : s.messages };
   }
 
   const routes = {
@@ -126,6 +146,11 @@ export async function startMock(port = 0) {
       else s.payments.push(row);
       s.linksMade = (s.linksMade ?? 0) + 1;
       return { subAmount: Number(booking.totalAmount), invoiceNumber: booking.bookingId + "00mock", paymentLink };
+    },
+    "GET /payments/status/:id": (_b, _t, id) => {
+      const booking = mock.state.bookings.find((x) => x._id === id && x.status === 1);
+      if (!booking) throw fail(404, "Booking not found");
+      return { bookingId: booking.bookingId, status: booking.payment_status };
     },
     "POST /customer/signup": (b) => {
       if (b.password !== b.confirmPassword) throw fail(400, "Password and Confirm Password not matched");
@@ -184,8 +209,8 @@ export async function startMock(port = 0) {
     const body = raw ? JSON.parse(raw) : {};
     const token = req.headers.authorization?.replace(/^Bearer +/i, "");
     s.requests.push({ method: req.method, url: req.url, body, token, referer: req.headers.referer });
-    const code = /^\/coupons\/getcoupon\/([^/?]+)$/.exec(req.url)?.[1];
-    const route = routes[`${req.method} ${code ? "/coupons/getcoupon/:code" : req.url}`];
+    const [, base, code] = /^(\/coupons\/getcoupon\/|\/payments\/status\/)([^/?]+)$/.exec(req.url) ?? [];
+    const route = routes[`${req.method} ${code ? base + (base.startsWith("/coupons") ? ":code" : ":id") : req.url}`];
     const at = s.faults.findIndex((f) => req.url.startsWith(f.path));
     const fault = at < 0 ? {} : s.faults.splice(at, 1)[0];
     if (fault.delay) await new Promise((r) => setTimeout(r, fault.delay));
