@@ -1,5 +1,6 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
 import { rides, rideBySlug, dressCode, heightRules } from "@/content/rides";
 import { ADULT_PRICE, CONCESSION_PRICE, inr } from "@/content/prices";
@@ -12,6 +13,9 @@ import { rideData } from "@/lib/structured-data";
 import { RideCard, ThrillMeter } from "@/components/RideCard";
 import { RideChecker } from "@/components/RideChecker";
 import { CheckGlyph, CloseGlyph } from "@/components/glyphs";
+
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LivePrice = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("@/components/LivePrices").then((m) => m.LivePrice)) : null;
 
 export const dynamicParams = false;
 
@@ -112,7 +116,7 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
               <div className="pt-4">
                 <dt className="text-[14px] font-extrabold text-slate">Day ticket</dt>
                 <dd className="text-[18px] font-extrabold">
-                  Adult {inr(ADULT_PRICE)} · Child {inr(CONCESSION_PRICE)}
+                  {LivePrice ? <LivePrice kinds={["adult", "child"]} named /> : <>Adult {inr(ADULT_PRICE)} · Child {inr(CONCESSION_PRICE)}</>}
                 </dd>
               </div>
             </dl>

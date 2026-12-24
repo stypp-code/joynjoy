@@ -1,9 +1,13 @@
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { offerCards } from "@/content/home";
 import { inr, priceOf } from "@/content/prices";
 import { Arrow } from "./icons";
 import styles from "./ParkSections.module.css";
+
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LivePrice = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("../LivePrices").then((m) => m.LivePrice)) : null;
 
 export function Offers() {
   return (
@@ -24,7 +28,7 @@ export function Offers() {
               </div>
               <div className={styles.ticketBody}>
                 <p>{offer.description}</p>
-                {offer.id === "weekday" && <p className={styles.rate}>Standard adult entry <strong>{inr(priceOf("adult"))}</strong></p>}
+                {offer.id === "weekday" && <p className={styles.rate}>Standard adult entry <strong>{LivePrice ? <LivePrice kinds={["adult"]} weekday /> : inr(priceOf("adult"))}</strong></p>}
                 <Link href={offer.href} className={styles.ticketAction}>{offer.action} <Arrow /></Link>
               </div>
             </li>

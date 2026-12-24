@@ -1,28 +1,44 @@
+import dynamic from "next/dynamic";
+import type { ReactNode } from "react";
 import { tickets, inr, ticketIncludes, extras, samePriceNote } from "@/content/prices";
 import { seasons, rainPolicy, ticketPolicy } from "@/content/seasons";
 import { cn } from "@/lib/cn";
 import { CheckGlyph } from "./glyphs";
 import { Icon } from "./Slot";
 
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LivePriceCards = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("./LivePrices").then((m) => m.LivePriceCards)) : null;
+
+export const priceCards = "ticket-prices grid min-[420px]:grid-cols-2 gap-3 md:grid-cols-4 md:gap-5";
+
+/** One ticket. The price goes inside. */
+export function PriceCard({ ticket: t, first, children }: { ticket: (typeof tickets)[number]; first: boolean; children: ReactNode }) {
+  return (
+    <li
+      className={cn(
+        "relative flex flex-col overflow-hidden rounded-card p-4 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-6",
+        first ? "bg-[#d7eeef] text-navy" : "bg-white text-navy",
+      )}
+    >
+      <p className="text-[15px] font-extrabold md:text-[17px]">{t.label}</p>
+      {children}
+      <p className="mt-1 text-[14px] font-bold text-navy/70 md:text-[14px]">per person, per day</p>
+      <p className="mt-3 text-[14px] leading-snug md:text-[15px]">{t.note}</p>
+      <span aria-hidden className={cn("absolute -right-6 -bottom-6 size-20 rounded-full border-[6px] opacity-30", first ? "border-white" : "border-teal")} />
+    </li>
+  );
+}
+
 /** Four day tickets: a 2 × 2 grid on phones, one row of four from tablet up. */
 export function PriceLadder({ className }: { className?: string }) {
+  if (LivePriceCards) return <div className={className}><LivePriceCards /></div>;
   return (
     <div className={className}>
-      <ol className="ticket-prices grid min-[420px]:grid-cols-2 gap-3 md:grid-cols-4 md:gap-5" aria-label="Day ticket prices">
+      <ol className={priceCards} aria-label="Day ticket prices">
         {tickets.map((t, i) => (
-          <li
-            key={t.id}
-            className={cn(
-              "relative flex flex-col overflow-hidden rounded-card p-4 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-6",
-              i === 0 ? "bg-[#d7eeef] text-navy" : "bg-white text-navy",
-            )}
-          >
-            <p className="text-[15px] font-extrabold md:text-[17px]">{t.label}</p>
+          <PriceCard key={t.id} ticket={t} first={i === 0}>
             <p className="mt-1 font-splash text-[38px] leading-none md:text-[56px]">{inr(t.price)}</p>
-            <p className="mt-1 text-[14px] font-bold text-navy/70 md:text-[14px]">per person, per day</p>
-            <p className="mt-3 text-[14px] leading-snug md:text-[15px]">{t.note}</p>
-            <span aria-hidden className={cn("absolute -right-6 -bottom-6 size-20 rounded-full border-[6px] opacity-30", i === 0 ? "border-white" : "border-teal")} />
-          </li>
+          </PriceCard>
         ))}
       </ol>
       <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-teal/20 px-4 py-2 text-[15px] font-bold text-navy">

@@ -1,7 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { faqGroups, faqs } from "@/content/faq";
+import { faqGroups, faqs, type Faq } from "@/content/faq";
 import { site } from "@/content/site";
 import { Accordion } from "./Accordion";
 import { Tabs } from "./Tabs";
@@ -9,7 +10,10 @@ import { Button } from "./Button";
 import { Icon } from "./Slot";
 import { CloseGlyph } from "./glyphs";
 
-const toItems = (list: typeof faqs) => list.map((f) => ({ id: f.id, title: f.q, body: <p>{f.a}</p> }));
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LivePrice = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("./LivePrices").then((m) => m.LivePrice)) : null;
+const priceLine = (f: Faq) => (LivePrice && f.prices ? <p className="mt-2 font-extrabold"><LivePrice kinds={f.prices} named /></p> : null);
+const toItems = (list: Faq[]) => list.map((f) => ({ id: f.id, title: f.q, body: <><p>{f.a}</p>{priceLine(f)}</> }));
 
 /** Search filters every answer in the browser; with no search, three group tabs. */
 export function FaqBrowser() {

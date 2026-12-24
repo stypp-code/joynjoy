@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { destinations } from "@/content/destinations";
 import { Stepper } from "./Stepper";
@@ -9,7 +10,11 @@ import { EnquiryForm } from "./forms";
 import { CheckGlyph } from "./glyphs";
 import { Icon } from "./Slot";
 
-type Row = { label: string; price: string; icon?: string };
+type Row = { label: string; price: ReactNode; icon?: string };
+
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LivePrice = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("./LivePrices").then((m) => m.LivePrice)) : null;
+
 
 const ASK = "Ask our team";
 
@@ -33,11 +38,11 @@ const steps: { name: string; title: string; line: string; rows?: Row[]; pick?: "
   {
     name: "Tickets",
     title: "Park tickets",
-    line: "The same price online and at the gate.",
+    line: LivePrice ? "Pick who is coming." : "The same price online and at the gate.",
     pick: "many",
     rows: [
-      { label: "Adult day ticket", price: "₹789 each", icon: "ticket" },
-      { label: "Child, senior citizen or disabled", price: "₹636 each", icon: "ticket" },
+      { label: "Adult day ticket", price: LivePrice ? <LivePrice kinds={["adult"]} after=" each" /> : "₹789 each", icon: "ticket" },
+      { label: "Child, senior citizen or disabled", price: LivePrice ? <LivePrice kinds={["child", "senior", "disabled"]} after=" each" /> : "₹636 each", icon: "ticket" },
     ],
   },
   {

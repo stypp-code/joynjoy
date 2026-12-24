@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { LangProvider } from "@/components/LangProvider";
 import { ToastProvider } from "@/components/Toast";
 import { SiteHeader } from "@/components/SiteHeader";
+import { online } from "@/lib/online";
 import { privateRobots } from "@/lib/public-metadata";
 import { openToSearch } from "@/lib/search";
 import "./globals.css";
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | Joy n Joyy Water Park",
   },
   description:
-    "Slides, a wave pool and a lazy river on the Sharavati river, 2.5 km from Honnavar. Open all year. Adult ₹789, child ₹636.",
+    "Slides, a wave pool and a lazy river on the Sharavati river, 2.5 km from Honnavar. Open all year." + (online ? "" : " Adult ₹789, child ₹636."),
   // Not indexed until the launch: see lib/search.ts.
   robots: openToSearch ? undefined : privateRobots,
   applicationName: "Joy n Joyy Water Park",

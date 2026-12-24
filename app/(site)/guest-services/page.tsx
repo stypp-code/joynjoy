@@ -1,10 +1,14 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { Container, PageHero } from "@/components/Section";
 import { Icon } from "@/components/Slot";
 import { Button } from "@/components/Button";
 import { services } from "@/content/services";
 import { site } from "@/content/site";
+
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LivePrice = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("@/components/LivePrices").then((m) => m.LivePrice)) : null;
 
 export const metadata: Metadata = publicMetadata("/guest-services/", {
   title: "Guest services",
@@ -29,6 +33,7 @@ export default function ServicesPage() {
               </span>
               <h2 className="text-[18px] leading-tight font-extrabold">{s.name}</h2>
               <p className="text-[15px] leading-relaxed text-slate">{s.line}</p>
+              {LivePrice && s.prices ? <p className="text-[15px] font-extrabold"><LivePrice kinds={s.prices} /></p> : null}
             </li>
           ))}
         </ul>

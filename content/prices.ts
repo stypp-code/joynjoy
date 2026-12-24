@@ -1,5 +1,6 @@
 // Day ticket prices. One price list, used everywhere money is shown.
 // The same price on weekdays and weekends, online and at the gate.
+// While online booking is on, the server sets the prices and components/LivePrices.tsx shows them instead.
 
 export type TicketType = "adult" | "child" | "senior" | "disabled";
 
@@ -29,6 +30,10 @@ export function rs(amount: number) {
 export function inr(amount: number) {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
+
+/** For the server's amounts, which can have paise. */
+export const exactInr = (amount: number) =>
+  Number.isInteger(amount) ? inr(amount) : "₹" + amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const samePriceNote = "Same price on weekdays and weekends, online and at the gate.";
 

@@ -1,6 +1,9 @@
 // Questions in three groups. Answers use only facts the park has given.
 
-export type Faq = { id: string; group: FaqGroup; q: string; a: string };
+import type { TicketType } from "./prices";
+
+// While online booking is on, no answer names a ticket price: the server's own price is shown below it.
+export type Faq = { id: string; group: FaqGroup; q: string; a: string; /** Tickets whose price is shown then. */ prices?: TicketType[] };
 export type FaqGroup = "tickets" | "kids" | "lockers";
 
 export const faqGroups: { id: FaqGroup; label: string }[] = [
@@ -10,8 +13,8 @@ export const faqGroups: { id: FaqGroup; label: string }[] = [
 ];
 
 export const faqs: Faq[] = [
-  { id: "price", group: "tickets", q: "How much is a day ticket?", a: "Adult ₹789. Child (under 140 cm), senior citizen and disabled ₹636. The same price on weekdays and weekends, online and at the gate." },
-  { id: "senior", group: "tickets", q: "What do senior citizens need to bring?", a: "A valid photo ID with age proof, for the ₹636 senior citizen ticket." },
+  { id: "price", group: "tickets", q: "How much is a day ticket?", prices: ["adult", "child", "senior", "disabled"], a: process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? "Weekdays and weekends can have their own price. Children under 140 cm, senior citizens and disabled guests have their own tickets." : "Adult ₹789. Child (under 140 cm), senior citizen and disabled ₹636. The same price on weekdays and weekends, online and at the gate." },
+  { id: "senior", group: "tickets", q: "What do senior citizens need to bring?", prices: ["senior"], a: process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? "A valid photo ID with age proof, for the senior citizen ticket." : "A valid photo ID with age proof, for the ₹636 senior citizen ticket." },
   { id: "hours", group: "tickets", q: "What are the park timings?", a: "Summer (March to June 15) and winter (October to February): weekdays 10:30 AM to 5:30 PM, weekends and holidays to 6:00 PM. Monsoon (June 16 to September): weekdays 10:30 AM to 5:00 PM, weekends and holidays to 5:30 PM." },
   { id: "open", group: "tickets", q: "Is the park open all year?", a: "Yes. Joy n Joyy is open all year. Only the closing time changes with the season." },
   { id: "rain", group: "tickets", q: "What happens if it rains?", a: "Weekends stay open in the rain. On weekdays, gates open when the weather allows. Online tickets can be rescheduled once, free." },
@@ -20,7 +23,7 @@ export const faqs: Faq[] = [
   { id: "birthday", group: "tickets", q: "Is there a birthday offer?", a: "Yes: a free ticket in your birth month, when the offer is shown on the website. Book before 8 AM and bring a valid ID." },
   { id: "groups", group: "tickets", q: "Do schools, colleges and companies get group plans?", a: "Yes. Schools and colleges have four plans by group size, and companies have three corporate plans. See Packages, or call +91 97397 77566." },
   { id: "heights", group: "kids", q: "What are the height rules?", a: "Water Slide: 120 cm (4 ft) minimum. Wave Pool: 100 cm minimum; below that with adult supervision. Lazy Crazy River: 100 cm minimum; below that with a life jacket and an adult. Rain Dance and Swimming Pools: no height restriction. Children's Play Area: kids only, up to 120 cm." },
-  { id: "child-ticket", group: "kids", q: "Who pays the child price?", a: "Children under 140 cm pay ₹636." },
+  { id: "child-ticket", group: "kids", q: "Who pays the child price?", prices: ["child"], a: process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? "Children under 140 cm pay the child price." : "Children under 140 cm pay ₹636." },
   { id: "jackets", group: "kids", q: "Are life jackets available?", a: "Yes. Life jackets are free at designated areas." },
   { id: "little", group: "kids", q: "Is there something for very small children?", a: "The Children's Play Area is for kids up to 120 cm. Rain Dance and the Swimming Pools have no height restriction." },
   { id: "kidswear", group: "kids", q: "What should my child wear?", a: "100% nylon or synthetic clothing: T-shirts, shorts, bermudas, capris or swimsuits. Kids' wear is sold in the park shop." },

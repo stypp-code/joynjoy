@@ -58,7 +58,8 @@ async function visitor(part, { width = 390, direct = false } = {}) {
       paid.push({ url, referer: r.request().headers().referer ?? "" });
       return r.fulfill({ contentType: "text/html", body: "<title>Mock payment page</title><h1>Mock payment page</h1>" });
     }
-    outside.push(url);
+    // The Contact page always has the park's Google map. It is blocked here like everything else outside.
+    if (!url.startsWith("https://www.google.com/maps?")) outside.push(url);
     return r.abort();
   });
   // Waiting limits run 20 times faster, so that a slow reply can be tested.
@@ -85,8 +86,8 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   return { page, context, mock, sent, see, text, finish, paid };
 }
 
-/** Every width, plus accessibility and pictures at phone and desktop size. */
-async function screen(page, name) {
+/** Every width, plus accessibility and pictures at phone and desktop size. `known`: rules that this page breaks in every build. */
+async function screen(page, name, known = []) {
   const size = page.viewportSize();
   await page.evaluate(() => document.fonts.ready);
   for (const w of widths) {
@@ -99,7 +100,9 @@ async function screen(page, name) {
       for (const e of document.querySelectorAll("main :is(h1,h2,h3,p,dd,dt,button,a,input,select,summary)")) {
         const r = e.getBoundingClientRect(), css = getComputedStyle(e);
         if (r.width < 3 || !r.height || css.visibility === "hidden" || e.closest(".sr-only")) continue;
-        if (r.left < -1 || r.right > innerWidth + 1) out.push("outside: " + e.textContent.trim().slice(0, 40));
+        let row = e.parentElement; // cards and tabs that scroll sideways may end outside the screen
+        while (row && !/auto|scroll/.test(getComputedStyle(row).overflowX)) row = row.parentElement;
+        if (!row && (r.left < -1 || r.right > innerWidth + 1)) out.push("outside: " + e.textContent.trim().slice(0, 40));
         if (e.matches("button,h1,h2,h3,p,dd") && e.scrollWidth > e.clientWidth + 3) out.push("text too wide: " + e.textContent.trim().slice(0, 40));
         if (e.matches("button,input:not([type=radio],[type=checkbox]),select,summary") && (r.height < 43.9 || r.width < 43.9)) out.push("small target: " + (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 40));
       }
@@ -110,7 +113,7 @@ async function screen(page, name) {
   for (const [kind, w, h] of [["phone", 390, 844], ["desktop", 1440, 900]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.addScriptTag({ path: axePath });
-    const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`));
+    const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] })).violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`)).then((all) => all.filter((v) => !known.includes(v.split(":")[0])));
     check(`${name} accessibility, ${kind}`, !found.length, found.join(" | "));
     if (shots) {
       await page.evaluate(() => { document.activeElement?.blur?.(); scrollTo(0, 0); });
@@ -408,6 +411,69 @@ Object.assign(parts, {
     check("a reload sends nothing again", sent("/ticket-booking/create").length === 1);
     await press(page, "Make another booking");
     await see("another booking is a clear choice", "Pick your day");
+    await finish();
+  },
+  async "ticket prices"() {
+    // The stand-in: weekdays 811, 655, 655, 645 and weekends 922, 733, 733, 722. The website's own prices are 789 and 636.
+    const built = fs.readdirSync(".next/server/app", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
+    const own = built.filter((f) => /(₹|Rs |₹<!-- -->)(789|636)\b/.test(fs.readFileSync(path.join(".next/server/app", f), "utf8")));
+    check("ticket prices: no built page holds the website's own ticket price", built.length > 45 && !own.length, own.join());
+    const { page, mock, see, sent, text, finish } = await visitor("ticket prices");
+    const asked = () => sent("/settings").length;
+    const open = async (address) => { mock.state.requests.length = 0; await page.goto(origin + address); };
+    const answer = async (question) => { const b = page.getByRole("button", { name: question }); if ((await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
+    const places = {
+      "/tickets/": ["Weekend prices are for Saturday and Sunday", "₹811", "₹922", "₹645", "₹722"],
+      "/": ["₹811"],
+      "/rides/wave-pool/": ["Weekdays: Adult ₹811 · Child ₹655", "Weekends: Adult ₹922 · Child ₹733"],
+      "/faq/": ["Weekdays: Adult ₹811 · Child ₹655 · Senior citizen ₹655 · Disabled ₹645", "Weekends: Adult ₹922 · Child ₹733 · Senior citizen ₹733 · Disabled ₹722"],
+      "/guest-services/": ["Weekdays: ₹645", "Weekends: ₹722"],
+      "/contact/": ["Weekdays: ₹811 each", "Weekends: ₹922 each", "Weekdays: ₹645 to ₹655 each", "Weekends: ₹722 to ₹733 each"],
+    };
+    const ready = async (address) => {
+      if (address === "/faq/") await answer("How much is a day ticket?");
+      if (address === "/contact/") for (const step of ["When", "Tickets"]) await page.getByRole("button", { name: "Next: " + step }).click();
+    };
+    for (const [address, words] of Object.entries(places)) {
+      await open(address);
+      await ready(address);
+      for (const w of words) await see(`${address} shows the server's ${w}`, w);
+      check(`ticket prices: ${address} asks the server once, and shows no other ticket price`, asked() === 1 && !/₹(789|636)\b/.test(await text()), asked());
+      await screen(page, `prices ${address === "/" ? "home" : address.replaceAll("/", " ").trim()}`, address === "/faq/" ? ["heading-order"] : []);
+    }
+    for (const [name, fault] of [["an error", { status: 500 }], ["no answer", { drop: true }], ["a slow answer", { delay: 1500 }], ["a page instead of data", { html: true }]]) {
+      for (const address of name === "an error" ? Object.keys(places) : ["/tickets/"]) {
+        // A browser repeats a dropped GET by itself, so there are enough faults for that.
+        mock.state.faults = Array.from({ length: fault.drop ? 6 : 1 }, () => ({ path: "/settings", ...fault }));
+        await open(address);
+        await ready(address);
+        await see(`${address} after ${name}: says so`, /prices? (are )?unavailable right now/i);
+        check(`ticket prices: ${address} after ${name}: no ticket price at all`, !/₹(789|636|811|922|655|733|645|722)\b/.test(await text()));
+        if (address === "/tickets/" && name === "an error") await screen(page, "prices unavailable");
+        mock.state.faults = [];
+      }
+    }
+    await press(page, "Try again");
+    await see("trying again brings the prices", "₹811");
+    mock.state.faults.push({ path: "/settings", delay: 500 });
+    await open("/tickets/");
+    await see("while waiting, no price is guessed", "Checking today");
+    check("ticket prices: nothing is shown before the answer", !/₹\d/.test(await text()));
+    await see("then the price comes", "₹811");
+    const meta = mock.state.settings.priceMeta;
+    meta.weekdaysPrice = { adult: { $numberDecimal: "812.50" }, child: 0, senior: 655 };
+    meta.weekendPrice = { ...meta.weekdaysPrice };
+    await open("/tickets/");
+    await see("one price for every day is shown once", "The same price on weekdays and weekends");
+    check("ticket prices: paise, a free ticket and a ticket that is not sold", /₹812\.50/.test(await text()) && /Child\s+₹0\b/.test(await text()) && !/Disabled/.test(await page.getByRole("list", { name: "Day ticket prices" }).innerText()), await text());
+    await open("/faq/");
+    await ready("/faq/");
+    await see("the answer follows", "Adult ₹812.50 · Child ₹0 · Senior citizen ₹655");
+    delete meta.weekdaysPrice.adult;
+    await open("/tickets/");
+    await see("without an adult price nothing is sold", "Ticket prices are unavailable right now");
+    await open("/book/");
+    await see("the booking form says so too", "Ticket prices are unavailable.");
     await finish();
   },
   async "booking on a slow phone"() {

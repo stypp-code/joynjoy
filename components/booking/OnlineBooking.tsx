@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { outsideFoodNote } from "@/content/dining";
-import { inr, tickets as ticketTypes } from "@/content/prices";
+import { exactInr as money, tickets as ticketTypes } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { site } from "@/content/site";
 import {
@@ -39,8 +39,6 @@ const linesOf = (items: Extra[]): Line[] => items.flatMap((item) => (item.sizes.
 
 const link = "font-extrabold whitespace-nowrap underline underline-offset-4";
 const Call = () => <a href={site.phoneHref} className={link}>{site.phone}</a>;
-/** Server amounts can have paise. */
-const money = (n: number) => (Number.isInteger(n) ? inr(n) : "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const card = `rounded-card bg-white p-4 md:p-5 ${shadow}`;
 const Problem = ({ children }: { children: React.ReactNode }) => <p role="alert" className="border-l-4 border-coral pl-3 text-[16px] font-bold text-coral-ink">{children}</p>;
 
@@ -190,7 +188,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
     return (
       <div className={`max-w-2xl ${card}`}>
         <h2 className="font-splash text-[28px] leading-none uppercase">Online booking is closed right now</h2>
-        <p className="mt-3 text-[17px] leading-relaxed">{rules.problem ?? "The park is not taking online bookings at the moment."} You can also call the park on <Call />.</p>
+        <p className="mt-3 text-[17px] leading-relaxed">{rules.problem ? `Ticket prices are unavailable. ${rules.problem}` : "The park is not taking online bookings at the moment."} You can also call the park on <Call />.</p>
         {rules.problem ? <Button className="mt-5" onClick={() => { setRules({}); setExtras({}); setAttempt((n) => n + 1); }}>Try again</Button> : null}
       </div>
     );
