@@ -47,6 +47,8 @@
 .booking-progress li > span:last-child:not(:first-child) { display: none; }
 .booking-progress li[aria-current] { background: #f0faff; border-radius: .85rem; }
 .booking-progress li > :first-child { width: 100%; }
+/* On the narrowest phones the last step's name does not fit beside its number at full size. */
+@media (max-width:340px) { .booking-progress li > :first-child { gap: .25rem; } .booking-progress li > :first-child > span:last-child { font-size: 14px; } }
 .booking-dates { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: .8rem 0; }
 .booking-dates button { min-height: 44px; padding: .4rem 1rem; border: 1px solid #59cbcb; border-radius: var(--park-pill); font-weight: 750; }
 .booking-dates button[aria-pressed=true] { background: var(--park-navy); color: white; }

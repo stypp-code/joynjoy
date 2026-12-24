@@ -82,6 +82,12 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
     getExtras().then((value) => setExtras({ value }), (e: unknown) => setExtras({ problem: explain(e) }));
   }, [attempt]);
 
+  // On a slow phone a visitor can pick a date before this code runs. Keep it, or the field goes back to empty.
+  useEffect(() => {
+    const early = top.current?.querySelector<HTMLInputElement>("input[type=date]")?.value;
+    if (early) setDate(early);
+  }, [top]);
+
   // A logged-in customer does not type their details again. What is already typed stays.
   useEffect(() => {
     if (!session) return;
@@ -329,24 +335,21 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
   );
 
   return (
-    // On the narrowest phones the last step's name does not fit beside its number at full size.
-    <div className="max-[340px]:[&_.booking-progress_button]:gap-1 max-[340px]:[&_.booking-progress_button>span:last-child]:text-[14px]">
-      <BookingFrame
-        top={top}
-        step={step}
-        go={go}
-        body={[<DateStep key="date" date={date} setDate={setDate} today={today} problem={dateError} />, ticketStep, extraStep][step]}
-        details={details}
-        summary={summary}
-        bar={
-          <>
-            <p aria-live="polite" className="text-[16px] font-extrabold">{info && count ? `${count} ticket${count === 1 ? "" : "s"}` : "Your visit"}</p>
-            <p className="text-[14px] text-slate">{info ? info.label : "Pick a date"}</p>
-          </>
-        }
-        action={{ last: "Save booking", onClick: () => { if (canContinue) { if (step < 3) go(step + 1); else void save(); } }, disabled: !canContinue, loading: sending || (!rules.value && !rules.problem) }}
-      />
-    </div>
+    <BookingFrame
+      top={top}
+      step={step}
+      go={go}
+      body={[<DateStep key="date" date={date} setDate={setDate} today={today} problem={dateError} />, ticketStep, extraStep][step]}
+      details={details}
+      summary={summary}
+      bar={
+        <>
+          <p aria-live="polite" className="text-[16px] font-extrabold">{info && count ? `${count} ticket${count === 1 ? "" : "s"}` : "Your visit"}</p>
+          <p className="text-[14px] text-slate">{info ? info.label : "Pick a date"}</p>
+        </>
+      }
+      action={{ last: "Save booking", onClick: () => { if (canContinue) { if (step < 3) go(step + 1); else void save(); } }, disabled: !canContinue, loading: sending || (!rules.value && !rules.problem) }}
+    />
   );
 }
 

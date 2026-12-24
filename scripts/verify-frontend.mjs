@@ -1,4 +1,5 @@
-/* Run after npm run build. All HTTP traffic is restricted to the isolated local server. */
+/* Run after npm run build. All HTTP traffic is restricted to the isolated local server.
+   BROWSER=webkit with BROWSER_EXECUTABLE runs the same checks in Safari's engine. */
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
@@ -131,7 +132,9 @@ async function inspect(p,route){
 }
 async function exercise(p,w){
   await p.setViewportSize({width:w,height:height(w)});
-  await p.goto(origin+"/"); await p.keyboard.press("Tab");
+  await p.goto(origin+"/");
+  // Safari's Tab key skips links unless the visitor turns that on, so go to this one directly there.
+  if(process.env.BROWSER==="webkit")await p.locator(".park-skip").focus();else await p.keyboard.press("Tab");
   assert(await p.locator('.park-skip').evaluate(e=>e===document.activeElement && getComputedStyle(e).outlineStyle!=="none"));
   const menu=p.getByRole("button",{name:"Open menu"});
   if(await menu.isVisible()){
@@ -194,10 +197,10 @@ async function lab(browser,w){
   const events=await p.evaluate(()=>window.qaMetrics.events);result.performance.push({width:w,...initial,maxObservedInteractionMs:events.length?Math.max(...events):null});await c.close();
 }
 (async()=>{
- fs.mkdirSync(output,{recursive:true});await start();const {chromium}=driver();
+ fs.mkdirSync(output,{recursive:true});await start();const engine=process.env.BROWSER||"chromium";
  const cached="C:/workspace/amani-playwright/chromium_headless_shell-1254/chrome-headless-shell-win64/chrome-headless-shell.exe";
- const executablePath=process.env.CHROMIUM_EXECUTABLE || (fs.existsSync(cached)?cached:undefined);
- const browser=await chromium.launch({headless:true,executablePath});result.chromium=browser.version();
+ const executablePath=process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE || (fs.existsSync(cached)?cached:undefined);
+ const browser=await driver()[engine].launch({headless:true,executablePath});result[engine]=browser.version();
  try{
   const c=await context(browser);let cursor=0;
   const robots=await (await fetch(origin+"/robots.txt")).text();

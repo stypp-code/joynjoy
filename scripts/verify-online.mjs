@@ -48,7 +48,12 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   await context.route("**/*", (r) => {
     const url = r.request().url();
     if (url.startsWith(origin + "/")) return r.continue();
-    if (url.startsWith(backend + "/")) return direct ? r.continue() : r.continue({ url: mock.url + url.slice(backend.length) });
+    if (url.startsWith(backend + "/")) {
+      if (direct) return r.continue();
+      const to = { url: mock.url + url.slice(backend.length) };
+      // WebKit would show the page the stand-in's own port, which the security policy refuses.
+      return engine === "webkit" ? r.fetch({ ...to, timeout: 0 }).then((response) => r.fulfill({ response })).catch(() => r.abort().catch(() => {})) : r.continue(to);
+    }
     if (paying && r.request().isNavigationRequest() && url.startsWith(`https://${PAY_HOST}/`)) {
       paid.push({ url, referer: r.request().headers().referer ?? "" });
       return r.fulfill({ contentType: "text/html", body: "<title>Mock payment page</title><h1>Mock payment page</h1>" });
@@ -68,7 +73,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
     check(`${part}: no other host is contacted`, !outside.length, outside.join());
     const asked = mock.state.requests.filter((q) => /payment/.test(q.url)).map((q) => q.url);
     check(`${part}: the payment route is called ${payments} times`, asked.length === payments && asked.every((u) => u === "/payments/create-link"), asked.join());
-    const links = mock.state.payments.map((p) => p.payment_link);
+    const links = mock.state.payments.map((p) => p.payment_link).filter(Boolean);
     check(`${part}: a payment link is never logged or kept for long`, !links.some((l) => console_.some((c) => c.includes(l))) && !(await page.evaluate(() => JSON.stringify(localStorage)).catch(() => "")).includes(PAY_HOST));
     const tokens = [...new Set(mock.state.requests.map((q) => q.token).filter(Boolean))];
     const leaks = [page.url(), ...console_, ...mock.state.requests.flatMap((q) => [q.url, JSON.stringify(q.body), q.referer ?? ""])].filter((x) => tokens.some((t) => x.includes(t)));
@@ -83,9 +88,11 @@ async function visitor(part, { width = 390, direct = false } = {}) {
 /** Every width, plus accessibility and pictures at phone and desktop size. */
 async function screen(page, name) {
   const size = page.viewportSize();
+  await page.evaluate(() => document.fonts.ready);
   for (const w of widths) {
     await page.setViewportSize({ width: w, height: w < 700 ? 844 : 900 });
     await page.waitForTimeout(90);
+    await page.evaluate((width) => new Promise((done) => { const look = () => requestAnimationFrame(innerWidth === width ? () => requestAnimationFrame(done) : look); look(); }), w);
     const issues = await page.evaluate(() => {
       const out = [];
       if (document.documentElement.scrollWidth > innerWidth) out.push("page wider than the screen");
@@ -182,7 +189,9 @@ const parts = {
     await see("a wrong code is explained", "That code is not right");
     check("a wrong code starts no session", !(await token(page)));
     check("the code cannot be sent again at once", await page.getByRole("button", { name: /Send the code again in/ }).isDisabled());
-    for (let i = 0; i < 61; i++) await page.clock.runFor(1000);
+    // One second at a time: each second is drawn before the next one starts, and WebKit needs a moment for that.
+    const again = page.getByRole("button", { name: /^Send the code again/ });
+    for (let i = 0; i < 200 && (await again.isDisabled()); i++) await page.clock.runFor(1000);
     await press(page, "Send the code again");
     await see("sending again is confirmed", "on its way again");
     check("sending again uses the agreed fields", JSON.stringify(sent("/customer/send-otp").map((q) => q.body)) === JSON.stringify([{ _id: mock.state.customers[1]._id, channel: "web" }]));
@@ -280,6 +289,8 @@ const parts = {
     await context.setOffline(false);
     for (const [fault, words] of [[{ status: 500 }, "not available right now"], [{ html: true }, "not available right now"], [{ drop: true }, "could not reach"], [{ delay: 1500 }, "taking too long"], [{ status: 429 }, "did not accept"]]) {
       // Chrome repeats a request by itself when a kept-open connection is cut, so cut the repeat as well.
+      // Safari's engine does not, so clear what the fault before this one left over.
+      mock.state.faults.length = 0;
       for (let n = fault.drop ? 2 : 1; n > 0; n--) mock.state.faults.push({ path: "/customer/login", ...fault });
       await attempt();
       await see(`login with ${JSON.stringify(fault)}`, words);
@@ -330,7 +341,8 @@ const parts = {
 const guest = { "Name for the booking": "Dev Mock", "Mobile number": "90000 00007", Email: "dev@example.test", "PIN code": "581335" };
 const ahead = (weekend) => { const d = new Date(Date.now() + 20 * 86_400_000); while ([0, 6].includes(d.getDay()) !== weekend) d.setDate(d.getDate() + 1); return new Intl.DateTimeFormat("en-CA").format(d); };
 const asServer = (date) => date.split("-").reverse().map((x) => x.slice(-2)).join("/");
-const next = (page) => press(page, "Continue");
+/** To the next step. The page then moves the focus to the step's heading, so wait for that before typing. */
+const next = async (page) => { await press(page, "Continue"); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); };
 async function toDetails(page, date) {
   await page.getByLabel("Visit date", { exact: true }).fill(date);
   await next(page);
@@ -396,6 +408,19 @@ Object.assign(parts, {
     check("a reload sends nothing again", sent("/ticket-booking/create").length === 1);
     await press(page, "Make another booking");
     await see("another booking is a clear choice", "Pick your day");
+    await finish();
+  },
+  async "booking on a slow phone"() {
+    const { page, context, see, finish } = await visitor("booking on a slow phone");
+    let arrive;
+    const code = new Promise((r) => { arrive = r; });
+    await context.route(/\/_next\/static\/.*\.js/, async (r) => { await code; await r.continue(); });
+    await page.goto(origin + "/book/", { waitUntil: "commit" });
+    await page.getByLabel("Visit date", { exact: true }).fill(ahead(false));
+    arrive();
+    await see("a date picked before the page is ready is kept", "weekday hours");
+    await next(page);
+    await see("and the booking goes on", "How many are coming?");
     await finish();
   },
   async "booking limits and coupons"() {

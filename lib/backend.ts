@@ -58,6 +58,7 @@ async function call(method: "GET" | "POST", path: string, { body, token, seconds
   if (navigator.onLine === false) throw new BackendError("offline");
   let status: number;
   let reply: unknown;
+  const limit = AbortSignal.timeout(seconds * 1000);
   try {
     const response = await fetch(backendUrl.replace(/\/+$/, "") + path, {
       method,
@@ -67,15 +68,16 @@ async function call(method: "GET" | "POST", path: string, { body, token, seconds
       credentials: "omit",
       redirect: "error",
       referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(seconds * 1000),
+      signal: limit,
     });
     status = response.status;
     reply = await response.text().then((t) => JSON.parse(t) as unknown).catch((e: unknown) => {
       if (e instanceof SyntaxError) return null;
       throw e;
     });
-  } catch (e) {
-    throw new BackendError(e instanceof DOMException && e.name === "TimeoutError" ? "slow" : "unreachable");
+  } catch {
+    // Browsers name the error differently (Safari says it was aborted), so ask the limit itself.
+    throw new BackendError(limit.aborted ? "slow" : "unreachable");
   }
   const reason = isJson(reply) ? text(reply.message) : "";
   if (status === 401) throw new BackendError("signed-out", reason);
