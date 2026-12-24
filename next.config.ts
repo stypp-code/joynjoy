@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { oldAddressRedirects, paymentReturns } from "./lib/old-addresses";
 import { checkSettings, online, onlinePayment } from "./lib/online";
+import { securityHeaders } from "./lib/security-headers";
 
 // Every route is still prerendered at build time (no request-time data).
 // Static export was dropped so the built-in image optimizer can serve AVIF and WebP.
@@ -14,8 +15,10 @@ const baseExtensions = ["tsx", "ts", "jsx", "js", ...(online ? ["online.tsx"] : 
 const config = (phase: string): NextConfig => ({
   pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? [...baseExtensions, "dev.tsx"] : baseExtensions,
   trailingSlash: true,
+  poweredByHeader: false,
   // Written into the code even when they are not set, so that a build with a switch off leaves that code out.
   env: { NEXT_PUBLIC_ONLINE_BOOKING: online ? "on" : "off", NEXT_PUBLIC_ONLINE_PAYMENT: onlinePayment ? "on" : "off" },
+  headers: async () => [{ source: "/:path*", headers: securityHeaders(phase === PHASE_DEVELOPMENT_SERVER) }],
   redirects: async () => oldAddressRedirects,
   rewrites: async () => paymentReturns,
   images: {

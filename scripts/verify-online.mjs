@@ -59,7 +59,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   // Waiting limits run 20 times faster, so that a slow reply can be tested.
   await context.addInitScript(() => { const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (ms) => real(window.qaPatient ? ms : ms / 20); });
   const page = await context.newPage();
-  page.on("console", (m) => console_.push(m.text()));
+  page.on("console", (m) => { console_.push(m.text()); check(`${part}: the security headers block nothing`, !/Content Security Policy/i.test(m.text()), m.text()); });
   page.on("pageerror", (e) => check(`${part}: no page error`, false, e.message));
   const sent = (path_) => mock.state.requests.filter((q) => q.url.startsWith(path_));
   const text = () => page.locator("main").innerText();

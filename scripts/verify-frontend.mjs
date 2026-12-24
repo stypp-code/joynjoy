@@ -204,10 +204,15 @@ async function lab(browser,w){
   // SEARCH_ENGINES=on must be set here too when the build had it.
   const open=process.env.SEARCH_ENGINES==="on";
   assert.equal(/^Disallow: \/$/m.test(robots),!open);assert.equal(/^Sitemap: https:\/\/joynjoyy\.com\/sitemap\.xml$/m.test(robots),open);assert(/^Disallow: \/admin\/$/m.test(robots));
+  for(const address of ["/","/images/photos/14-wave-pool.jpg","/no-such-page/"]){
+    const {headers}=await fetch(origin+address);
+    assert(/default-src 'self'.*frame-src https:\/\/www\.google\.com .*frame-ancestors 'none'/.test(headers.get("content-security-policy")),"security policy of "+address);
+    assert.equal(headers.get("x-content-type-options"),"nosniff");assert.equal(headers.get("x-powered-by"),null);
+  }
   const sitemap=await (await fetch(origin+"/sitemap.xml")).text();
   result.sitemapEntries=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
   for(const entry of result.sitemapEntries){const u=new URL(entry);assert.equal(u.origin,"https://joynjoyy.com");assert(routes.includes(u.pathname));}
-  await Promise.all(Array.from({length:3},async()=>{const p=await c.newPage();p.on("pageerror",e=>result.runtime.push({url:p.url(),error:e.message}));while(cursor<routes.length)await inspect(p,routes[cursor++]);await p.close();}));
+  await Promise.all(Array.from({length:3},async()=>{const p=await c.newPage();p.on("pageerror",e=>result.runtime.push({url:p.url(),error:e.message}));p.on("console",m=>{if(/Content Security Policy/i.test(m.text()))result.runtime.push({url:p.url(),error:m.text()});});while(cursor<routes.length)await inspect(p,routes[cursor++]);await p.close();}));
   const ids=new Map(result.links.map(r=>[r.route,new Set(r.ids)]));const unique=new Set();
   for(const page of result.links)for(const l of page.links){unique.add(l);const [to,hash]=l.split("#");const target=ids.get(to)||ids.get(to+"/");if(!target || (hash&&!target.has(hash)&&![...target].some(id=>id.endsWith("-tab-"+hash))))result.broken.push({from:page.route,link:l});}
   const listed=new Set(result.sitemapEntries.map(e=>new URL(e).pathname));
@@ -216,6 +221,7 @@ async function lab(browser,w){
     assert.equal(/noindex/.test(tag??""),!open||!listed.has(route),"search tag on "+route);
     if(listed.has(route)){assert.equal(canonical,"https://joynjoyy.com"+route);assert(fs.existsSync("public"+new URL(share).pathname),"sharing picture of "+route);}
   }
+  assert.deepEqual(result.runtime,[],"page errors");
   result.uniqueLocalDestinations=unique.size;delete result.links;
   if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
