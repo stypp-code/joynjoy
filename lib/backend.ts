@@ -13,7 +13,7 @@ export type Trouble = "offline" | "unreachable" | "slow" | "signed-out" | "refus
 
 export class BackendError extends Error {
   readonly trouble: Trouble;
-  /** The server's own words. Compare them; do not show them. */
+  /** The server's own words. Compare them, but show only what explain() returns. */
   readonly reason: string;
   constructor(trouble: Trouble, reason = "") {
     super(trouble);
@@ -22,9 +22,16 @@ export class BackendError extends Error {
   }
   /** The server may have done what was asked, so the same request must not simply be sent again. */
   get uncertain() {
+    if (this.reason === noPrices) return false;
     return this.trouble === "unreachable" || this.trouble === "slow" || this.trouble === "unavailable";
   }
 }
+
+// The server's fixed reasons for refusing a booking. It stops before saving anything.
+const noPrices = "Pricing information is unavailable. Please try again later.";
+const couponReasons = ["This coupon has expired.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25."];
+/** These are written for customers, so they are shown as they are. An older server answers with a general error instead. */
+const showable = [...couponReasons, "Please choose a visit date.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
 
 const words: Record<Trouble, string> = {
   offline: "You are offline. Check your connection and try again.",
@@ -36,7 +43,10 @@ const words: Record<Trouble, string> = {
 };
 
 /** What to tell the customer. */
-export const explain = (error: unknown) => words[error instanceof BackendError ? error.trouble : "unavailable"];
+export function explain(error: unknown) {
+  if (!(error instanceof BackendError)) return words.unavailable;
+  return showable.includes(error.reason) ? error.reason : words[error.trouble];
+}
 
 type Json = Record<string, unknown>;
 const isJson = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -167,6 +177,7 @@ export async function findCoupon(code: string): Promise<Coupon | null> {
 
 const dayFull = "Booking capacity exceeded for the selected date. Please try a different date.";
 export const isDayFull = (error: unknown) => error instanceof BackendError && error.reason === dayFull;
+export const isCouponRefused = (error: unknown) => error instanceof BackendError && couponReasons.includes(error.reason);
 
 export type NewBooking = {
   /** yyyy-mm-dd */
@@ -181,12 +192,15 @@ export type NewBooking = {
   pincode: string;
 };
 
+const statuses = ["pending", "success", "failure", "refund-initiated"] as const;
+export type BookingStatus = (typeof statuses)[number] | "other";
+
 /** Every amount is the server's own. */
 export type SavedBooking = {
   reference: string;
   /** DD/MM/YY, as the server keeps it. */
   date: string;
-  status: "pending" | "success" | "failure";
+  status: BookingStatus;
   ticketCount: number;
   tickets: number | null;
   discount: number | null;
@@ -200,12 +214,11 @@ export type SavedBooking = {
 function savedBooking(v: unknown): SavedBooking {
   const b = object(v);
   const total = money(b.totalAmount) ?? money(b.amount);
-  const status = b.payment_status;
-  if (!text(b.bookingId) || total === null || (status !== "pending" && status !== "success" && status !== "failure")) throw new BackendError("unavailable");
+  if (!text(b.bookingId) || total === null) throw new BackendError("unavailable");
   return {
     reference: text(b.bookingId),
     date: text(b.bookingDate),
-    status,
+    status: statuses.find((s) => s === b.payment_status) ?? "other",
     ticketCount: isJson(b.ticketMeta) ? (money(b.ticketMeta.totalTicketCount) ?? 0) : 0,
     tickets: money(b.totalAmountBeforeDiscount),
     discount: money(b.discountAmount),

@@ -68,7 +68,7 @@ export async function startMock(port = 0) {
 
   function book(b) {
     const s = mock.state;
-    if (typeof b.bookingDate !== "string" || !/^\d\d\/\d\d\/\d\d$/.test(b.bookingDate)) throw fail(500, "Booking operation failed");
+    if (typeof b.bookingDate !== "string" || !/^\d\d\/\d\d\/\d\d$/.test(b.bookingDate)) throw fail(400, "Please choose a visit date.");
     const [d, m, y] = b.bookingDate.split("/").map(Number);
     const day = new Date(2000 + y, m - 1, d);
     if (s.fullDays.has(b.bookingDate) || s.bookings.filter((x) => x.bookingDate === b.bookingDate && x.status === 1).length >= s.settings.maxCount) throw fail(400, dayFull);
@@ -79,9 +79,9 @@ export async function startMock(port = 0) {
     let tickets = before, discount;
     const coupon = b.couponCode !== null && s.coupons.find((c) => c.couponCode === b.couponCode && c.status === 1);
     if (coupon) {
-      if (coupon.usedUp) throw fail(500, "Booking operation failed");
+      if (coupon.usedUp) throw fail(400, "This coupon has expired.");
       if (count >= coupon.minTickets) {
-        if (coupon.startDate && coupon.endDate && (day < coupon.startDate || day > coupon.endDate)) throw fail(500, "Booking operation failed");
+        if (coupon.startDate && coupon.endDate && (day < coupon.startDate || day > coupon.endDate)) throw fail(400, "This coupon is not valid for the selected booking date.");
         discount = (tickets * coupon.percentage) / 100;
         tickets -= discount;
       }

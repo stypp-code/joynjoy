@@ -1,22 +1,18 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tickets, inr, type TicketType } from "@/content/prices";
 import { outsideFoodNote } from "@/content/dining";
-import { seasons } from "@/content/seasons";
 import { offersNote } from "@/content/offers";
 import { pickupNote } from "@/content/shop";
 import { whatsappLink } from "@/lib/whatsapp";
-import { Stepper, Counter, Toggle } from "../Stepper";
-import { Button } from "../Button";
+import { Counter, Toggle } from "../Stepper";
 import { Field } from "../forms";
 import { RefundBlock } from "../PriceLadder";
 import { Icon } from "../Slot";
-import { ArrowLeft } from "../glyphs";
-
-const steps = ["Date", "Tickets", "Extras", "Your details"];
+import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useStartingCounts, useSteps, useToday } from "./parts";
 
 /** Shop items that can be pre-ordered and collected at the park (prices from the park's list). */
 const shopExtras = [
@@ -31,65 +27,23 @@ const parkExtras = [
   { id: "band", label: "Prepaid wrist band", note: "Refundable deposit, balance refunded on return", icon: "wrist-band" },
 ];
 
-const clampInt = (v: string | null, d: number) => {
-  const n = Number.parseInt(v ?? "", 10);
-  return Number.isFinite(n) && n >= 0 && n <= 30 ? n : d;
-};
-
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-/** Season and hours for a yyyy-mm-dd date (weekends are Saturday and Sunday). */
-function hoursFor(value: string) {
-  const [y, m, d] = value.split("-").map(Number);
-  if (!y || !m || !d) return null;
-  const date = new Date(y, m - 1, d);
-  if (iso(date) !== value) return null;
-  const md = m * 100 + d;
-  const season = md >= 301 && md <= 615 ? seasons[0] : md >= 616 && md <= 930 ? seasons[1] : seasons[2];
-  const weekend = date.getDay() === 0 || date.getDay() === 6;
-  return {
-    label: date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
-    season: season.name,
-    weekend,
-    hours: weekend ? season.weekend : season.weekday,
-  };
-}
-
-const shadow = "shadow-[0_12px_32px_rgb(11_31_77/0.08)]";
-
-function listenForVisitDate(refresh: () => void) {
-  window.addEventListener("focus", refresh);
-  return () => window.removeEventListener("focus", refresh);
-}
-
-function listenForQuery(refresh: () => void) {
-  window.addEventListener("popstate", refresh);
-  return () => window.removeEventListener("popstate", refresh);
-}
-
 export function BookingFlow() {
   const router = useRouter();
-  // Read from the address bar, not useSearchParams, so the form itself is in the prerendered page.
-  const search = useSyncExternalStore(listenForQuery, () => window.location.search, () => "");
-  const top = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const [step, setStep] = useState(0);
+  const { top, step, go } = useSteps();
   const [date, setDate] = useState("");
-  const query = new URLSearchParams(search);
+  const starting = useStartingCounts();
   const [picked, setPicked] = useState<Partial<Record<TicketType, number>>>({});
   const counts: Record<TicketType, number> = {
-    adult: clampInt(query.get("adults"), 2),
-    child: clampInt(query.get("children"), 0),
-    senior: 0,
-    disabled: 0,
+    ...starting,
     ...picked,
   };
   const [extras, setExtras] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
 
-  const today = useSyncExternalStore(listenForVisitDate, () => iso(new Date()), () => "");
+  const today = useToday();
   const info = date ? hoursFor(date) : null;
   const count = Object.values(counts).reduce((a, b) => a + b, 0);
   const ticketTotal = tickets.reduce((sum, t) => sum + counts[t.id] * t.price, 0);
@@ -98,19 +52,8 @@ export function BookingFlow() {
   const shopTotal = chosenShop.reduce((s, e) => s + e.price, 0);
   const total = ticketTotal + shopTotal;
 
-  const tomorrow = today ? new Date(today + "T12:00:00") : null;
-  tomorrow?.setDate(tomorrow.getDate() + 1);
-  const dateError = date && !info ? "Enter a valid visit date." : date && today && date < today ? "Pick today or a later date." : undefined;
+  const dateError = dateProblem(date, today);
   const canContinue = step === 0 ? !!date && !dateError : step === 1 ? count > 0 : true;
-
-  const go = (n: number) => {
-    setStep(n);
-    requestAnimationFrame(() => {
-      const heading = top.current?.querySelector<HTMLElement>("[data-booking-step]:not([hidden]) h2");
-      heading?.focus({ preventScroll: true });
-      top.current?.scrollIntoView({ behavior: "instant", block: "start" });
-    });
-  };
 
   const send = () => {
     if (sending) return;
@@ -152,60 +95,10 @@ export function BookingFlow() {
       else send();
     }
   };
-  const primaryLabel = step < 3 ? "Continue" : "Request booking";
-
   // ---------- step bodies ----------
-  const stepDate = (
-    <div className="space-y-6">
-      <div>
-        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">Pick your day</h2>
-        <p className="mt-1 text-[16px] text-slate">The park is open all year. Hours change with the season.</p>
-      </div>
-      <div className={`rounded-card bg-white p-4 md:p-5 ${shadow}`}>
-        <label htmlFor="visit-date" className="mb-1.5 block text-[16px] font-extrabold">
-          Visit date
-        </label>
-        <input
-          id="visit-date"
-          type="date"
-          required
-          min={today || undefined}
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          aria-invalid={dateError ? true : undefined}
-          aria-describedby="visit-date-msg"
-          className="block min-h-[52px] w-full rounded-tile border-2 border-navy/15 bg-white px-4 text-[17px] focus:border-teal aria-[invalid=true]:border-coral"
-        />
-        {today && tomorrow && (
-          <div className="booking-dates" role="group" aria-label="Quick visit dates">
-            <button type="button" aria-pressed={date === today} onClick={() => setDate(today)}>Today</button>
-            <button type="button" aria-pressed={date === iso(tomorrow)} onClick={() => setDate(iso(tomorrow))}>Tomorrow</button>
-          </div>
-        )}
-        <div id="visit-date-msg" aria-live="polite" className="mt-3 min-h-6">
-          {dateError ? (
-            <p className="border-l-4 border-coral pl-2 text-[15px] font-bold text-coral-ink">{dateError}</p>
-          ) : info ? (
-            <p className="flex items-start gap-2 rounded-tile bg-teal/20 p-3 text-[16px] font-bold">
-              <Icon name="clock" size={22} className="mt-0.5" />
-              <span>
-                {info.label}: open {info.hours} ({info.season}, {info.weekend ? "weekend" : "weekday"} hours).
-              </span>
-            </p>
-          ) : (
-            <p className="text-[15px] text-slate">Pick a date to see that day&rsquo;s hours.</p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
   const stepTickets = (
     <div className="space-y-6">
-      <div>
-        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">How many are coming?</h2>
-        <p className="mt-1 text-[16px] text-slate">The same price on weekdays and weekends.</p>
-      </div>
+      <StepHeading title="How many are coming?">The same price on weekdays and weekends.</StepHeading>
       <ul className={`divide-y divide-navy/10 rounded-card bg-white ${shadow}`}>
         {tickets.map((t) => (
           <li key={t.id} className="booking-ticket p-4 md:p-5">
@@ -230,10 +123,7 @@ export function BookingFlow() {
 
   const stepExtras = (
     <div className="space-y-6">
-      <div>
-        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">Add extras</h2>
-        <p className="mt-1 text-[16px] text-slate">All optional. {outsideFoodNote}</p>
-      </div>
+      <StepHeading title="Add extras">All optional. {outsideFoodNote}</StepHeading>
       <fieldset className={`rounded-card bg-white p-4 md:p-5 ${shadow}`}>
         <legend className="sr-only">Shop items</legend>
         <p className="font-splash text-[22px] uppercase">Shop pre-order</p>
@@ -302,10 +192,7 @@ export function BookingFlow() {
       }}
       className="space-y-6"
     >
-      <div>
-        <h2 tabIndex={-1} className="font-splash text-[30px] leading-none uppercase">Your details</h2>
-        <p className="mt-1 text-[16px] text-slate">Your booking opens in WhatsApp, ready to send. Our team confirms it and how to pay.</p>
-      </div>
+      <StepHeading title="Your details">Your booking opens in WhatsApp, ready to send. Our team confirms it and how to pay.</StepHeading>
       <div className={`grid gap-5 rounded-card bg-white p-4 md:p-5 ${shadow}`}>
         <Field label="Name for the booking" name="name" autoComplete="name" required error={errors.name} />
         <Field label="Mobile number" name="phone" type="tel" inputMode="tel" autoComplete="tel" required hint="Our team replies on WhatsApp on this number." error={errors.phone} />
@@ -318,7 +205,7 @@ export function BookingFlow() {
     </form>
   );
 
-  const bodies = [stepDate, stepTickets, stepExtras];
+  const bodies = [<DateStep key="date" date={date} setDate={setDate} today={today} problem={dateError} />, stepTickets, stepExtras];
 
   // ---------- summary ----------
   const summary = (
@@ -366,53 +253,24 @@ export function BookingFlow() {
   );
 
   return (
-    <div ref={top} className="booking-steps scroll-mt-28">
-      <Stepper steps={steps} current={step} onSelect={go} className="booking-progress mb-6" />
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
-        <div className="min-w-0">
-          {step > 0 ? (
-            <button
-              type="button"
-              onClick={() => go(step - 1)}
-              className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-navy/15 bg-white px-4 font-extrabold hover:border-teal hover:bg-teal/15"
-            >
-              <ArrowLeft /> Back to {steps[step - 1].toLowerCase()}
-            </button>
-          ) : (
-            <Link href="/tickets/" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-navy/15 bg-white px-4 font-extrabold hover:border-teal hover:bg-teal/15">
-              <ArrowLeft /> Back to tickets and timings
-            </Link>
-          )}
-          {step < 3 && <div data-booking-step>{bodies[step]}</div>}
-          <div data-booking-step hidden={step !== 3}>{stepDetails}</div>
-          <div className="mt-8 hidden lg:block">
-            <Button size="lg" arrow onClick={primary} disabled={!canContinue} loading={sending}>
-              {primaryLabel}
-            </Button>
-          </div>
-        </div>
-        <aside className="hidden lg:sticky lg:top-28 lg:block" aria-label="Order summary">
-          {summary}
-        </aside>
-      </div>
-
-      {/* Phone and tablet: summary at the end, total and main button pinned to the bottom */}
-      <div className="mt-8 lg:hidden">{summary}</div>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(11_31_77/0.08)] lg:hidden">
-        <div className="mx-auto flex max-w-content items-center justify-between gap-3">
-          <div className="shrink-0">
-            <p className="text-[14px] font-extrabold text-slate">
-              Total · {count} ticket{count === 1 ? "" : "s"}
-            </p>
-            <p aria-live="polite" className="font-splash text-[28px] leading-none">
-              {inr(total)}
-            </p>
-          </div>
-          <Button size="md" arrow={step < 3} onClick={primary} disabled={!canContinue} loading={sending} className="min-w-0 px-5">
-            {step < 3 ? "Continue" : "Request booking"}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <BookingFrame
+      top={top}
+      step={step}
+      go={go}
+      body={bodies[step]}
+      details={stepDetails}
+      summary={summary}
+      bar={
+        <>
+          <p className="text-[14px] font-extrabold text-slate">
+            Total · {count} ticket{count === 1 ? "" : "s"}
+          </p>
+          <p aria-live="polite" className="font-splash text-[28px] leading-none">
+            {inr(total)}
+          </p>
+        </>
+      }
+      action={{ last: "Request booking", onClick: primary, disabled: !canContinue, loading: sending }}
+    />
   );
 }

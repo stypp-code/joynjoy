@@ -103,7 +103,9 @@ async function screen(page, name) {
 }
 
 const fill = async (page, values) => { for (const [label, value] of Object.entries(values)) await page.locator("main").getByLabel(label).first().fill(value); };
-const press = (page, name) => page.getByRole("button", { name, exact: true }).filter({ visible: true }).first().click();
+/** The button a visitor sees. Forms also have a hidden one, for the Enter key. */
+const seen = (page, name) => page.getByRole("button", { name, exact: true }).and(page.locator("button:not(.sr-only)")).filter({ visible: true });
+const press = (page, name) => seen(page, name).first().click();
 const asha = { Email: "asha@example.test", Password: "Mock-pass-1" };
 const ravi = { Email: "ravi@example.test", Password: "Mock-pass-2" };
 const token = (page) => page.evaluate(() => sessionStorage.getItem("joynjoyy-session"));
@@ -134,6 +136,7 @@ const parts = {
     await see("still logged in after a reload", "Hello, Asha Mock");
     await page.goto(origin + "/login/");
     await page.waitForURL("**/account/");
+    await see("a logged-in visitor skips the login page", "Hello, Asha Mock");
     mock.state.customers[0].session = "mock-session-somewhere-else";
     await page.reload();
     await see("an ended session is explained", "Your login has ended");
@@ -268,6 +271,8 @@ const parts = {
       for (let n = fault.drop ? 2 : 1; n > 0; n--) mock.state.faults.push({ path: "/customer/login", ...fault });
       await attempt();
       await see(`login with ${JSON.stringify(fault)}`, words);
+      // The server still finishes a slow login, and that ends any login made before it. Let it finish first.
+      if (fault.delay) await page.waitForTimeout(fault.delay);
     }
     await attempt();
     await see("login works after the faults", "JOYNMOCK");
@@ -308,6 +313,260 @@ const parts = {
     await finish();
   },
 };
+
+/** Made-up booking details, and a weekday and a weekend day well ahead. */
+const guest = { "Name for the booking": "Dev Mock", "Mobile number": "90000 00007", Email: "dev@example.test", "PIN code": "581335" };
+const ahead = (weekend) => { const d = new Date(Date.now() + 20 * 86_400_000); while ([0, 6].includes(d.getDay()) !== weekend) d.setDate(d.getDate() + 1); return new Intl.DateTimeFormat("en-CA").format(d); };
+const asServer = (date) => date.split("-").reverse().map((x) => x.slice(-2)).join("/");
+const next = (page) => press(page, "Continue");
+async function toDetails(page, date) {
+  await page.getByLabel("Visit date", { exact: true }).fill(date);
+  await next(page);
+  await page.getByRole("heading", { name: "How many are coming?" }).waitFor();
+  await next(page);
+  await page.getByRole("heading", { name: "Add extras" }).waitFor();
+}
+
+Object.assign(parts, {
+  async "booking"() {
+    const { page, mock, see, sent, text, finish } = await visitor("booking", { direct: false });
+    const [weekday, weekend] = [ahead(false), ahead(true)];
+    await page.goto(origin + "/book/?adults=2&children=1");
+    await page.getByLabel("Visit date", { exact: true }).fill("2020-01-01");
+    await see("a past date is refused", "Pick today or a later date.");
+    await page.getByLabel("Visit date", { exact: true }).fill(weekend);
+    await next(page);
+    await see("weekend price from the server", "₹922 each");
+    await press(page, "Back to date");
+    await page.getByLabel("Visit date", { exact: true }).fill(weekday);
+    await next(page);
+    await see("weekday price from the server", "₹811 each");
+    await see("every ticket type has its own price", "₹645 each");
+    await next(page);
+    await page.getByText("Mock meals").click();
+    await page.getByRole("button", { name: "One more Mock veg meal" }).click();
+    await page.getByRole("button", { name: "One more Mock swim cap" }).click();
+    await page.getByRole("button", { name: "One more Mock T-shirt, size M" }).dblclick();
+    await see("extras use the server's prices", "₹222 each");
+    await fill(page, { "Coupon code": "mockten" });
+    await press(page, "Use coupon");
+    await see("a good coupon", "MOCKTEN added: 10% off tickets");
+    check("no total is shown before the server gives one", !/₹789|₹636|₹2,277/.test(await text()) && !/\bTotal\b/.test(await text()), await text());
+    await next(page);
+    await press(page, "Save booking");
+    await see("missing details are explained", "Enter your 6-digit PIN code.");
+    await fill(page, { ...guest, "Mobile number": "12345", Email: "wrong" });
+    await press(page, "Save booking");
+    await see("a wrong phone number is explained", "Enter a 10-digit Indian mobile number");
+    check("nothing is sent before the details are right", !sent("/ticket-booking").length);
+    await fill(page, guest);
+    mock.state.faults.push({ path: "/ticket-booking/create", delay: 400 });
+    await seen(page, "Save booking").first().evaluate((b) => { for (let i = 0; i < 5; i++) b.click(); });
+    await page.keyboard.press("Enter");
+    await see("the booking is saved", "Your booking is saved");
+    const [q, ...more] = sent("/ticket-booking/create");
+    check("five clicks and Enter send one booking", !more.length && mock.state.bookings.length === 2, more.length + 1);
+    check("the booking uses the agreed fields", JSON.stringify(q?.body) === JSON.stringify({
+      bookingDate: asServer(weekday), adult: 2, child: 1, senior: 0, disabled: 0,
+      food: [{ foodId: mock.state.foods[0]._id, foodName: "Mock veg meal", foodCategory: mock.state.groups[0]._id, count: 1 }],
+      merchandise: [{ merchandiseId: mock.state.merchandise[0]._id, merchandiseName: "Mock swim cap", merchandiseType: "Caps", count: 1, size: null }, { merchandiseId: mock.state.merchandise[1]._id, merchandiseName: "Mock T-shirt", merchandiseType: "Clothing", count: 2, size: "M" }],
+      couponCode: "MOCKTEN", fullName: "Dev Mock", phoneNumber: "9000000007", email: "dev@example.test", pincode: "581335",
+    }), JSON.stringify(q?.body));
+    const saved = mock.state.bookings.at(-1), money = (n) => "₹" + Number(n).toLocaleString("en-IN", Number.isInteger(Number(n)) ? {} : { minimumFractionDigits: 2 });
+    const shown = await text();
+    for (const [name, value] of Object.entries({ reference: saved.bookingId, tickets: money(saved.totalAmountBeforeDiscount), discount: "−" + money(saved.discountAmount), food: money(saved.foodTotal), shop: money(saved.merchadiseTotal), "before tax": money(saved.totalBeforeTax), GST: money(saved.gstAmount), total: money(saved.totalAmount) })) check(`the server's ${name} is shown`, shown.includes(value), `${value} not in ${shown}`);
+    check("it stops before payment with a clear message", shown.includes("It is not paid yet. Online payment is not open.") && shown.includes("Nothing has been charged"), shown);
+    check("the address holds no booking", page.url() === origin + "/book/?adults=2&children=1", page.url());
+    check("no personal detail is kept in the tab", await page.evaluate(() => !/Dev Mock|9000000007|dev@example|581335/.test(JSON.stringify(sessionStorage))));
+    await page.reload();
+    await see("a reload shows the same booking", saved.bookingId);
+    check("a reload sends nothing again", sent("/ticket-booking/create").length === 1);
+    await press(page, "Make another booking");
+    await see("another booking is a clear choice", "Pick your day");
+    await finish();
+  },
+  async "booking limits and coupons"() {
+    const { page, mock, see, sent, finish } = await visitor("booking limits and coupons");
+    const day = ahead(false), other = ahead(true);
+    const closed = new Date(Date.now() + 40 * 86_400_000), closedDay = new Intl.DateTimeFormat("en-CA").format(closed);
+    Object.assign(mock.state.settings, { activeStatus: false, startDate: closed.getTime(), endDate: closed.getTime() + 86_400_000 });
+    mock.state.fullDays.add(asServer(day));
+    await page.goto(origin + "/book/");
+    await page.getByLabel("Visit date", { exact: true }).fill(closedDay);
+    await see("a closed date is refused", "not taking bookings for this date");
+    check("a closed date cannot continue", await seen(page, "Continue").first().isDisabled());
+    await toDetails(page, day);
+    for (const [code, words] of [["NOSUCHCODE", "does not exist, or it has ended"], ["MOCKOLD", "This coupon has ended."], ["MOCKGROUP", "needs at least 10 tickets"]]) {
+      await fill(page, { "Coupon code": code });
+      await press(page, "Use coupon");
+      await see(`coupon ${code}`, words);
+      const stuck = await seen(page, "Continue").first().isDisabled();
+      check(`coupon ${code} ${code === "NOSUCHCODE" ? "is not used" : "must be removed first"}`, stuck === (code !== "NOSUCHCODE"));
+    }
+    await press(page, "Remove MOCKGROUP");
+    await next(page);
+    await fill(page, guest);
+    await press(page, "Save booking");
+    await see("a full day asks for another date", "This day is full. Pick another day.");
+    check("a full day is asked once, and nothing is saved", sent("/ticket-booking/create").length === 1 && mock.state.bookings.length === 1);
+    await toDetails(page, other);
+    await next(page);
+    check("the details are kept", (await page.getByLabel("Name for the booking").inputValue()) === "Dev Mock" && (await page.getByLabel("PIN code").inputValue()) === "581335");
+    check("the new date is not sent by itself", sent("/ticket-booking/create").length === 1);
+    await press(page, "Save booking");
+    await see("the new date is saved", "Your booking is saved");
+    await see("the weekend total from the server", "₹1,844");
+    await press(page, "Make another booking");
+    // A coupon that is used up between the check and the booking.
+    await toDetails(page, other);
+    await fill(page, { "Coupon code": "MOCKUSED" });
+    await press(page, "Use coupon");
+    await see("coupon still looks fine", "MOCKUSED added");
+    await next(page);
+    await fill(page, guest);
+    await press(page, "Save booking");
+    await see("a coupon refused by the server is explained", "This coupon has expired. It was removed from your booking.");
+    const tries = sent("/ticket-booking/create").length;
+    await next(page);
+    check("the details are kept after a refused coupon", (await page.getByLabel("Name for the booking").inputValue()) === "Dev Mock");
+    check("nothing is sent again by itself", sent("/ticket-booking/create").length === tries);
+    await press(page, "Save booking");
+    await see("saved without the coupon", "Your booking is saved");
+    check("the coupon is not sent again", sent("/ticket-booking/create").at(-1).body.couponCode === null);
+    await press(page, "Make another booking");
+    mock.state.settings.maxCount = 0;
+    await page.reload();
+    await see("a limit of 0 closes booking", "not taking online bookings");
+    await finish();
+  },
+  async "booking faults"() {
+    const { page, context, mock, see, sent, finish } = await visitor("booking faults");
+    const day = ahead(false);
+    mock.state.faults.push({ path: "/settings", status: 503 });
+    await page.goto(origin + "/book/");
+    await see("no prices, no booking", "Online booking is closed right now");
+    mock.state.faults.push({ path: "/merchandise", status: 500 });
+    await press(page, "Try again");
+    await see("booking opens again", "Pick your day");
+    await toDetails(page, day);
+    await see("extras can fail alone", "You can continue without them");
+    await next(page);
+    await fill(page, guest);
+    await context.setOffline(true);
+    await press(page, "Save booking");
+    await see("offline is explained", "You are offline");
+    check("offline sends nothing", !sent("/ticket-booking").length);
+    await context.setOffline(false);
+    mock.state.faults.push({ path: "/ticket-booking/create", status: 400, message: "Mock refusal" });
+    await press(page, "Save booking");
+    await see("a refusal keeps the form", "did not accept this");
+    mock.state.faults.push({ path: "/ticket-booking/create", status: 400, message: "Some details are not valid. Please check them and try again." });
+    await press(page, "Save booking");
+    await see("the server's own reason is shown", "Some details are not valid. Please check them and try again.");
+    mock.state.faults.push({ path: "/ticket-booking/create", status: 500, message: "Pricing information is unavailable. Please try again later." });
+    await press(page, "Save booking");
+    await see("no prices means nothing was saved", "not available right now");
+    for (const [name, fault] of [["saved, then an error", { status: 500, afterSaving: true }], ["a reply that never comes", { delay: 2500 }], ["a page that is not the backend", { html: true }]]) {
+      const before = sent("/ticket-booking/create").length;
+      mock.state.faults.push({ path: "/ticket-booking/create", ...fault });
+      await press(page, "Save booking");
+      await see(`${name}: check first`, "Your booking may already be saved");
+      check(`${name}: sent once`, sent("/ticket-booking/create").length === before + 1);
+      await page.reload();
+      await see(`${name}: the warning stays after a reload`, "Your booking may already be saved");
+      check(`${name}: still sent once`, sent("/ticket-booking/create").length === before + 1);
+      await press(page, "Not saved, start again");
+      await toDetails(page, day);
+      await next(page);
+      await fill(page, guest);
+    }
+    mock.state.faults.push({ path: "/ticket-booking/create", delay: 700 });
+    await press(page, "Save booking");
+    await page.waitForTimeout(150);
+    await page.reload();
+    await see("leaving while it is being sent", "Your booking may already be saved");
+    await finish();
+  },
+  async "booking while logged in"() {
+    const { page, mock, see, finish } = await visitor("booking while logged in");
+    mock.state.bookings.push(...[["JOYNREFD", "refund-initiated"], ["JOYNNEWS", "a-later-status"]].map(([bookingId, payment_status]) => ({ ...mock.state.bookings[0], bookingId, payment_status })));
+    await page.goto(origin + "/login/");
+    await fill(page, asha);
+    await press(page, "Log in");
+    await see("logged in", "JOYNMOCK");
+    await see("a booking with a refund under way is shown", "Refund started");
+    await see("a status this site does not know is shown safely", "Ask the park");
+    await page.getByRole("link", { name: "Book another visit" }).click();
+    await page.waitForURL("**/book/");
+    await toDetails(page, ahead(false));
+    await next(page);
+    check("known details are filled in", (await page.getByLabel("Name for the booking").inputValue()) === "Asha Mock" && (await page.getByLabel("Email").first().inputValue()) === "asha@example.test");
+    await fill(page, { "PIN code": "581335" });
+    await press(page, "Save booking");
+    await see("saved", "Your booking is saved");
+    await page.locator("main").getByRole("link", { name: "My bookings" }).last().click();
+    await see("the new booking is under My bookings", mock.state.bookings.at(-1).bookingId);
+    await see("and it is not paid", "Not paid yet");
+    mock.state.customers[0].session = "mock-session-elsewhere";
+    await page.goto(origin + "/book/");
+    await press(page, "Make another booking");
+    await toDetails(page, ahead(false));
+    await next(page);
+    await see("an ended login is explained", "Your login has ended. You can still book here");
+    check("an ended login is cleared", !(await token(page)));
+    await finish();
+  },
+  async "booking screens"() {
+    const { page, see, finish } = await visitor("booking screens");
+    const day = ahead(false);
+    await page.goto(origin + "/book/");
+    await page.getByRole("button", { name: "Continue", exact: true }).first().waitFor({ state: "attached" });
+    await page.getByLabel("Visit date", { exact: true }).fill(day);
+    await screen(page, "booking 1 date");
+    await next(page);
+    await see("tickets", "How many are coming?");
+    await screen(page, "booking 2 tickets");
+    await next(page);
+    await page.getByText("Mock meals").click();
+    await page.getByRole("button", { name: "One more Mock veg meal" }).click();
+    await page.getByRole("button", { name: "One more Mock T-shirt, size M" }).click();
+    await fill(page, { "Coupon code": "MOCKTEN" });
+    await press(page, "Use coupon");
+    await see("coupon", "MOCKTEN added");
+    await screen(page, "booking 3 extras");
+    await next(page);
+    await fill(page, guest);
+    await screen(page, "booking 4 details");
+    await press(page, "Save booking");
+    await see("saved", "Your booking is saved");
+    await screen(page, "booking 5 saved not paid");
+    await finish();
+  },
+  async "booking notices"() {
+    const { page, mock, see, finish } = await visitor("booking notices");
+    const day = ahead(false);
+    mock.state.fullDays.add(asServer(day));
+    await page.goto(origin + "/book/");
+    await toDetails(page, day);
+    await next(page);
+    await fill(page, guest);
+    await press(page, "Save booking");
+    await see("full day", "This day is full");
+    await screen(page, "booking full day");
+    await toDetails(page, ahead(true));
+    await next(page);
+    mock.state.faults.push({ path: "/ticket-booking/create", status: 500 });
+    await press(page, "Save booking");
+    await see("unclear answer", "may already be saved");
+    await screen(page, "booking please check");
+    await press(page, "Not saved, start again");
+    mock.state.faults.push({ path: "/settings", status: 503 });
+    await page.reload();
+    await see("closed", "Online booking is closed right now");
+    await screen(page, "booking closed");
+    await finish();
+  },
+});
 
 const wanted = process.argv.slice(2);
 try {

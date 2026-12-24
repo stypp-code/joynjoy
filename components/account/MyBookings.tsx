@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { inr } from "@/content/prices";
 import { site } from "@/content/site";
-import { BackendError, explain, getAccount, type Account, type SavedBooking } from "@/lib/backend";
+import { BackendError, explain, getAccount, type Account, type BookingStatus } from "@/lib/backend";
 import { endSession, useSession } from "@/lib/session";
 import { Button } from "../Button";
 
-const statusWords: Record<SavedBooking["status"], { label: string; tone: string }> = {
+const statusWords: Record<BookingStatus, { label: string; tone: string }> = {
   success: { label: "Confirmed", tone: "bg-teal" },
   pending: { label: "Not paid yet", tone: "bg-sun" },
   failure: { label: "Payment not completed", tone: "bg-coral" },
+  "refund-initiated": { label: "Refund started", tone: "bg-line" },
+  other: { label: "Ask the park", tone: "bg-line" },
 };
 
 /** DD/MM/YY as a readable date, or as it was stored. */

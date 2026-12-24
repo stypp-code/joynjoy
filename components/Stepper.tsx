@@ -58,6 +58,7 @@ export function Counter({
   min = 0,
   max = 30,
   dark,
+  unit = "ticket",
 }: {
   value: number;
   onChange: (n: number) => void;
@@ -65,20 +66,23 @@ export function Counter({
   min?: number;
   max?: number;
   dark?: boolean;
+  /** What is counted, or "" when the label already says it. */
+  unit?: string;
 }) {
+  const thing = unit ? `${label.toLowerCase()} ${unit}` : label;
   const btn = cn(
     "grid size-12 place-items-center rounded-full border-2 transition active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-40",
     dark ? "border-white text-white hover:bg-white hover:text-navy" : "border-navy bg-white text-navy hover:bg-teal/20",
   );
   return (
-    <div className="flex items-center gap-2" role="group" aria-label={`${label} tickets`}>
-      <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`One less ${label.toLowerCase()} ticket`}>
+    <div className="flex items-center gap-2" role="group" aria-label={unit ? `${label} ${unit}s` : label}>
+      <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`One less ${thing}`}>
         <MinusGlyph />
       </button>
       <output aria-live="polite" className="w-8 text-center font-splash text-[26px] leading-none">
         {value}
       </output>
-      <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`One more ${label.toLowerCase()} ticket`}>
+      <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`One more ${thing}`}>
         <PlusGlyph />
       </button>
     </div>
