@@ -1,0 +1,422 @@
+/**
+ * Browser checks of this website joined to the backend's own code, on its local test server (test/local-server in the
+ * backend folder). Everyone in it is made up, it has no internet, and it forgets everything when it stops.
+ *
+ * 1. Start it as its own instructions say, and allow this website: -Website http://localhost:3300
+ * 2. Build: NEXT_PUBLIC_ONLINE_BOOKING=on NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:4600 npm run build
+ *    To test paying as well, add NEXT_PUBLIC_ONLINE_PAYMENT=on NEXT_PUBLIC_PAYMENT_HOSTS=payu-stand-in.invalid
+ * 3. With the same settings: node scripts/verify-joined.mjs [http://127.0.0.1:4600] [--only=part,part]
+ *
+ * Only addresses on this computer are accepted. The browser is kept from every other one, PayU included.
+ * --rehearse tries this script against joined-rehearsal.mjs when the backend is not there. That says nothing about it.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+
+const stop = (why) => { console.error(why); process.exit(2); };
+const options = process.argv.slice(2);
+const wanted = options.find((o) => o.startsWith("--only="))?.slice(7).split(",");
+const backend = (options.find((o) => !o.startsWith("--")) ?? "http://127.0.0.1:4600").replace(/\/$/, "");
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{4,5}$/.test(backend)) stop(`Refused: ${backend} is not an address on this computer, such as http://127.0.0.1:4600.`);
+const helper = `http://127.0.0.1:${+new URL(backend).port + 1}`; // its page with messages, codes and payments
+const website = "http://localhost:3300";
+const payHost = "payu-stand-in.invalid";
+const paying = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" && process.env.NEXT_PUBLIC_PAYMENT_HOSTS === payHost;
+
+const scripts = fs.readdirSync(".next/static", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(".next/static", f), "utf8")).join("\n");
+if (!scripts.includes(backend)) stop(`Refused: this build does not use ${backend}. Build it first, as described at the top of this file.`);
+
+const rehearsal = options.includes("--rehearse") ? await (await import("./joined-rehearsal.mjs")).rehearse({ backend, helper, website }) : null;
+const get = async (address) => (await fetch(address, { signal: AbortSignal.timeout(10_000) })).text();
+// Another program may use the same port, so look for the two names that only the local test server has.
+const marked = await Promise.all([get(helper + "/"), get(backend + "/settings")]).then(([a, b]) => a.includes("Local test server") && b.includes("Local test park"), () => false);
+if (!marked) stop(`Refused: the backend's local test server does not answer at ${backend}.`);
+const list = async (name) => JSON.parse(await get(`${helper}/${name}`));
+const tell = (what) => fetch(`${helper}/${what}`, { method: "POST" });
+const findStored = async (reference) => (await list("stored/bookings")).find((b) => b.bookingId === reference);
+await tell("reset");
+
+const load = createRequire(import.meta.url);
+const npx = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
+const installed = (name) => {
+  for (const c of [name, ...(fs.existsSync(npx) ? fs.readdirSync(npx).map((d) => path.join(npx, d, "node_modules", name)) : [])]) {
+    try { return load.resolve(c); } catch {}
+  }
+  throw Error(`Install ${name} first.`);
+};
+const shots = process.env.QA_OUTPUT;
+if (shots) fs.mkdirSync(shots, { recursive: true });
+let checks = 0, failed = 0;
+const check = (name, good, detail = "") => { checks++; if (!good) { failed++; console.log("FAIL", name, String(detail).replace(/\s+/g, " ").slice(0, 400)); } };
+
+const site = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3300"], { stdio: "ignore", windowsHide: true });
+for (let i = 0; i < 100; i++) { try { if ((await fetch(website + "/robots.txt")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
+if (site.exitCode !== null) stop("Refused: port 3300 is in use. Nothing was tested.");
+const browser = await load(process.env.PLAYWRIGHT_MODULE || installed("playwright-core"))[process.env.BROWSER || "chromium"].launch({ executablePath: process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE });
+
+/** A visitor with a browser of their own. `change` alters the next booking on its way, to get the server's own refusal. */
+async function visitor(part) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", locale: "en-IN", timezoneId: "Asia/Kolkata" });
+  const v = { change: null, outside: [], refused: [] };
+  await context.route("**/*", (r) => {
+    const q = r.request(), url = q.url();
+    if (url.startsWith(website + "/")) return r.continue();
+    if (url.startsWith(backend + "/")) {
+      if (!v.change || !url.endsWith("/ticket-booking/create") || q.method() !== "POST") return r.continue();
+      const body = { ...q.postDataJSON(), ...v.change };
+      v.change = null;
+      return r.continue({ postData: JSON.stringify(body) });
+    }
+    if (paying && q.isNavigationRequest() && url.startsWith(`https://${payHost}/`)) return r.fulfill({ contentType: "text/html", body: "<title>Stand-in payment page</title><h1>Stand-in payment page</h1>" });
+    v.outside.push(url);
+    return r.abort();
+  });
+  context.setDefaultTimeout(15_000);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => check(`${part}: no page error`, false, e.message));
+  page.on("console", (m) => check(`${part}: nothing is blocked`, !/Content Security Policy|CORS/i.test(m.text()), m.text()));
+  const main = page.locator("main");
+  return Object.assign(v, {
+    page,
+    text: () => main.innerText(),
+    see: async (name, words) => check(`${part}: ${name}`, await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false), await main.innerText().catch(() => "")),
+    fill: async (values) => { for (const [label, value] of Object.entries(values)) await main.getByLabel(label).first().fill(value); },
+    press: (name) => page.getByRole("button", { name, exact: true }).and(page.locator("button:not(.sr-only)")).filter({ visible: true }).first().click(),
+    picture: async (name) => { if (shots) await page.screenshot({ path: path.join(shots, `${name}.png`), fullPage: true }); },
+    finish: async () => { check(`${part}: only this computer is contacted`, !v.outside.length, v.outside.join()); await context.close(); },
+  });
+}
+
+/** The code in the newest WhatsApp message to this number that came after `since`. */
+async function codeFor(phone, since) {
+  for (let i = 0; i < 40; i++) {
+    const found = (await list("messages")).find((m) => m.code && m.to.endsWith(phone) && m.at >= since);
+    if (found) return found.code;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return "";
+}
+const wrong = (code) => (code === "111111" ? "222222" : "111111");
+const now = () => new Date().toISOString();
+
+const password = "Local-Customer-Test-1";
+const person = (name) => ({ Email: `${name}@example.invalid`, Password: password });
+const logIn = async (v, who) => { await v.page.goto(website + "/login/"); await v.fill(who); await v.press("Log in"); };
+const guest = { "Name for the booking": "Gopal Sample", "Mobile number": "90000 00301", Email: "gopal@example.invalid", "PIN code": "581334" };
+/** Each part books on days of its own. */
+const visitDay = (weeks, weekend = false) => { const d = new Date(Date.now() + (14 + weeks * 7) * 86_400_000); while ([0, 6].includes(d.getDay()) !== weekend) d.setDate(d.getDate() + 1); return new Intl.DateTimeFormat("en-CA").format(d); };
+const asServer = (date) => date.split("-").reverse().map((x) => x.slice(-2)).join("/");
+const next = async (v) => { await v.press("Continue"); await v.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); };
+async function toExtras(v, date, more = 0) {
+  await v.page.getByLabel("Visit date", { exact: true }).fill(date);
+  await next(v);
+  await v.page.getByRole("heading", { name: "How many are coming?" }).waitFor();
+  for (let i = 0; i < more; i++) await v.page.getByRole("button", { name: "One more adult ticket" }).click();
+  await next(v);
+  await v.page.getByRole("heading", { name: "Add extras" }).waitFor();
+}
+async function book(v, date, details = guest) {
+  await v.page.goto(website + "/book/");
+  await toExtras(v, date);
+  await next(v);
+  await v.fill(details);
+  await v.press("Save booking");
+}
+/** The number that the page shows for the booking that was just saved. */
+const reference = async (v) => /Booking number\s+(\w+)/.exec(await v.text())?.[1] ?? "";
+const amount = (b) => Number(b?.amount?.$numberDecimal ?? b?.amount);
+const planLeft = async (who) => (await list("stored/bookingssubscriptions")).find((p) => p.email === who.Email)?.bookingData.noOfTickets;
+
+const parts = {
+  async "prices"() {
+    const v = await visitor("prices");
+    await v.page.goto(website + "/tickets/");
+    for (const price of ["₹1,000", "₹1,200", "₹700", "₹900", "₹600", "₹800", "₹500"]) await v.see(`the server's ${price}`, price);
+    check("prices: none of the website's own", !/₹(789|636)\b/.test(await v.text()));
+    await v.picture("prices");
+    await v.finish();
+  },
+  async "sign-up"() {
+    const v = await visitor("sign-up");
+    const maya = { "Your name": "Maya Sample", Email: "maya@example.invalid", "Mobile number": "90000 00302" };
+    const form = async () => {
+      await v.page.goto(website + "/signup/");
+      await v.fill(maya);
+      await v.page.getByLabel(/^Password \(/).fill("Local-New-Test-1");
+      await v.page.getByLabel(/^Password again/).fill("Local-New-Test-1");
+      await v.press("Create account");
+    };
+    const since = now();
+    await form();
+    await v.see("asks for the code", "Enter your code");
+    const code = await codeFor("9000000302", since);
+    check("sign-up: the code was sent on WhatsApp", /^\d{6}$/.test(code));
+    await v.fill({ "6-digit code": wrong(code) });
+    await v.press("Check code");
+    await v.see("a wrong code is refused", "That code is not right");
+    await v.fill({ "6-digit code": code });
+    await v.press("Check code");
+    await v.see("finishes logged in", "Hello, Maya Sample");
+    await v.see("has no bookings", "No bookings yet.");
+    await v.press("Log out");
+    await form();
+    await v.see("the same email cannot sign up twice", "already has an account");
+    await v.finish();
+  },
+  async "login"() {
+    const v = await visitor("login");
+    await logIn(v, { ...person("asha"), Password: "Not-the-password" });
+    await v.see("a wrong password", "do not match an account");
+    await logIn(v, person("nobody"));
+    await v.see("an unknown email gets the same answer", "do not match an account");
+    await logIn(v, person("asha"));
+    await v.see("the customer's name", "Hello, Asha Sample");
+    for (const [code, words] of [["JOYNPAID", "Confirmed"], ["JOYNWAIT", "Not paid yet"], ["JOYNFAIL", "Payment not completed"]]) {
+      check(`login: ${code} is shown as "${words}"`, (await v.page.locator("main li", { hasText: code }).innerText().catch(() => "")).includes(words));
+    }
+    await v.picture("my-bookings");
+    await v.page.reload();
+    await v.see("a reload keeps the login", "Hello, Asha Sample");
+    await v.press("Log out");
+    await v.see("logged out", "Log in to see the bookings");
+    const since = now();
+    await logIn(v, person("newcustomer"));
+    await v.see("an account that is not checked yet asks for a code", "Enter your code");
+    await v.fill({ "6-digit code": await codeFor("0000000104", since) });
+    await v.press("Check code");
+    await v.see("the code logs in", "Hello, Nora Newcustomer");
+    await v.finish();
+  },
+  async "recovery"() {
+    const v = await visitor("recovery");
+    const who = person("fewtickets"), since = now();
+    await v.page.goto(website + "/forgot-password/");
+    await v.fill({ Email: "nobody@example.invalid" });
+    await v.press("Send code");
+    await v.see("an unknown email", "If this email has an account");
+    await v.press("Ask for a new code");
+    await v.fill({ Email: who.Email });
+    await v.press("Send code");
+    await v.see("a known email gets the same answer", "If this email has an account");
+    const code = await codeFor("0000000103", since);
+    check("recovery: the code was sent on WhatsApp", /^\d{6}$/.test(code));
+    await v.fill({ "Reset code": wrong(code) });
+    await v.page.getByLabel(/^New password \(/).fill("Local-Changed-Test-1");
+    await v.page.getByLabel(/^New password again/).fill("Local-Changed-Test-1");
+    await v.press("Change password");
+    await v.see("a wrong code changes nothing", "That code is not right");
+    await v.fill({ "Reset code": code });
+    await v.press("Change password");
+    await v.see("the password is changed", "Your password is changed");
+    await logIn(v, who);
+    await v.see("the old password stops working", "do not match an account");
+    await logIn(v, { ...who, Password: "Local-Changed-Test-1" });
+    await v.see("the new password works", "Hello, Fay Fewtickets");
+
+    // One ticket is left on this customer's plan, so the second one is to be paid.
+    await book(v, visitDay(1), { ...guest, Email: who.Email });
+    await v.see("a plan with one ticket left: saved", "Your booking is saved");
+    await v.see("a plan with one ticket left: says so", "Your prepaid plan covers some of these tickets.");
+    const saved = await findStored(await reference(v));
+    check("plan: one ticket is paid by the plan and one is not", amount(saved) === 1000 && saved.payment_status === "pending" && (await planLeft(who)) === 0, JSON.stringify([saved?.amount, await planLeft(who)]));
+    await v.finish();
+  },
+  async "booking"() {
+    const v = await visitor("booking");
+    const day = visitDay(2);
+    await v.page.goto(website + "/book/");
+    await toExtras(v, day);
+    await v.page.locator("summary", { hasText: /^Veg/ }).click();
+    check("booking: switched-off items are not sold", !(await v.text()).includes("Switched-off"));
+    await v.page.getByRole("button", { name: "One more Veg Sandwich" }).click();
+    await v.page.getByRole("button", { name: "One more Swim Cap, size Free size" }).click();
+    await v.fill({ "Coupon code": "LOCALTEN10" });
+    await v.press("Use coupon");
+    await v.see("a coupon", "LOCALTEN10 added: 10% off tickets");
+    await v.see("the coupon's own text, as words", "Only for the local test server.");
+    await next(v);
+    await v.fill(guest);
+    await v.press("Save booking");
+    await v.see("saved", "Your booking is saved");
+    // Two adults at 1000, less 10%, with food for 120 and a cap for 150.
+    await v.see("the server's total", "₹2,070");
+    await v.see(paying ? "it can be paid" : "payment is closed", paying ? "It is not paid yet." : "Online payment is not open.");
+    await v.picture("booking");
+    const code = await reference(v), saved = await findStored(code);
+    check("booking: the server stored the same", amount(saved) === 2070 && saved.payment_status === "pending" && saved.email === guest.Email && String(saved.bookingDate).includes(asServer(day)) && saved.ticketMeta.totalTicketCount === 2, JSON.stringify(saved));
+    await v.page.reload();
+    await v.see("a reload does not lose or repeat it", code);
+    check("booking: stored once", (await list("stored/bookings")).filter((b) => b.email === guest.Email && b.bookingId === code).length === 1);
+    await v.press("Make another booking");
+    await book(v, visitDay(2, true));
+    await v.see("a weekend: saved", "Your booking is saved");
+    await v.see("a weekend: its own price", "₹2,400");
+    await v.finish();
+  },
+  async "coupons"() {
+    const v = await visitor("coupons");
+    await v.page.goto(website + "/book/");
+    await toExtras(v, visitDay(3));
+    for (const [code, words] of [["NOSUCHCODE", "does not exist, or it has ended"], ["LOCALOFF30", "does not exist, or it has ended"], ["LOCALEND40", "This coupon has ended."], ["LOCALGRP20", "needs at least 5 tickets"]]) {
+      await v.fill({ "Coupon code": code });
+      await v.press("Use coupon");
+      await v.see(code, words);
+    }
+    await v.press("Back to tickets");
+    for (let i = 0; i < 3; i++) await v.page.getByRole("button", { name: "One more adult ticket" }).click();
+    await next(v);
+    await v.see("enough tickets for the group coupon", "LOCALGRP20 added: 20% off tickets");
+    await next(v);
+    await v.fill(guest);
+    await v.press("Save booking");
+    await v.see("the group coupon is taken off", "₹4,000");
+    await v.finish();
+  },
+  async "refusals"() {
+    // The page itself does not send these. The request is changed on its way, so that the real server refuses it.
+    const v = await visitor("refusals");
+    const off = (await list("stored/dinnings")).find((x) => x.name === "Switched-off Snack"), towel = (await list("stored/merchandises")).find((x) => x.name === "Switched-off Towel");
+    check("refusals: the switched-off items were found", off && towel);
+    await v.page.goto(website + "/book/");
+    await toExtras(v, visitDay(4));
+    await next(v);
+    await v.fill(guest);
+    const mine = async () => (await list("stored/bookings")).filter((b) => String(b.bookingDate).includes(asServer(visitDay(4)))).length;
+    for (const [change, words, moved] of [
+      [{ couponCode: "NOSUCHCODE" }, "This coupon code does not exist.", true],
+      [{ couponCode: "LOCALOFF30" }, "This coupon is not available.", true],
+      [{ couponCode: "LOCALEND40" }, "This coupon is not valid for the selected booking date.", true],
+      [{ food: [{ foodId: off?._id, foodName: "x", foodCategory: "x", count: 1 }] }, "One of the food items is not available. Please remove it and try again.", true],
+      [{ merchandise: [{ merchandiseId: towel?._id, merchandiseName: "x", merchandiseType: "x", count: 1, size: null }] }, "One of the merchandise items is not available. Please remove it and try again.", true],
+      [{ bookingDate: "01/01/26" }, "Please choose today or a later date."],
+      [{ adult: 0, child: 0, senior: 0, disabled: 0 }, "Please choose at least one ticket, in whole numbers."],
+    ]) {
+      v.change = change;
+      await v.press("Save booking");
+      await v.see(`"${words}"`, words);
+      if (moved) await next(v);
+    }
+    check("refusals: nothing was saved", (await mine()) === 0, await mine());
+    await v.press("Save booking");
+    await v.see("the untouched booking is saved", "Your booking is saved");
+    check("refusals: saved once", (await mine()) === 1, await mine());
+    await v.finish();
+  },
+  async "prepaid plan"() {
+    const v = await visitor("prepaid plan");
+    const who = person("planholder"), before = await planLeft(who);
+    await logIn(v, who);
+    await v.see("logged in", "Hello, Prem Planholder");
+    await book(v, visitDay(5), { ...guest, Email: who.Email });
+    await v.see("saved", "Your booking is saved");
+    await v.see("the plan pays", "Your prepaid plan covers it.");
+    await v.picture("prepaid-plan");
+    const saved = await findStored(await reference(v));
+    check("prepaid plan: stored as paid by the plan", amount(saved) === 0 && saved.payment_status === "success" && saved.isSubscriptionBooking === true, JSON.stringify(saved));
+    check("prepaid plan: two tickets are taken off", (await planLeft(who)) === before - 2, `${before} to ${await planLeft(who)}`);
+    await v.press("Make another booking");
+    await tell("whatsapp?answer=refused");
+    await book(v, visitDay(5), { ...guest, Email: who.Email });
+    await v.see("a message that is not sent does not undo the booking", "We could not send you a WhatsApp message");
+    await tell("whatsapp?answer=accepted");
+    await v.finish();
+    const other = await visitor("prepaid plan without a login");
+    const left = await planLeft(who);
+    await book(other, visitDay(5), { ...guest, Email: who.Email });
+    await other.see("someone else with that email pays", "₹2,000");
+    check("prepaid plan: it is not used without a login", (await planLeft(who)) === left);
+    await other.finish();
+  },
+  async "full day"() {
+    const v = await visitor("full day");
+    const day = visitDay(6), free = visitDay(7);
+    const on = async () => (await list("stored/bookings")).filter((b) => String(b.bookingDate).includes(asServer(day))).length;
+    const limit = JSON.parse(await get(backend + "/settings")).data.maxCount;
+    const one = (n) => fetch(backend + "/ticket-booking/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingDate: asServer(day), adult: 1, child: 0, senior: 0, disabled: 0, food: [], merchandise: [], couponCode: null, fullName: `Sample ${n}`, phoneNumber: "9000000303", email: `sample${n}@example.invalid`, pincode: "581334" }) }).then((r) => r.status);
+    const answers = [];
+    for (let n = 0; n < limit; n++) answers.push(await one(n));
+    check(`full day: ${limit} bookings fill the day`, answers.every((s) => s === 201) && (await on()) === limit, `${answers} ${await on()}`);
+    await book(v, day);
+    await v.see("another day is asked for", "This day is full. Pick another day.");
+    check("full day: nothing more is saved", (await on()) === limit, await on());
+    await v.picture("full-day");
+    await toExtras(v, free);
+    await next(v);
+    check("full day: the details are kept", (await v.page.getByLabel("PIN code").inputValue()) === guest["PIN code"]);
+    await v.press("Save booking");
+    await v.see("another day works", "Your booking is saved");
+    await v.finish();
+  },
+  async "unpaid booking and payment status"() {
+    const v = await visitor("unpaid");
+    const status = async (id) => JSON.parse(await get(`${backend}/payments/status/${id}`)).data;
+    const seeds = await list("stored/bookings");
+    // This customer has a prepaid plan that is not paid, so it must not be used.
+    const who = person("unpaidplan");
+    await logIn(v, who);
+    await v.see("logged in", "Hello, Uma Unpaidplan");
+    await book(v, visitDay(8), { ...guest, Email: who.Email });
+    await v.see("saved", "Your booking is saved");
+    await v.see("a plan that is not paid is not used", "₹2,000");
+    const code = await reference(v), saved = await findStored(code);
+    check("unpaid: the server says pending", (await status(saved._id)).status === "pending" && (await status(saved._id)).bookingId === code);
+    check("unpaid: its status tells nothing else", Object.keys(await status(saved._id)).sort().join() === "bookingId,status");
+    if (paying) {
+      const links = (await list("payments")).length;
+      await v.page.locator("main button", { hasText: /^Pay/ }).click();
+      await v.page.waitForURL(`https://${payHost}/**`, { timeout: 15_000 });
+      const [link] = await list("payments");
+      check("unpaid: one payment link for the exact total", (await list("payments")).length === links + 1 && Number(link.amount) === 2000 && link.udf.udf1 === saved._id && v.page.url() === link.link, JSON.stringify(link));
+      await v.page.goto(website + "/book/");
+      await v.see("back without a result", "If you have paid, do not pay again.");
+      await v.picture("unpaid-after-payu");
+      // The server cannot confirm any payment yet, whatever PayU's form says.
+      for (const answer of ["success", "failure"]) {
+        // PayU's own page is not here, so this script sends the form that it would send.
+        const reply = await fetch(backend + "/payments/callback", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ txnid: link.invoice, mihpayid: "LOCAL" + link.invoice, status: answer, amount: String(link.amount), ...link.udf }) });
+        const to = reply.headers.get("location") ?? "";
+        check(`unpaid: PayU's "${answer}" sends the visitor to this website`, reply.status === 302 && to.startsWith(website + "/") && to.includes(saved._id), `${reply.status} ${to}`);
+        await v.page.goto(to || website);
+        await v.see(`PayU's "${answer}" is not believed`, "Your payment is being checked");
+      }
+      check("unpaid: still pending on the server", (await status(saved._id)).status === "pending");
+    } else {
+      await v.see("payment is closed", "Online payment is not open.");
+      check("unpaid: no way to pay is offered", !(await v.page.locator("main button", { hasText: /^Pay/ }).count()));
+    }
+    await v.page.goto(website + "/account/");
+    await v.see("it is under My bookings", code);
+    check("unpaid: My bookings says that it is not paid", (await v.page.locator("main li", { hasText: code }).innerText()).includes("Not paid yet"));
+    for (const [name, words] of [["JOYNPAID", "This booking is paid"], ["JOYNFAIL", "This booking is not paid"], ["JOYNWAIT", "Your payment is being checked"]]) {
+      // Both addresses give the same answer: the stored status decides, not the word in the address.
+      for (const way of ["paymentsuccess", "paymentfailed"]) {
+        await v.page.goto(`${website}/${way}/${seeds.find((b) => b.bookingId === name)._id}`);
+        if (name === "JOYNWAIT") await v.page.waitForTimeout(500);
+        await v.see(`/${way}/ for ${name}`, words);
+      }
+      await v.picture(`payment-${name}`);
+    }
+    await v.page.goto(`${website}/paymentsuccess/${"f".repeat(24)}`);
+    await v.page.waitForTimeout(500);
+    await v.see("an unknown booking claims nothing", "Your payment is being checked");
+    await v.finish();
+  },
+};
+
+try {
+  // Two parts change what the others see, so they come last, one at a time: messages that fail, and 40 more bookings.
+  const chosen = Object.entries(parts).filter(([name]) => !wanted || wanted.some((w) => name.startsWith(w)));
+  const run = async ([name, part]) => { try { await part(); } catch (e) { check(`${name}: finished`, false, e.message); } };
+  const alone = ["prepaid plan", "full day"];
+  await Promise.all(chosen.filter(([name]) => !alone.includes(name)).map(run));
+  for (const part of chosen.filter(([name]) => alone.includes(name))) await run(part);
+} finally {
+  await browser.close();
+  site.kill();
+  await tell("reset").catch(() => {});
+  await rehearsal?.();
+}
+console.log(`${rehearsal ? "REHEARSAL, not the backend: " : ""}${checks} checks, ${failed} failed, payment ${paying ? "open" : "closed"}`);
+process.exit(failed ? 1 : 0);

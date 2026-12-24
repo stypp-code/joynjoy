@@ -707,6 +707,7 @@ Object.assign(parts, {
       check(`refused items: ${name}: nothing is saved or sent again`, mock.state.bookings.length === 1 && sent("/ticket-booking/create").length === tries + 1);
       await page.getByText("Loading food and shop items").waitFor({ state: "hidden" });
       check(`refused items: ${name}: it is out of the booking`, !(await text()).includes(gone), await text());
+      if (gone === "Mock veg meal") await screen(page, "refused item");
       await next(page);
       check(`refused items: ${name}: the details are kept`, (await page.getByLabel("PIN code").inputValue()) === "581335");
     };
