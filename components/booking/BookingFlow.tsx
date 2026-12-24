@@ -12,7 +12,7 @@ import { Counter, Toggle } from "../Stepper";
 import { Field } from "../forms";
 import { RefundBlock } from "../PriceLadder";
 import { Icon } from "../Slot";
-import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useStartingCounts, useSteps, useToday } from "./parts";
+import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useEarlyDate, useStartingCounts, useSteps, useToday } from "./parts";
 
 /** Shop items that can be pre-ordered and collected at the park (prices from the park's list). */
 const shopExtras = [
@@ -33,6 +33,7 @@ export function BookingFlow() {
 
   const { top, step, go } = useSteps();
   const [date, setDate] = useState("");
+  useEarlyDate(top, setDate);
   const starting = useStartingCounts();
   const [picked, setPicked] = useState<Partial<Record<TicketType, number>>>({});
   const counts: Record<TicketType, number> = {

@@ -190,6 +190,26 @@ async function touchCheck(browser) {
   } finally {await mobile.close();}
 }
 
+/** A date picked before the page's code arrives, as on a slow phone, must stay and reach the WhatsApp message. */
+async function slowPhone(browser) {
+  const c=await context(browser,{viewport:{width:390,height:844}});let arrive;const code=new Promise(r=>{arrive=r;});
+  await c.route(/\/_next\/static\/.*\.js/,async r=>{await code;await r.continue();});
+  await c.addInitScript(()=>{window.open=link=>{sessionStorage.setItem("qa-opened",String(link));return window;};});
+  const p=await c.newPage(),press=name=>p.getByRole("button",{name,exact:true}).filter({visible:true}).last().click();
+  try {
+    const day=new Intl.DateTimeFormat("en-CA").format(new Date(Date.now()+9*86_400_000));
+    await p.goto(origin+"/book/",{waitUntil:"commit"});await p.getByLabel("Visit date",{exact:true}).fill(day);arrive();
+    await p.getByText(/: open 10:30 AM/).filter({visible:true}).waitFor({timeout:8000}).catch(()=>assert.fail("a date picked before the page is ready is lost"));
+    assert.equal(await p.getByLabel("Visit date",{exact:true}).inputValue(),day);
+    for(let i=0;i<3;i++){await press("Continue");await p.waitForFunction(()=>document.activeElement?.tagName==="H2");}
+    await p.getByLabel(/Name for the booking/).fill("Local QA visitor");await p.getByLabel(/Mobile number/).fill("9876543210");
+    await press("Request booking");await p.waitForURL("**/book/confirmed/");
+    const sent=decodeURIComponent((await p.evaluate(()=>sessionStorage.getItem("qa-opened"))).replace(/\+/g," "));
+    const [y,m,d]=day.split("-").map(Number);assert(sent.includes(new Date(y,m-1,d).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"})),"the early date is in the message");
+    result.checks.push("A date picked before the booking page is ready is kept, up to the WhatsApp message.");
+  } finally {await c.close();}
+}
+
 async function lab(browser,w){
   const c=await context(browser),p=await c.newPage();await p.setViewportSize({width:w,height:height(w)});await p.goto(origin+"/",{waitUntil:"networkidle"});
   const initial=await p.evaluate(()=>({...window.qaMetrics,jsTransfer:[...performance.getEntriesByType("resource")].filter(e=>e.name.includes(".js")).reduce((s,e)=>s+e.transferSize,0),navigation:performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd}));
@@ -226,7 +246,7 @@ async function lab(browser,w){
   }
   assert.deepEqual(result.runtime,[],"page errors");
   result.uniqueLocalDestinations=unique.size;delete result.links;
-  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);for(const w of [390,1440])await lab(browser,w);}
+  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
  console.log(JSON.stringify({routes:result.routes.length,layouts:result.layouts,issues:result.layoutIssues.length,broken:result.broken.length,screenshots:result.screenshots.length,performance:result.performance}));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>server?.kill());

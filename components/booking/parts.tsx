@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { seasons } from "@/content/seasons";
 import { Button } from "../Button";
 import { ArrowLeft } from "../glyphs";
@@ -42,6 +42,14 @@ export const useToday = () => useSyncExternalStore(listenForVisitDate, () => iso
 /** Why this date cannot be booked, from the date alone. */
 export const dateProblem = (date: string, today: string) =>
   date && !hoursFor(date) ? "Enter a valid visit date." : date && today && date < today ? "Pick today or a later date." : undefined;
+
+/** On a slow phone a visitor can pick a date before this code runs. Keep it, or the field goes back to empty. */
+export function useEarlyDate(top: RefObject<HTMLElement | null>, setDate: (date: string) => void) {
+  useEffect(() => {
+    const early = top.current?.querySelector<HTMLInputElement>("input[type=date]")?.value;
+    if (early) setDate(early);
+  }, [top, setDate]);
+}
 
 function listenForQuery(refresh: () => void) {
   window.addEventListener("popstate", refresh);

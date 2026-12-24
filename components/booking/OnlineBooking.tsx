@@ -20,7 +20,7 @@ import { ChevronDown } from "../glyphs";
 import { RefundBlock } from "../PriceLadder";
 import { Counter } from "../Stepper";
 import { paymentWords, usePaymentStatus } from "./PaymentResult";
-import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useStartingCounts, useSteps, useToday } from "./parts";
+import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useEarlyDate, useStartingCounts, useSteps, useToday } from "./parts";
 
 /**
  * The last booking sent from this tab: saved, or sent without a clear answer. It outlives a reload, so that a
@@ -83,11 +83,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
     getExtras().then((value) => setExtras({ value }), (e: unknown) => setExtras({ problem: explain(e) }));
   }, [attempt]);
 
-  // On a slow phone a visitor can pick a date before this code runs. Keep it, or the field goes back to empty.
-  useEffect(() => {
-    const early = top.current?.querySelector<HTMLInputElement>("input[type=date]")?.value;
-    if (early) setDate(early);
-  }, [top]);
+  useEarlyDate(top, setDate);
 
   // A logged-in customer does not type their details again. What is already typed stays.
   useEffect(() => {
