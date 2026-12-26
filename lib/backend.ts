@@ -1,5 +1,5 @@
 // The only file that calls the park's backend. Every route and field here already exists there.
-import { backendUrl, online, onlinePayment, paymentHosts } from "./online";
+import { backendUrl, online, onlinePayment, paymentHosts, photoOrigin } from "./online";
 import { plainLines, plainText } from "./safe-text";
 
 /**
@@ -103,6 +103,25 @@ function money(v: unknown): number | null {
   const raw = isJson(v) ? v.$numberDecimal : v;
   const n = typeof raw === "string" && raw.trim() ? Number(raw) : raw;
   return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// ---------- homepage ----------
+
+/** A home banner of the admin. `web` is always there, and the others are for larger or smaller screens. */
+export type Banner = { id: string; name: string; web: string; desktop: string; tab: string; mobile: string };
+
+/** The fixed ID of "Hero Banner Images" in the park's database. The original website asks for the same one. */
+const bannerCategory = "66f186046ac06aadbb1b2799";
+
+/** The admin's banners in the admin's order. Only pictures from the park's own picture address count. */
+export async function getHomeBanners(): Promise<Banner[]> {
+  const picture = (v: unknown) => {
+    const address = isJson(v) ? text(v.url) : "";
+    return photoOrigin && URL.canParse(address) && new URL(address).origin === photoOrigin ? address : "";
+  };
+  return rows(await call("POST", "/cms/herobanner", { body: { categoryId: bannerCategory } }))
+    .map((b) => ({ id: text(b._id), name: plainText(b.bannerName), web: picture(b.web), desktop: picture(b.desktop), tab: picture(b.tab), mobile: picture(b.mobile) }))
+    .filter((b) => b.id && b.web);
 }
 
 // ---------- prices, extras and coupons ----------

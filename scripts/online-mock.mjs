@@ -25,6 +25,8 @@ export function freshState() {
         weekendPrice: { adult: 922, child: 733, senior: 733, disabled: 722 },
       },
     },
+    /** The home banners, in the admin's order. Their pictures come from /files/ of this server. */
+    banners: [],
     merchandise: [
       { _id: id(20), name: "Mock swim cap", desc: "<p>One size. <strong>Mock</strong> colours.</p>", type: "Caps", size: [], price: 111, isEnabled: true, status: 1 },
       { _id: id(21), name: "Mock T-shirt", type: "Clothing", size: ["S", "M", "L"], price: 222, isEnabled: true, status: 1 },
@@ -154,6 +156,11 @@ export async function startMock(port = 0) {
   }
 
   const routes = {
+    "POST /cms/herobanner": (b) => {
+      // The real server keeps "Hero Banner Images" under this fixed ID.
+      if (b.categoryId !== "66f186046ac06aadbb1b2799") throw fail(400, "Please Provide categoryId");
+      return mock.state.banners;
+    },
     "GET /settings": () => mock.state.settings,
     "GET /merchandise/all": () => ({ merchandise: mock.state.merchandise.filter((x) => x.isEnabled), totals: 2 }),
     "GET /dinning/all": () => ({ foods: mock.state.foods.filter((x) => x.isEnabled), totals: 2 }),
@@ -254,6 +261,11 @@ export async function startMock(port = 0) {
     if (fault.delay) await new Promise((r) => setTimeout(r, fault.delay));
     if (fault.hold) await fault.hold;
     if (fault.drop) return req.socket.destroy();
+    if (req.url.startsWith("/files/") && !fault.status) {
+      const [, color] = /-([0-9a-f]{6})/.exec(req.url) ?? [];
+      if (!color) return res.writeHead(404, headers).end();
+      return res.writeHead(200, { ...headers, "Content-Type": "image/svg+xml" }).end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#${color}"/><circle cx="800" cy="450" r="300" fill="#fff" opacity=".4"/></svg>`);
+    }
     if (fault.html) return res.writeHead(502, { ...headers, "Content-Type": "text/html" }).end("<h1>Bad gateway</h1>");
     try {
       if (fault.status && !fault.afterSaving) throw fail(fault.status, fault.message ?? "Mock fault");

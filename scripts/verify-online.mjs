@@ -3,6 +3,7 @@
  * Build first: NEXT_PUBLIC_ONLINE_BOOKING=on NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:4010 npm run build
  * Then: node scripts/verify-online.mjs [part ...]   Every other host is blocked. No real server is ever called.
  * To test paying, set NEXT_PUBLIC_ONLINE_PAYMENT=on and NEXT_PUBLIC_PAYMENT_HOSTS=checkout.mock.test for both commands.
+ * To test the admin's home banners, set NEXT_PUBLIC_PHOTO_ORIGIN=http://127.0.0.1:4010 for both.
  * BROWSER=webkit runs the same checks in Safari's engine, when Playwright has it.
  */
 import fs from "node:fs";
@@ -39,6 +40,9 @@ for (let i = 0; i < 100; i++) { try { if ((await fetch(origin + "/robots.txt")).
 const browser = await browsers[engine].launch({ executablePath: process.env.BROWSER_EXECUTABLE || process.env.CHROMIUM_EXECUTABLE });
 /** Whether this build has payment open. */
 const paying = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" && process.env.NEXT_PUBLIC_PAYMENT_HOSTS === PAY_HOST;
+
+/** Whether this build may show the admin's pictures. */
+const pictures = process.env.NEXT_PUBLIC_PHOTO_ORIGIN === backend;
 
 /** The page of each part, to say what it showed when a part stops early. */
 const opened = new Map();
@@ -357,6 +361,111 @@ const parts = {
     await finish();
   },
 };
+
+/** A banner as the server sends it. A size that is not named is not there. */
+const banner = (n, name, files) => ({ _id: n.toString(16).padStart(24, "0"), bannerName: name, ...Object.fromEntries(Object.entries(files).map(([size, file]) => [size, { url: /^[a-z]+:/.test(file) ? file : `${backend}/files/${file}?signature=mock` }])) });
+
+/** Chrome repeats a request by itself when a kept-open connection is cut, so that fault is there more than once. */
+const faulty = (path_, fault) => Array.from({ length: fault.drop ? 6 : 1 }, () => ({ path: path_, ...fault }));
+/** Counts what the page itself asks for, without such repeats of the browser. */
+const pageAsks = (page, path_) => {
+  const count = { now: 0 };
+  page.on("request", (q) => { if (q.method() !== "OPTIONS" && q.url().startsWith(backend + path_)) count.now++; });
+  return count;
+};
+
+Object.assign(parts, {
+  async "home banners"() {
+    const { page, context, mock, sent, arrived, finish } = await visitor("home banners");
+    const s = mock.state;
+    const hero = page.locator("#hero"), photos = hero.getByRole("figure", { name: "Park photographs" }), banners = hero.getByRole("figure", { name: "Park banners" });
+    const files = () => sent("/files/").map((q) => q.url.slice(7).split("?")[0]);
+    const now = () => banners.locator("img").evaluateAll((all) => all.map((i) => `${i.alt}=${i.currentSrc.split("/files/")[1]?.split("?")[0]}`).join());
+    const until = async (name, want) => { let got; for (let t = 0; t < 150 && (got = await now().catch(() => "")) !== want; t++) await page.waitForTimeout(50); check(`home banners: ${name}`, got === want, `${got} instead of ${want}`); };
+    const open = async (list) => { s.banners = list; s.requests.length = 0; await page.goto(origin + "/"); if (pictures) await arrived("/cms/herobanner", 1); };
+    const stay = async (name) => { await page.waitForTimeout(600); check(`home banners: ${name}`, (await photos.count()) === 1 && !(await banners.count()) && (await photos.locator("img").count()) >= 3 && (await hero.getByText("The castle entrance").count()) === 1, await hero.innerText()); };
+    const three = [
+      banner(0xb01, "Mock monsoon", { desktop: "d1-114488.svg", web: "w1-115588.svg", tab: "t1-116688.svg", mobile: "m1-117788.svg" }),
+      banner(0xb02, "Mock <b>school</b> days", { web: "w2-882244.svg", tab: "t2-883344.svg" }),
+      banner(0xb03, "Mock evening", { web: "w3-448822.svg" }),
+    ];
+
+    if (!pictures) {
+      await open(three);
+      await stay("without a picture address the page keeps its photographs");
+      check("home banners: and asks for none", !sent("/cms").length && !files().length);
+      return finish();
+    }
+
+    await open([]);
+    await stay("no banners, so the photographs stay");
+    check("home banners: asked once, with the agreed field", JSON.stringify(sent("/cms").map((q) => [q.method, q.url, q.body])) === JSON.stringify([["POST", "/cms/herobanner", { categoryId: "66f186046ac06aadbb1b2799" }]]), JSON.stringify(sent("/cms")));
+
+    await page.addInitScript(() => {
+      window.qaPaint = []; window.qaShift = 0;
+      if (!PerformanceObserver.supportedEntryTypes.includes("largest-contentful-paint")) return;
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.qaPaint.push(e.url); }).observe({ type: "largest-contentful-paint", buffered: true });
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.qaShift += e.value; }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await open(three);
+    await until("the first banner takes the place of the photographs", "Mock monsoon=m1-117788.svg");
+    check("home banners: the photographs are gone", !(await photos.count()));
+    check("home banners: only the picture for this screen is loaded", files().join() === "m1-117788.svg", files().join());
+    check("home banners: the picture's address learns nothing", sent("/files/").every((q) => !q.referer), JSON.stringify(sent("/files/")));
+    check("home banners: the first big picture is still the page's own, and nothing moves", await page.evaluate(() => window.qaPaint.every((u) => !u.includes("/files/")) && window.qaShift < 0.01), await page.evaluate(() => JSON.stringify([window.qaPaint, window.qaShift])));
+    check("home banners: the headline and both buttons stay", (await hero.getByRole("heading", { level: 1 }).innerText()).includes("SPLASH") && (await hero.getByRole("link").count()) === 2);
+    check("home banners: the headline is in front", await hero.getByRole("link", { name: "Explore rides" }).evaluate((a) => { const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
+    const next = hero.getByRole("button", { name: "Next banner" });
+    check("home banners: it says which one", (await hero.getByText("1 of 3").count()) === 1);
+    await next.click();
+    await until("the next one, without a phone picture and with its name as it was typed", "Mock <b>school</b> days=t2-883344.svg");
+    await next.click();
+    await until("a banner with one picture only", "Mock evening=w3-448822.svg");
+    await next.click();
+    await until("after the last comes the first", "Mock monsoon=m1-117788.svg");
+    await hero.getByRole("button", { name: "Previous banner" }).click();
+    await until("and back", "Mock evening=w3-448822.svg");
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await until("with the keyboard", "Mock monsoon=m1-117788.svg");
+    for (const [width, file] of [[833, "m1-117788.svg"], [834, "t1-116688.svg"], [1024, "w1-115588.svg"], [1440, "d1-114488.svg"]]) {
+      await page.setViewportSize({ width, height: 900 });
+      await until(`the picture for ${width}px`, `Mock monsoon=${file}`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await until("without movement for those who ask for that", "Mock monsoon=m1-117788.svg");
+    await screen(page, "home banners");
+
+    await open([three[2]]);
+    await until("a single banner", "Mock evening=w3-448822.svg");
+    check("home banners: a single one has no buttons", !(await hero.getByRole("button").count()));
+    await open([banner(0xb04, "Mock broken", { web: "missing.svg" }), three[2], banner(0xb05, "Mock broken too", { web: "missing-too.svg" }), three[0]]);
+    await until("a broken first picture is left out", "Mock evening=w3-448822.svg");
+    await next.click();
+    await until("so is a later one", "Mock monsoon=m1-117788.svg");
+    check("home banners: the count follows", (await hero.getByText("2 of 2").count()) === 1, await hero.innerText());
+    await open([banner(0xb06, "Mock broken", { web: "missing.svg" })]);
+    await arrived("/files/", 1);
+    await stay("only broken pictures, so the photographs stay");
+    await open([banner(0xb07, "Mock other host", { web: "https://pictures.other.test/x.svg" }), banner(0xb08, "Mock script", { web: "javascript:alert(1)" }), banner(0xb09, "Mock no picture", {})]);
+    await stay("pictures from anywhere else are not shown");
+    check("home banners: nor asked for", !files().length);
+    const asks = pageAsks(page, "/cms/herobanner");
+    for (const [name, fault] of [["503", { status: 503 }], ["no answer", { drop: true }], ["a page that is not the backend", { html: true }]]) {
+      s.faults = faulty("/cms/herobanner", fault);
+      asks.now = 0;
+      await open(three);
+      await stay(`${name}: the photographs stay`);
+      check(`home banners: ${name}: asked once, and the visitor sees no error`, asks.now === 1 && !/not available|try again/i.test(await hero.innerText()), asks.now);
+      s.faults = [];
+    }
+    await context.setOffline(false);
+    await finish();
+  },
+});
 
 /** Made-up booking details, and a weekday and a weekend day well ahead. */
 const guest = { "Name for the booking": "Dev Mock", "Mobile number": "90000 00007", Email: "dev@example.test", "PIN code": "581335" };

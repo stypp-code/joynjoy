@@ -77,7 +77,7 @@ async function build(kind) {
   const env = {
     ...process.env, PREVIEW_FOLDER: target, NEXT_TELEMETRY_DISABLED: "1", SEARCH_ENGINES: "",
     NEXT_PUBLIC_ONLINE_BOOKING: kind === "online" ? "on" : "", NEXT_PUBLIC_BACKEND_URL: kind === "online" ? "http://127.0.0.1:4600" : "",
-    NEXT_PUBLIC_ONLINE_PAYMENT: "", NEXT_PUBLIC_PAYMENT_HOSTS: "",
+    NEXT_PUBLIC_ONLINE_PAYMENT: "", NEXT_PUBLIC_PAYMENT_HOSTS: "", NEXT_PUBLIC_PHOTO_ORIGIN: kind === "online" ? "http://127.0.0.1:4601" : "",
   };
   try {
     await run([process.execPath, "scripts/scan-assets.mjs"], env);
