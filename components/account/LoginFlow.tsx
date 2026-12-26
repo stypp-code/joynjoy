@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
-import { accountExists, BackendError, codeNotSent, enterCode, explain, forgotPassword, logIn, resetPassword, sendCodeAgain, signUp, type LoginResult } from "@/lib/backend";
+import { accountExists, BackendError, codeNotSent, enterCode, explain, forgotPassword, logIn, logInWithGoogle, resetPassword, sendCodeAgain, signUp, type LoginResult } from "@/lib/backend";
 import { emailHelp, isEmail, mobileDigits, mobileHelp } from "@/lib/contact-details";
+import { googleClientId } from "@/lib/online";
 import { startSession, useSession } from "@/lib/session";
 import { Button } from "../Button";
 import { Field } from "../forms";
+import { GoogleButton } from "./GoogleButton";
 
 export type LoginStart = "login" | "signup" | "forgot" | "reset";
 type Stage = LoginStart | "code";
@@ -115,8 +117,8 @@ export function LoginFlow({ start }: { start: LoginStart }) {
     requestAnimationFrame(() => heading.current?.focus());
   };
 
-  const enter = (result: LoginResult) => {
-    if ("token" in result) return startSession(result.token);
+  const enter = (result: LoginResult, withGoogle = false) => {
+    if ("token" in result) return startSession(result.token, withGoogle);
     wrongCodes.current = 0;
     setAccount(result.codeFor);
     go("code");
@@ -186,6 +188,24 @@ export function LoginFlow({ start }: { start: LoginStart }) {
     }
   };
 
+  const withGoogle = async (credential: string) => {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    setErrors({});
+    setProblem("");
+    setNotice("");
+    try {
+      enter(await logInWithGoogle(credential), true);
+    } catch (error) {
+      const refused = error instanceof BackendError && (error.trouble === "refused" || error.trouble === "signed-out");
+      setProblem(refused ? "The Google login did not work. Try again, or use your email and password." : explain(error));
+    } finally {
+      working.current = false;
+      setBusy(false);
+    }
+  };
+
   const { title, line, submit: label, inputs } = stages[stage];
   return (
     <section aria-labelledby="login-h" className="max-w-xl rounded-card bg-white p-5 shadow-[0_12px_32px_rgb(11_31_77/0.08)] sm:p-8">
@@ -227,6 +247,7 @@ export function LoginFlow({ start }: { start: LoginStart }) {
         {stage === "code" ? <button type="button" onClick={() => go("login")} className={linkClass}>Back to log in</button> : null}
         {stage === "signup" || stage === "forgot" || stage === "reset" ? <Link href="/login/" onClick={() => go("login")} className={linkClass}>Log in</Link> : null}
       </div>
+      {googleClientId && (stage === "login" || stage === "signup") ? <GoogleButton signUp={stage === "signup"} onCredential={(credential) => void withGoogle(credential)} /> : null}
       <p className="mt-4 text-[15px] text-slate">
         Need help? Call{" "}
         <a href={site.phoneHref} className="font-extrabold whitespace-nowrap underline underline-offset-4">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { googleClientId } from "@/lib/online";
 import { privateRobots } from "@/lib/public-metadata";
 import { Container, PageHero } from "../Section";
 import { LoginFlow, type LoginStart } from "./LoginFlow";
@@ -10,7 +11,10 @@ const pages: Record<LoginStart, { title: string; line: string }> = {
   reset: { title: "Reset password", line: "Use your code to choose a new password." },
 };
 
-export const loginMetadata = (title: string): Metadata => ({ robots: privateRobots, referrer: "no-referrer", title });
+/** Google's button works only when Google learns the website's name, which this rule gives without the page's address. */
+const referrer = googleClientId ? "strict-origin-when-cross-origin" : "no-referrer";
+
+export const loginMetadata = (title: string): Metadata => ({ robots: privateRobots, referrer, title });
 
 export function LoginPage({ start }: { start: LoginStart }) {
   const { title, line } = pages[start];

@@ -212,6 +212,16 @@ export async function startMock(port = 0) {
       }
       return startSession(c);
     },
+    "POST /customer/google-login": (b) => {
+      // The tests stand in for Google's signed proof with "mock-google:" and an email address.
+      const [, from, email] = /^(mock|local)-google:(\S+@\S+)$/.exec(b.googleToken ?? "") ?? [];
+      if (!email || Object.keys(b).length !== 1) throw fail(400, "Google authentication failed");
+      let c = mock.state.customers.find((x) => x.email === email);
+      if (!c) mock.state.customers.push((c = { _id: id(200 + mock.state.customers.length), fullName: from === "local" ? "Local Google" : "Gita Mock", email, isOtpVerified: false, status: 1 }));
+      const proven = c.isOtpVerified, answer = startSession(c);
+      Object.assign(c, { isOtpVerified: proven, googleSession: c.session });
+      return answer;
+    },
     "POST /customer/verify-otp": (b) => limited(`code ${b._id}`, 10, () => {
       const c = mock.state.customers.find((x) => x._id === b._id);
       if (!c || !(c.tries > 0)) throw denied();
@@ -239,8 +249,9 @@ export async function startMock(port = 0) {
     "POST /customer/me": (_b, token) => {
       const c = token && mock.state.customers.find((x) => x.session === token);
       if (!c) throw fail(401, "Session expired. Please sign in again.");
-      // The newest server lists only what was booked with the account's email and its proven mobile number.
-      const own = (b) => b.email === c.email && String(b.phoneNumber).slice(-10) === c.phone.slice(-10);
+      // The newest server lists only what was booked with the account's email and its proven mobile number. A Google
+      // login has proven the email, so that is enough.
+      const own = (b) => b.email === c.email && (c.googleSession === token || String(b.phoneNumber).slice(-10) === c.phone?.slice(-10));
       return { customer: publicCustomer(c), bookings: mock.state.bookings.filter(own).reverse(), bookingLogs: [], bookingSubscription: [] };
     },
   };

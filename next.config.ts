@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { oldAddressRedirects, paymentReturns } from "./lib/old-addresses";
-import { checkSettings, online, onlinePayment, photoOrigin } from "./lib/online";
+import { checkSettings, googleClientId, online, onlinePayment, photoOrigin } from "./lib/online";
 import { securityHeaders } from "./lib/security-headers";
 
 // Every route is still prerendered at build time (no request-time data).
@@ -23,7 +23,7 @@ const config = (phase: string): NextConfig => ({
   // Written into the code even when they are not set, so that a build with a switch off leaves that code out.
   env: {
     NEXT_PUBLIC_ONLINE_BOOKING: online ? "on" : "off", NEXT_PUBLIC_ONLINE_PAYMENT: onlinePayment ? "on" : "off",
-    NEXT_PUBLIC_PHOTO_ORIGIN: photoOrigin,
+    NEXT_PUBLIC_PHOTO_ORIGIN: photoOrigin, NEXT_PUBLIC_GOOGLE_CLIENT_ID: googleClientId,
   },
   headers: async () => [{ source: "/:path*", headers: securityHeaders(phase === PHASE_DEVELOPMENT_SERVER) }],
   redirects: async () => oldAddressRedirects,

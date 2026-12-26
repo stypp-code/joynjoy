@@ -22,6 +22,12 @@ export const onlinePayment = online && process.env.NEXT_PUBLIC_ONLINE_PAYMENT ==
  */
 export const photoOrigin = online ? (process.env.NEXT_PUBLIC_PHOTO_ORIGIN ?? "").trim().replace(/\/$/, "") : "";
 
+/**
+ * Optional, and only with the first switch: NEXT_PUBLIC_GOOGLE_CLIENT_ID, the public client ID of the park's Google login.
+ * It must be the same as the backend's GOOGLE_CLIENT_ID. Without it the login pages have no Google button.
+ */
+export const googleClientId = online ? (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim() : "";
+
 /** An https address without anything that does not belong there. A server on this computer may use http. */
 const usable = (address: string) => {
   const url = URL.canParse(address) ? new URL(address) : null;
@@ -37,5 +43,8 @@ export function checkSettings() {
   if (!usable(backendUrl)) throw new Error("NEXT_PUBLIC_ONLINE_BOOKING is on, so NEXT_PUBLIC_BACKEND_URL must be the backend's https address.");
   if (photoOrigin && !(usable(photoOrigin) && new URL(photoOrigin).origin === photoOrigin)) {
     throw new Error("NEXT_PUBLIC_PHOTO_ORIGIN takes only the start of the pictures' address, such as https://bucket.s3.example.com, without a path.");
+  }
+  if (googleClientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) {
+    throw new Error("NEXT_PUBLIC_GOOGLE_CLIENT_ID must be the public client ID, which ends in .apps.googleusercontent.com. Never put the client secret here.");
   }
 }

@@ -5,7 +5,7 @@ import { exactInr } from "@/content/prices";
 import { site } from "@/content/site";
 import { BackendError, explain, getAccount, type Account, type BookingStatus, type ListedBooking } from "@/lib/backend";
 import { onlinePayment } from "@/lib/online";
-import { endSession, useSession } from "@/lib/session";
+import { endSession, useIsGoogleSession, useSession } from "@/lib/session";
 import { AskedToPay, paymentWords, usePaymentStatus } from "../booking/PaymentResult";
 import { usePayment } from "../booking/use-payment";
 import { Button } from "../Button";
@@ -89,6 +89,7 @@ type Loaded = { session: string; account?: Account; problem?: string };
 /** The logged-in customer's bookings, or the way in. */
 export function MyBookings() {
   const session = useSession();
+  const google = useIsGoogleSession();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [ended, setEnded] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -138,7 +139,7 @@ export function MyBookings() {
     const { bookings } = mine.account;
     body = (
       <>
-        <p className="mt-2 text-[16px] break-words text-slate">Bookings made with {mine.account.email} and your mobile number.</p>
+        <p className="mt-2 text-[16px] break-words text-slate">Bookings made with {mine.account.email}{google || !mine.account.phone ? "" : " and your mobile number"}.</p>
         {bookings.length ? (
           <ul className="mt-5 grid gap-4 md:grid-cols-2">
             {bookings.map((b) => <BookingCard key={b.reference} booking={b} />)}

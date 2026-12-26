@@ -370,6 +370,9 @@ function loginResult(v: unknown): LoginResult {
 
 export const logIn = async (email: string, password: string) => loginResult(await call("POST", "/customer/login", { body: { email, password } }));
 
+/** With Google's signed proof of who the customer is. The backend checks it, and makes the account if there is none. */
+export const logInWithGoogle = async (credential: string) => loginResult(await call("POST", "/customer/google-login", { body: { googleToken: credential } }));
+
 /** Five tries for a code, which works for 15 minutes. Then logging in sends a new one. Ten wrong tries in all stop every code for 15 minutes. */
 export const enterCode = async (account: string, code: string) => loginResult(await call("POST", "/customer/verify-otp", { body: { _id: account, enteredOtp: code } }));
 

@@ -4,6 +4,8 @@
  * Then: node scripts/verify-online.mjs [part ...]   Every other host is blocked. No real server is ever called.
  * To test paying, set NEXT_PUBLIC_ONLINE_PAYMENT=on and NEXT_PUBLIC_PAYMENT_HOSTS=checkout.mock.test for both commands.
  * To test the admin's home banners, set NEXT_PUBLIC_PHOTO_ORIGIN=http://127.0.0.1:4010 for both.
+ * To test the Google login, set NEXT_PUBLIC_GOOGLE_CLIENT_ID=mock-website.apps.googleusercontent.com for both. The tests
+ * answer for Google themselves.
  * BROWSER=webkit runs the same checks in Safari's engine, when Playwright has it.
  */
 import fs from "node:fs";
@@ -44,13 +46,28 @@ const paying = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" && process.env.NE
 /** Whether this build may show the admin's pictures. */
 const pictures = process.env.NEXT_PUBLIC_PHOTO_ORIGIN === backend;
 
+/** Whether this build has the Google login, and a stand-in for Google's script. Pressing its button answers with window.qaCredential. */
+const withGoogle = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID === "mock-website.apps.googleusercontent.com";
+const googleScript = `window.google = { accounts: { id: {
+  initialize(o) { (window.qaGoogle ??= []).push([o.client_id, o.ux_mode, o.auto_select].join()); window.qaAnswer = o.callback; },
+  renderButton(place, look) {
+    window.qaLook = look;
+    const b = document.createElement("div");
+    b.setAttribute("role", "button"); b.tabIndex = 0;
+    b.style.cssText = "box-sizing:border-box;height:40px;border:1px solid #747775;border-radius:20px;background:#fff;color:#1f1f1f;font:500 14px/38px sans-serif;text-align:center;width:" + look.width + "px";
+    b.textContent = look.text === "signup_with" ? "Sign up with Google" : "Sign in with Google";
+    b.onclick = () => window.qaAnswer({ credential: window.qaCredential });
+    place.append(b);
+  },
+} } };`;
+
 /** The page of each part, to say what it showed when a part stops early. */
 const opened = new Map();
 /** A visitor with a browser and a backend of their own. */
 async function visitor(part, { width = 390, direct = false } = {}) {
   const mock = await startMock(direct ? 4010 : 0);
   const context = await browser.newContext({ viewport: { width, height: width < 700 ? 844 : 900 }, reducedMotion: "reduce", locale: "en-IN", timezoneId: "Asia/Kolkata" });
-  const outside = [], console_ = [], paid = [];
+  const outside = [], console_ = [], paid = [], google = [];
   await context.route("**/*", (r) => {
     const url = r.request().url();
     if (url.startsWith(origin + "/")) return r.continue();
@@ -63,6 +80,10 @@ async function visitor(part, { width = 390, direct = false } = {}) {
     if (paying && r.request().isNavigationRequest() && url.startsWith(`https://${PAY_HOST}/`)) {
       paid.push({ url, referer: r.request().headers().referer ?? "" });
       return r.fulfill({ contentType: "text/html", body: "<title>Mock payment page</title><h1>Mock payment page</h1>" });
+    }
+    if (withGoogle && url === "https://accounts.google.com/gsi/client") {
+      google.push({ from: new URL(page.url()).pathname, referer: r.request().headers().referer ?? "" });
+      return mock.state.noGoogle ? r.abort() : r.fulfill({ contentType: "text/javascript", body: googleScript });
     }
     // The Contact page always has the park's Google map. It is blocked here like everything else outside.
     if (!url.startsWith("https://www.google.com/maps?")) outside.push(url);
@@ -81,6 +102,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   const see = async (name, words) => check(`${part}: ${name}`, await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 15000 }).then(() => true, () => false), await text());
   const finish = async ({ payments = 0 } = {}) => {
     check(`${part}: no other host is contacted`, !outside.length, outside.join());
+    check(`${part}: Google is asked only for the login step, and learns only the website's name`, google.every((g) => g.referer === origin + "/" && !["/", "/account/", "/book/", "/contact/"].includes(g.from)), JSON.stringify(google));
     const asked = mock.state.requests.filter((q) => /payment/.test(q.url) && !q.url.startsWith("/payments/status/")).map((q) => q.url);
     check(`${part}: the payment route is called ${payments} times`, asked.length === payments && asked.every((u) => u === "/payments/create-link"), asked.join());
     const links = mock.state.payments.map((p) => p.payment_link).filter(Boolean);
@@ -92,7 +114,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
     await context.close();
     await mock.close();
   };
-  return { page, context, mock, sent, arrived, see, text, finish, paid };
+  return { page, context, mock, sent, arrived, see, text, finish, paid, google };
 }
 
 /** Every width, plus accessibility and pictures at phone and desktop size. `known`: rules that this page breaks in every build. */
@@ -554,6 +576,106 @@ Object.assign(parts, {
       await page.waitForTimeout(400);
       check(`park links: ${path_} asks for the settings once`, sent("/settings").length === 1, sent("/settings").length);
     }
+    await finish();
+  },
+});
+
+Object.assign(parts, {
+  async "Google login"() {
+    const { page, context, mock, see, sent, text, finish, google } = await visitor("Google login");
+    const s = mock.state;
+    const button = (name = "Sign in with Google") => page.locator("main").getByRole("button", { name, exact: true });
+    const answerWith = (credential) => page.evaluate((c) => { window.qaCredential = c; }, credential);
+    await page.goto(origin + "/login/");
+    await see("the login form", "Forgot your password?");
+    const rule = await page.locator('meta[name="referrer"]').getAttribute("content");
+    if (!withGoogle) {
+      await page.waitForTimeout(500);
+      check("Google login: without a client ID there is no button and no script", !(await page.getByText("Google").count()) && !(await page.locator('script[src*="google"]').count()));
+      check("Google login: and the login pages still name themselves to nobody", rule === "no-referrer", rule);
+      return finish();
+    }
+    check("Google login: Google may learn the website's name, but no page address", rule === "strict-origin-when-cross-origin", rule);
+    await button().waitFor({ timeout: 15000 });
+    check("Google login: set up once, with the public client ID, in a window of its own", (await page.evaluate(() => window.qaGoogle.join("|"))) === "mock-website.apps.googleusercontent.com,popup,false", await page.evaluate(() => window.qaGoogle.join("|")));
+    check("Google login: it never starts by itself", !sent("/customer").length);
+    await screen(page, "login with Google");
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await button("Sign up with Google").waitFor({ timeout: 15000 });
+    await screen(page, "sign up with Google");
+    await page.locator("main").getByRole("link", { name: "Log in", exact: true }).click();
+    await button().waitFor({ timeout: 15000 });
+    check("Google login: the script is loaded and set up once for all steps", google.length === 1 && (await page.evaluate(() => window.qaGoogle.length)) === 1, `${google.length} loads`);
+    await page.getByRole("link", { name: "Forgot your password?" }).click();
+    await see("the reset step", "Get a reset code");
+    check("Google login: no button where a password is reset", !(await button().count()));
+    await page.locator("main").getByRole("link", { name: "Log in", exact: true }).click();
+
+    // Refused, unanswered, and closed by the visitor.
+    await answerWith("not-from-google");
+    await button().click();
+    await see("a refused login is explained", "The Google login did not work. Try again, or use your email and password.");
+    check("Google login: a refused one starts no session", !(await token(page)));
+    await answerWith(undefined);
+    const before = sent("/customer").length;
+    await button().click();
+    await page.waitForTimeout(200);
+    check("Google login: without Google's proof nothing is sent", sent("/customer").length === before);
+    await answerWith("mock-google:asha@example.test");
+    for (const [name, fault, words] of [["503", { status: 503 }, "not available right now"], ["no answer", { drop: true }, "could not reach the park"], ["a page that is not the backend", { html: true }, "not available right now"]]) {
+      s.faults = faulty("/customer/google-login", fault);
+      await button().click();
+      await see(`${name}: explained`, words);
+      s.faults = [];
+    }
+    await context.setOffline(true);
+    await button().click();
+    await see("offline", "You are offline");
+    await context.setOffline(false);
+
+    // An account that has a mobile number: Google proves the email, so every booking with it is listed.
+    s.bookings.push({ ...s.bookings[0], _id: "c".repeat(24), bookingId: "JOYNGOOG", phoneNumber: "9000000055" });
+    s.requests.length = 0;
+    s.faults.push({ path: "/customer/google-login", delay: 300 });
+    await button().evaluate((b) => { for (let i = 0; i < 4; i++) b.click(); });
+    await see("logged in", "Hello, Asha Mock");
+    check("Google login: many presses log in once, with the agreed field", JSON.stringify(sent("/customer/google-login").map((q) => q.body)) === JSON.stringify([{ googleToken: "mock-google:asha@example.test" }]), JSON.stringify(sent("/customer/google-login")));
+    await see("the booking with another number", "JOYNGOOG");
+    await see("whose bookings these are", "Bookings made with asha@example.test.");
+    check("Google login: Google's proof is not kept, shown or put in an address", !(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, document.cookie, location.href]))).includes("mock-google") && !(await text()).includes("mock-google"));
+    await page.reload();
+    await see("still after a reload", "Bookings made with asha@example.test.");
+    await press(page, "Log out");
+    await see("logged out", "Log in to see the bookings");
+    await page.goto(origin + "/login/");
+    await fill(page, asha);
+    await press(page, "Log in");
+    await see("the password still works, and lists by both", "Bookings made with asha@example.test and your mobile number.");
+    check("Google login: without Google's proof the other number's booking is not listed", !(await text()).includes("JOYNGOOG"));
+    await press(page, "Log out");
+
+    // A new customer, who has no mobile number yet.
+    await page.goto(origin + "/signup/");
+    await button("Sign up with Google").waitFor({ timeout: 15000 });
+    await answerWith("mock-google:gita@example.test");
+    await button("Sign up with Google").focus();
+    await button("Sign up with Google").click();
+    await see("a new account", "Hello, Gita Mock");
+    await see("its bookings", "No bookings yet.");
+    await page.goto(origin + "/book/");
+    await toDetails(page, ahead(false));
+    await next(page);
+    check("Google login: the booking form takes the name and email, and leaves the number open", (await page.getByLabel("Email").first().inputValue()) === "gita@example.test" && (await page.getByLabel("Mobile number").first().inputValue()) === "", await page.getByLabel("Email").first().inputValue());
+    await page.goto(origin + "/account/");
+    await press(page, "Log out");
+
+    // Google's script does not load.
+    s.noGoogle = true;
+    await page.goto(origin + "/login/");
+    await see("a script that does not load is explained", "The Google button could not load. Please use your email and password.");
+    await fill(page, asha);
+    await press(page, "Log in");
+    await see("and the form still works", "Hello, Asha Mock");
     await finish();
   },
 });
