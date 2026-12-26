@@ -12,8 +12,12 @@ import { securityHeaders } from "./lib/security-headers";
 checkSettings();
 const baseExtensions = ["tsx", "ts", "jsx", "js", ...(online ? ["online.tsx"] : [])];
 
+// scripts/preview.mjs builds into its own folder, so that the normal build in .next stays as it is.
+const preview = process.env.PREVIEW_FOLDER;
+
 const config = (phase: string): NextConfig => ({
   pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? [...baseExtensions, "dev.tsx"] : baseExtensions,
+  ...(preview ? { distDir: preview, typescript: { tsconfigPath: ".next-preview/tsconfig.json" } } : {}),
   trailingSlash: true,
   poweredByHeader: false,
   // Written into the code even when they are not set, so that a build with a switch off leaves that code out.
