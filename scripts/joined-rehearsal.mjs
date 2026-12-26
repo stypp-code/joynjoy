@@ -15,6 +15,7 @@ function madeUp(state) {
   const coupon = (n, couponCode, percentage, more = {}) => ({ _id: id(n), couponCode, offerName: `Offer ${couponCode}`, subTitle: "Made-up offer", description: "<p>Only for the local test server.</p>", percentage, minTickets: 1, startDate: Date.now() - 30 * DAY, endDate: Date.now() + 60 * DAY, isEnabled: true, status: 1, ...more });
   const booking = (n, bookingId, payment_status, amount) => ({ _id: id(n), bookingId, bookingDate: "10/01/27", email: "asha@example.invalid", fullName: "Asha Sample", status: 1, payment_status, amount, totalAmount: `${amount}.00`, ticketMeta: { totalTicketCount: 2 } });
   Object.assign(state.settings, { appName: "Local test park", maxCount: 40, priceMeta: { weekdaysPrice: { adult: 1000, child: 700, senior: 600, disabled: 500 }, weekendPrice: { adult: 1200, child: 900, senior: 800, disabled: 500 } } });
+  state.unpaidLimit = 3;
   state.groups = [{ _id: id(900), name: "Veg", status: 1 }];
   state.foods = [food(901, "Veg Sandwich", 120), food(902, "Switched-off Snack", 90, false)];
   state.merchandise = [{ ...food(911, "Swim Cap", 150), size: ["Free size"] }, { ...food(912, "Switched-off Towel", 300, false), size: ["Free size"] }];

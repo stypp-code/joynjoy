@@ -30,7 +30,7 @@ const widths = [320, 360, 375, 390, 414, 480, 600, 768, 820, 1024, 1280, 1366, 1
 
 let checks = 0;
 const failures = [];
-const check = (name, good, detail = "") => { checks++; if (!good) { failures.push(name); console.log("FAIL", name, String(detail).slice(0, 400)); } };
+const check = (name, good, detail = "") => { checks++; if (!good) { failures.push(name); console.log("FAIL", name, String(detail).slice(0, 600)); } };
 
 const port = await new Promise((r) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 const origin = `http://127.0.0.1:${port}`;
@@ -40,6 +40,8 @@ const browser = await browsers[engine].launch({ executablePath: process.env.BROW
 /** Whether this build has payment open. */
 const paying = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" && process.env.NEXT_PUBLIC_PAYMENT_HOSTS === PAY_HOST;
 
+/** The page of each part, to say what it showed when a part stops early. */
+const opened = new Map();
 /** A visitor with a browser and a backend of their own. */
 async function visitor(part, { width = 390, direct = false } = {}) {
   const mock = await startMock(direct ? 4010 : 0);
@@ -62,9 +64,10 @@ async function visitor(part, { width = 390, direct = false } = {}) {
     if (!url.startsWith("https://www.google.com/maps?")) outside.push(url);
     return r.abort();
   });
-  // Waiting limits run 20 times faster, so that a slow reply can be tested.
-  await context.addInitScript(() => { const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (ms) => real(window.qaPatient ? ms : ms / 20); });
+  // Waiting limits run 10 times faster, so that a slow reply can be tested.
+  await context.addInitScript(() => { const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = (ms) => real(window.qaPatient ? ms : ms / 10); });
   const page = await context.newPage();
+  opened.set(part, page);
   page.on("console", (m) => { console_.push(m.text()); check(`${part}: the security headers block nothing`, !/Content Security Policy/i.test(m.text()), m.text()); });
   page.on("pageerror", (e) => check(`${part}: no page error`, false, e.message));
   const sent = (path_) => mock.state.requests.filter((q) => q.url.startsWith(path_));
@@ -180,6 +183,12 @@ const parts = {
     const { page, context, mock, see, sent, finish } = await visitor("code");
     await page.clock.install();
     await page.goto(origin + "/login/");
+    mock.state.messages = "failed";
+    await fill(page, ravi);
+    await press(page, "Log in");
+    await see("a code that could not be sent is not called a wrong password", "We could not send your code. Try again in a few minutes");
+    check("and nothing says that the password is wrong", !(await page.locator("main").innerText()).includes("do not match an account"));
+    mock.state.messages = "accepted";
     await fill(page, ravi);
     await press(page, "Log in");
     await see("a new account must enter a code", "Enter your code");
@@ -255,6 +264,13 @@ const parts = {
     await see("the account is saved but the code failed", "Your account is saved");
     await page.getByRole("link", { name: "Create an account" }).click();
     await see("sign-up opens again from there", "We send a code to your mobile number");
+    mock.state.messages = "failed";
+    await fill(page, { ...maya, Email: "nocode2@example.test" });
+    await page.getByLabel(/^Password \(/).fill("Mock-pass-9");
+    await page.getByLabel(/^Password again/).fill("Mock-pass-9");
+    await press(page, "Create account");
+    await see("the same with the newest server's words", "Your account is saved");
+    mock.state.messages = "accepted";
 
     await page.goto(origin + "/forgot-password/");
     await fill(page, { Email: "nobody@example.test" });
@@ -290,7 +306,7 @@ const parts = {
     await see("offline", "You are offline");
     check("offline sends nothing", !sent("/customer").length);
     await context.setOffline(false);
-    for (const [fault, words] of [[{ status: 500 }, "not available right now"], [{ html: true }, "not available right now"], [{ drop: true }, "could not reach"], [{ delay: 1500 }, "taking too long"], [{ status: 429 }, "did not accept"]]) {
+    for (const [fault, words] of [[{ status: 500 }, "not available right now"], [{ html: true }, "not available right now"], [{ drop: true }, "could not reach"], [{ delay: 2500 }, "taking too long"], [{ status: 429 }, "did not accept"]]) {
       // Chrome repeats a request by itself when a kept-open connection is cut, so cut the repeat as well.
       // Safari's engine does not, so clear what the fault before this one left over.
       mock.state.faults.length = 0;
@@ -441,7 +457,7 @@ Object.assign(parts, {
       check(`ticket prices: ${address} asks the server once, and shows no other ticket price`, asked() === 1 && !/₹(789|636)\b/.test(await text()), asked());
       await screen(page, `prices ${address === "/" ? "home" : address.replaceAll("/", " ").trim()}`);
     }
-    for (const [name, fault] of [["an error", { status: 500 }], ["no answer", { drop: true }], ["a slow answer", { delay: 1500 }], ["a page instead of data", { html: true }]]) {
+    for (const [name, fault] of [["an error", { status: 500 }], ["no answer", { drop: true }], ["a slow answer", { delay: 2500 }], ["a page instead of data", { html: true }]]) {
       for (const address of name === "an error" ? Object.keys(places) : ["/tickets/"]) {
         // A browser repeats a dropped GET by itself, so there are enough faults for that.
         mock.state.faults = Array.from({ length: fault.drop ? 6 : 1 }, () => ({ path: "/settings", ...fault }));
@@ -570,7 +586,7 @@ Object.assign(parts, {
     mock.state.faults.push({ path: "/ticket-booking/create", status: 500, message: "Pricing information is unavailable. Please try again later." });
     await press(page, "Save booking");
     await see("no prices means nothing was saved", "not available right now");
-    for (const [name, fault] of [["saved, then an error", { status: 500, afterSaving: true }], ["a reply that never comes", { delay: 2500 }], ["a page that is not the backend", { html: true }]]) {
+    for (const [name, fault] of [["saved, then an error", { status: 500, afterSaving: true }], ["a reply that never comes", { delay: 4000 }], ["a page that is not the backend", { html: true }]]) {
       const before = sent("/ticket-booking/create").length;
       mock.state.faults.push({ path: "/ticket-booking/create", ...fault });
       await press(page, "Save booking");
@@ -684,6 +700,87 @@ Object.assign(parts, {
     await press(page, "Save booking");
     await see("words for staff are not shown", "did not accept this");
     check("nothing was saved", mock.state.bookings.length === 1);
+    await finish();
+  },
+  async "limits"() {
+    const { page, context, mock, see, sent, text, finish } = await visitor("limits");
+    const s = mock.state;
+    const triesUsed = "Too many wrong tries. Please wait 15 minutes and try again.";
+    s.unpaidLimit = 3;
+    await page.goto(origin + "/book/");
+    const fillBooking = async () => { await toDetails(page, ahead(false)); await next(page); await fill(page, guest); await press(page, "Save booking"); };
+    for (let n = 1; n <= 3; n++) {
+      await fillBooking();
+      await see(`unpaid booking ${n}`, "Your booking is saved");
+      await press(page, "Make another booking");
+    }
+    const before = s.bookings.length;
+    await fillBooking();
+    await see("the fourth unpaid booking gets the server's reason", "You already have 3 unpaid bookings. Please pay for one of them, or wait 30 minutes and try again.");
+    check("limits: the fourth is not saved, and not called saved", s.bookings.length === before && !(await text()).includes("Your booking is saved"));
+    check("limits: the details are kept", (await page.getByLabel("PIN code").inputValue()) === "581335");
+    await screen(page, "limits booking");
+    s.bookings.at(-1).payment_status = "success";
+    await press(page, "Save booking");
+    await see("after paying one, the same form is saved", "Your booking is saved");
+
+    await page.goto(origin + "/login/");
+    const attempt = async (who) => {
+      const n = sent("/customer/login").length;
+      await fill(page, who);
+      await press(page, "Log in");
+      for (let t = 0; t < 60 && sent("/customer/login").length === n; t++) await page.waitForTimeout(50);
+    };
+    for (let n = 1; n <= 5; n++) {
+      await attempt({ ...asha, Password: `wrong-${n}` });
+      await see(`wrong password ${n}`, "do not match an account");
+    }
+    await attempt({ ...asha, Password: "wrong-6" });
+    await see("the sixth wrong password gets the server's reason", triesUsed);
+    await screen(page, "limits login");
+    await attempt(asha);
+    await see("the right password has to wait as well", triesUsed);
+    check("limits: nobody is logged in", !(await token(page)));
+    s.wrongTries = {};
+    await attempt(asha);
+    await see("after the wait it works", "Hello, Asha Mock");
+    await press(page, "Log out");
+
+    // A code takes five tries, and then a new one is needed. The server stops after ten tries in all.
+    await page.goto(origin + "/login/");
+    const enter = async (code) => {
+      const n = sent("/customer/verify-otp").length;
+      await fill(page, { "6-digit code": code });
+      await press(page, "Check code");
+      for (let t = 0; t < 60 && sent("/customer/verify-otp").length === n; t++) await page.waitForTimeout(50);
+    };
+    for (let round = 1; round <= 2; round++) {
+      await attempt(ravi);
+      await see(`code step ${round}`, "Enter your code");
+      for (let n = 1; n <= 5; n++) {
+        await enter("111111");
+        await see(`wrong code ${n} of round ${round}`, n < 5 ? "That code is not right" : "Too many wrong codes. Log in to get a new one.");
+      }
+    }
+    await attempt(ravi);
+    await see("the third code step", "Enter your code");
+    await enter(CODE);
+    await see("after ten wrong codes the server's reason is shown", triesUsed);
+    check("limits: the visitor stays on the code step", (await text()).toUpperCase().includes("ENTER YOUR CODE") && !(await token(page)));
+    s.wrongTries = {};
+    await enter(CODE);
+    await see("after the wait the code works", "Hello, Ravi Mock");
+    await press(page, "Log out");
+
+    // Words of a program are never shown, whichever step they come from.
+    await page.goto(origin + "/login/");
+    for (const [status, message] of [[429, "ThrottlerException: Too Many Requests"], [400, "Customer ID is Required"], [400, "E11000 duplicate key error collection: park.customers"], [500, "Payment provider unavailable"], [429, ""]]) {
+      s.faults.push({ path: "/customer/login", status, message });
+      await attempt(asha);
+      await see(`login: "${message}" is replaced`, status < 500 ? "did not accept this" : "not available right now");
+      check(`limits: "${message}" is not shown`, !message || !(await text()).includes(message));
+    }
+    await context.clearCookies();
     await finish();
   },
   async "refused items"() {
@@ -903,7 +1000,8 @@ Object.assign(parts, {
     await see("unclear answer", "may already be saved");
     await screen(page, "booking please check");
     await press(page, "Not saved, start again");
-    mock.state.faults.push({ path: "/settings", status: 503 });
+    // Two: the new form can still be asking when this is set.
+    mock.state.faults.push({ path: "/settings", status: 503 }, { path: "/settings", status: 503 });
     await page.reload();
     await see("closed", "Online booking is closed right now");
     await screen(page, "booking closed");
@@ -1003,7 +1101,7 @@ if (paying) Object.assign(parts, {
     const { page, context, mock, see, sent, finish, paid } = await visitor("payment faults");
     await page.goto(origin + "/book/");
     let asked = 0;
-    for (const [name, fault] of [["503", { status: 503 }], ["409", { status: 409 }], ["400", { status: 400 }], ["429", { status: 429 }], ["a made link, then an error", { status: 503, afterSaving: true }], ["no answer in time", { delay: 2500 }], ["a page that is not the backend", { html: true }]]) {
+    for (const [name, fault] of [["503", { status: 503 }], ["409", { status: 409 }], ["400", { status: 400 }], ["429", { status: 429 }], ["a made link, then an error", { status: 503, afterSaving: true }], ["no answer in time", { delay: 5000 }], ["a page that is not the backend", { html: true }]]) {
       await bookOne(page, see);
       mock.state.faults.push({ path: "/payments/create-link", ...fault });
       await payButton(page).dblclick();
@@ -1041,6 +1139,94 @@ if (paying) Object.assign(parts, {
     check("nothing to pay: no Pay button", !(await payButton(page).count()));
     await finish({ payments: asked });
   },
+  async "payment reasons"() {
+    const { page, context, mock, see, sent, text, finish, paid } = await visitor("payment reasons");
+    const s = mock.state;
+    const requested = "A payment link was already requested for this booking. Please check the email and SMS for it, or try again in a minute.";
+    const expired = "The payment link for this booking has expired and cannot be renewed. If nothing was paid, please make a new booking.";
+    const tooMany = "Too many requests for this payment link. Please wait 15 minutes.";
+    const again = () => seen(page, "Try again");
+    let asked = 0;
+    const press_ = async (button) => {
+      await button.dblclick();
+      asked++;
+      for (let t = 0; t < 60 && sent("/payments/create-link").length < asked; t++) await page.waitForTimeout(50);
+    };
+    const back = async () => { await page.waitForURL(`https://${PAY_HOST}/**`); await page.goto(origin + "/book/"); await see("the page was opened", "If you have paid, do not pay again."); };
+    const newBooking = async () => { await bookOne(page, see); return s.bookings.at(-1); };
+    const markAsked = (booking, at) => { const row = { bookingId: booking._id, payment_status: "pending", payment_link: null, paymentLinkUpdatedAt: at }; s.payments.push(row); return row; };
+    await page.goto(origin + "/book/");
+
+    // Asked for before, and the answer was lost.
+    let row = markAsked(await newBooking(), Date.now());
+    await press_(payButton(page));
+    await see("already requested", requested);
+    check("payment reasons: it can be asked again, and there is no Pay button", (await again().count()) === 1 && !(await payButton(page).count()));
+    check("payment reasons: it does not say what is not known", !/not paid yet|If a payment link reaches you/.test(await text()), await text());
+    await screen(page, "payment 4 reason");
+    await page.reload();
+    await see("the reason stays after a reload", requested);
+    await press_(again());
+    await see("asked again too early", requested);
+    row.payment_link = `https://${PAY_HOST}/v3/found`;
+    await press_(again());
+    await back();
+    check("payment reasons: the server's one link is opened", paid.at(-1).url === row.payment_link && !(await again().count()), paid.at(-1)?.url);
+    check("payment reasons: each press asked once, and no link was made", sent("/payments/create-link").length === asked && !s.linksMade, sent("/payments/create-link").length);
+    await press(page, "Make another booking");
+
+    // Paid with the link from the SMS.
+    let booking = await newBooking();
+    markAsked(booking, Date.now());
+    await press_(payButton(page));
+    await see("already requested, second booking", requested);
+    booking.payment_status = "success";
+    await page.reload();
+    await see("a payment made with the SMS link is found", "This booking is paid");
+    check("payment reasons: a paid booking cannot be asked for", !(await again().count()) && !(await payButton(page).count()));
+    await press(page, "Make another booking");
+
+    // Too many requests.
+    booking = await newBooking();
+    s.linkTries = { ...s.linkTries, [booking._id]: 10 };
+    await press_(payButton(page));
+    await see("too many requests", tooMany);
+    await context.setOffline(true);
+    await again().click();
+    await see("trying again while offline", "You are offline");
+    check("payment reasons: offline sends nothing and keeps the button", sent("/payments/create-link").length === asked && (await again().count()) === 1);
+    await context.setOffline(false);
+    s.linkTries = {};
+    await press_(again());
+    await back();
+    check("payment reasons: one link was made after the wait", s.linksMade === 1);
+    await press(page, "Make another booking");
+
+    // Expired: final.
+    markAsked(await newBooking(), Date.now() - 16 * 60_000);
+    await press_(payButton(page));
+    await see("expired", expired);
+    check("payment reasons: an expired link cannot be asked for again", !(await again().count()) && !(await payButton(page).count()) && (await seen(page, "Make another booking").count()) === 1);
+    await press(page, "Make another booking");
+
+    // Words of a program, first and after a reason.
+    for (const [status, message] of [[409, "Payment requires reconciliation"], [400, "Invalid payment link request"], [503, "Payment verification unavailable"], [500, "Payment provider unavailable"]]) {
+      booking = await newBooking();
+      s.faults.push({ path: "/payments/create-link", status, message });
+      await press_(payButton(page));
+      await see(`"${message}" is replaced`, "We could not open the payment page.");
+      check(`payment reasons: "${message}" is not shown and not asked again`, !(await text()).includes(message) && !(await again().count()) && !(await payButton(page).count()));
+      await press(page, "Make another booking");
+    }
+    markAsked(await newBooking(), Date.now());
+    await press_(payButton(page));
+    await see("already requested, last booking", requested);
+    s.faults.push({ path: "/payments/create-link", status: 503, message: "Payment verification unavailable" });
+    await press_(again());
+    await see("a lost answer after a reason", "If a payment link reaches you, ask them before you use it.");
+    check("payment reasons: after a lost answer it is not asked again", !(await again().count()) && !(await payButton(page).count()));
+    await finish({ payments: asked });
+  },
   async "payment screens"() {
     const { page, mock, see, finish } = await visitor("payment screens");
     await page.goto(origin + "/book/");
@@ -1062,8 +1248,16 @@ if (paying) Object.assign(parts, {
 
 const wanted = process.argv.slice(2);
 try {
-  await Promise.all(Object.entries(parts).filter(([name]) => !wanted.length || wanted.some((w) => name.startsWith(w))).map(async ([name, run]) => {
-    try { await run(); } catch (e) { check(`${name}: finished`, false, e.message); }
+  // A few parts at a time. With all of them at once a busy computer answers too late for the short waiting limits.
+  const waiting = Object.entries(parts).filter(([name]) => !wanted.length || wanted.some((w) => name.startsWith(w)));
+  await Promise.all(Array.from({ length: Number(process.env.QA_TOGETHER) || 6 }, async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const [name, run] = next;
+      try { await run(); } catch (e) {
+        const shown = await opened.get(name)?.locator("main").innerText({ timeout: 2000 }).catch(() => "nothing");
+        check(`${name}: finished`, false, `${e.message.slice(0, 200)} The page showed: ${shown?.replace(/\s+/g, " ")}`);
+      }
+    }
   }));
 } finally {
   await browser.close();

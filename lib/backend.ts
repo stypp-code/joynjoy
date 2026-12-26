@@ -32,8 +32,13 @@ export class BackendError extends Error {
 const noPrices = "Pricing information is unavailable. Please try again later.";
 const couponReasons = ["This coupon has expired.", "This coupon is not available.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25.", "This coupon code does not exist."];
 const itemReasons = ["One of the food items is not available. Please remove it and try again.", "One of the merchandise items is not available. Please remove it and try again."];
+/** Limits that end by themselves. Each reason says how long to wait. */
+const limitReasons = ["You already have 3 unpaid bookings. Please pay for one of them, or wait 30 minutes and try again.", "Too many wrong tries. Please wait 15 minutes and try again."];
+/** No new link was made. A server that gives one of these reasons makes one link for each booking, so asking again is safe. */
+const linkLater = ["Too many requests for this payment link. Please wait 15 minutes.", "A payment link was already requested for this booking. Please check the email and SMS for it, or try again in a minute."];
+const linkReasons = [...linkLater, "The payment link for this booking has expired and cannot be renewed. If nothing was paid, please make a new booking."];
 /** These are written for customers, so they are shown as they are. An older server answers with a general error instead. */
-const showable = [...couponReasons, ...itemReasons, "Please choose a visit date.", "Please choose a valid visit date.", "Please choose today or a later date.", "The park is closed on the selected date. Please try a different date.", "Please choose at least one ticket, in whole numbers.", "This prepaid plan was just used for another booking. Please try again.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
+const showable = [...couponReasons, ...itemReasons, ...limitReasons, ...linkReasons, "Please choose a visit date.", "Please choose a valid visit date.", "Please choose today or a later date.", "The park is closed on the selected date. Please try a different date.", "Please choose at least one ticket, in whole numbers.", "This prepaid plan was just used for another booking. Please try again.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
 
 const words: Record<Trouble, string> = {
   offline: "You are offline. Check your connection and try again.",
@@ -283,7 +288,7 @@ export function isPaymentPage(link: string) {
 
 /**
  * Asks for the PayU page of a saved, unpaid booking. The server may make a payable link even when its answer never
- * arrives, so ask once for each booking. "offline" is the only trouble after which nothing can have been made.
+ * arrives, so ask once for each booking. Ask again only after "offline", when nothing was sent, or canAskLinkAgain().
  * The server itself can take 20 seconds, so this waits longer than it does.
  */
 export async function getPaymentPage(bookingId: string) {
@@ -293,6 +298,10 @@ export async function getPaymentPage(bookingId: string) {
   if (!isPaymentPage(link)) throw new BackendError("unavailable");
   return link;
 }
+
+/** The server's reason for giving no payment page, if it is one for the customer. */
+export const linkRefusal = (error: unknown) => (error instanceof BackendError && linkReasons.includes(error.reason) ? error.reason : undefined);
+export const canAskLinkAgain = (refusal?: string) => !!refusal && linkLater.includes(refusal);
 
 export type PaymentStatus = { reference: string; status: BookingStatus };
 
@@ -317,7 +326,7 @@ function loginResult(v: unknown): LoginResult {
 
 export const logIn = async (email: string, password: string) => loginResult(await call("POST", "/customer/login", { body: { email, password } }));
 
-/** Five tries in 15 minutes. After that, logging in sends a new code. */
+/** Five tries for a code, which works for 15 minutes. Then logging in sends a new one. Ten wrong tries in all stop every code for 15 minutes. */
 export const enterCode = async (account: string, code: string) => loginResult(await call("POST", "/customer/verify-otp", { body: { _id: account, enteredOtp: code } }));
 
 export const sendCodeAgain = (account: string) => call("POST", "/customer/send-otp", { body: { _id: account, channel: "web" } });
@@ -333,8 +342,9 @@ export async function signUp(a: { name: string; email: string; phone: string; pa
   if (!text(reply._id)) throw new BackendError("unavailable");
   return { codeFor: text(reply._id) };
 }
-/** The account and password are fine, but the message with the code could not be sent. */
-export const codeNotSent = (error: unknown) => error instanceof BackendError && error.reason === "Invalid or expired login";
+/** The account and password are fine, but the message with the code could not be sent. The second text is an older server's. */
+const unsentCode = ["The code could not be sent. Please try again in a few minutes.", "Invalid or expired login"];
+export const codeNotSent = (error: unknown) => error instanceof BackendError && unsentCode.includes(error.reason);
 export const accountExists = (error: unknown) => error instanceof BackendError && error.reason === "Customer with same email already exists";
 
 /** The answer is the same whether or not the account exists. */

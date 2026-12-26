@@ -7,7 +7,7 @@ import { exactInr as money, tickets as ticketTypes } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { site } from "@/content/site";
 import {
-  BackendError, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, getPaymentPage, isCouponRefused, isDayFull, isItemRefused, isPaymentPage, ticketKinds,
+  BackendError, canAskLinkAgain, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, getPaymentPage, isCouponRefused, isDayFull, isItemRefused, isPaymentPage, linkRefusal, ticketKinds,
   type BookingRules, type Coupon, type Extra, type SavedBooking, type TicketKind,
 } from "@/lib/backend";
 import { emailHelp, isEmail, mobileDigits, mobileHelp } from "@/lib/contact-details";
@@ -26,9 +26,10 @@ import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading
  * The last booking sent from this tab: saved, or sent without a clear answer. It outlives a reload, so that a
  * booking is not sent twice. It holds no name, phone number or email.
  * `payment` is there once a payment page was asked for: its address, or "" when no usable answer came. The server is
- * then never asked again for this booking, because a second link could take a second payment.
+ * then not asked again for this booking, because a second link could take a second payment.
+ * `refusal` is the server's own reason for giving no page. After some of them it may be asked again.
  */
-type LastBooking = { saved: SavedBooking; couponCode?: string; payment?: string } | { unsure: true };
+type LastBooking = { saved: SavedBooking; couponCode?: string; payment?: string; refusal?: string } | { unsure: true };
 const store = tabStore("joynjoyy-booking");
 const remember = (last: LastBooking | null) => store.write(last ? JSON.stringify(last) : "");
 
@@ -385,7 +386,8 @@ function usePayment(last: LastBooking) {
     return () => window.removeEventListener("pageshow", settle);
   }, []);
   if ("unsure" in last) return null;
-  const { payment } = last;
+  const { payment, refusal, ...booking } = last;
+  const again = canAskLinkAgain(refusal);
   const leave = (page: string) => {
     if (isPaymentPage(page)) window.location.assign(page);
     else settle();
@@ -393,24 +395,26 @@ function usePayment(last: LastBooking) {
   return {
     busy,
     problem,
-    asked: payment !== undefined && !(busy && !payment),
+    asked: payment !== undefined && !(busy && !payment && !refusal),
+    refusal,
+    again,
     canReopen: !!payment && isPaymentPage(payment),
     open: async () => {
       if (busyNow.current) return;
       busyNow.current = true;
       setBusy(true);
       setProblem("");
-      if (payment !== undefined) return leave(payment);
+      if (payment !== undefined && !again) return leave(payment);
       remember({ ...last, payment: "" });
       try {
         const page = await getPaymentPage(last.saved.id);
-        remember({ ...last, payment: page });
+        remember({ ...booking, payment: page });
         leave(page);
       } catch (e) {
         if (e instanceof BackendError && e.trouble === "offline") {
           remember(last);
           setProblem(explain(e));
-        }
+        } else remember({ ...booking, payment: "", refusal: linkRefusal(e) });
         settle();
       }
     },
@@ -425,7 +429,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
   const session = useSession();
   const pay = usePayment(last);
   // After a visit to PayU's page, ask the server for the result. Until it knows, the customer is told not to pay again.
-  const result = usePaymentStatus(pay?.canReopen && !pay.busy && !("unsure" in last) ? last.saved.id : "");
+  const result = usePaymentStatus((pay?.canReopen || pay?.refusal) && !pay.busy && !("unsure" in last) ? last.saved.id : "");
   const settled = result && paymentWords[result.status];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -478,6 +482,8 @@ function AfterBooking({ last }: { last: LastBooking }) {
             <p className="font-extrabold">{pay.canReopen ? "If you have paid, do not pay again." : "We could not open the payment page."}</p>
             {pay.canReopen ? (
               <p className="mt-1">We do not have the result of your payment yet. Call the park on <Call /> with your booking number, and our team checks it.</p>
+            ) : pay.refusal ? (
+              <p className="mt-1">{pay.refusal} If you need help, call the park on <Call /> with your booking number.</p>
             ) : (
               <p className="mt-1">Your booking is still saved. Call the park on <Call /> with your booking number, and our team tells you how to pay. If a payment link reaches you, ask them before you use it.</p>
             )}
@@ -500,6 +506,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&_button]:min-h-14!">
           {canPay && !pay.asked ? <Button size="lg" arrow loading={pay.busy} onClick={() => void pay.open()}>Pay {money(saved.total)}</Button> : null}
           <Button href={site.phoneHref} variant={canPay && !pay.asked ? "outline" : undefined} size="lg">Call the park</Button>
+          {canPay && pay.asked && pay.again && !settled ? <Button variant="outline" size="lg" loading={pay.busy} onClick={() => void pay.open()}>Try again</Button> : null}
           {canPay && pay.asked && pay.canReopen && !settled ? <Button variant="outline" size="lg" loading={pay.busy} onClick={() => void pay.open()}>Not paid, open it again</Button> : null}
           <Button href="/account/" variant="outline" size="lg">My bookings</Button>
           <Button variant="ghost" size="lg" onClick={startAgain}>Make another booking</Button>

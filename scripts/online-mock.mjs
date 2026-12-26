@@ -51,7 +51,11 @@ export function freshState() {
     plans: [],
     /** What WhatsApp answers for a booking that is already paid. */
     messages: "accepted",
-    /** Payment links that were made: { bookingId, payment_status, payment_link, paymentLinkUpdatedAt }. */
+    /** Unpaid bookings that one guest may have. It is 3 on the real server, but most parts here book more often. */
+    unpaidLimit: 1000,
+    /** Wrong passwords and codes for each account. */
+    wrongTries: {},
+    /** Payment links that were made or asked for: { bookingId, payment_status, payment_link, paymentLinkUpdatedAt, tries }. */
     payments: [],
     /** DD/MM/YY dates that take no more bookings. */
     fullDays: new Set(),
@@ -72,7 +76,26 @@ export async function startMock(port = 0) {
     return { ...publicCustomer(c), token: c.session };
   };
   const publicCustomer = ({ _id, fullName, email, phone, customerType, isOtpVerified, status }) => ({ _id, fullName, email, phone, customerType, isOtpVerified, status });
-  const sendCode = (c) => { c.code = CODE; c.tries = 5; };
+  /** Sign-up wraps the server's own refusal in a 400. */
+  const sendCode = (c, status = 401) => {
+    if (mock.state.messages === "failed") throw fail(status, "The code could not be sent. Please try again in a few minutes.");
+    c.code = CODE;
+    c.tries = 5;
+  };
+
+  /** The real server counts for 15 minutes, and a right answer clears the count. */
+  const limited = (key, most, attempt) => {
+    const wrong = mock.state.wrongTries;
+    if ((wrong[key] ?? 0) >= most) throw fail(429, "Too many wrong tries. Please wait 15 minutes and try again.");
+    try {
+      const answer = attempt();
+      delete wrong[key];
+      return answer;
+    } catch (e) {
+      wrong[key] = (wrong[key] ?? 0) + 1;
+      throw e;
+    }
+  };
 
   function book(b, token) {
     const s = mock.state;
@@ -87,6 +110,8 @@ export async function startMock(port = 0) {
     if (day < new Date(now.getFullYear(), now.getMonth(), now.getDate())) throw fail(400, "Please choose today or a later date.");
     if (s.settings.activeStatus === false && s.settings.startDate && +day + DAY > s.settings.startDate && +day <= s.settings.endDate) throw fail(400, "The park is closed on the selected date. Please try a different date.");
     if (s.fullDays.has(b.bookingDate) || s.bookings.filter((x) => x.bookingDate === b.bookingDate && x.status === 1).length >= s.settings.maxCount) throw fail(400, dayFull);
+    const unpaid = s.bookings.filter((x) => x.status === 1 && x.payment_status === "pending" && (x.email === b.email || x.phoneNumber === b.phoneNumber));
+    if (unpaid.length >= s.unpaidLimit) throw fail(400, "You already have 3 unpaid bookings. Please pay for one of them, or wait 30 minutes and try again.");
     const price = s.settings.priceMeta[[0, 6].includes(day.getDay()) ? "weekendPrice" : "weekdaysPrice"];
     const value = (v) => Number(v?.$numberDecimal ?? v ?? 0);
     const count = b.adult + b.child + b.senior + b.disabled;
@@ -143,11 +168,14 @@ export async function startMock(port = 0) {
       const booking = s.bookings.find((x) => x._id === b.orderId && x.status === 1 && x.payment_status === "pending");
       if (!booking) throw fail(409, "Payment requires reconciliation");
       const known = s.payments.find((p) => p.bookingId === booking._id);
-      if (known && Date.now() < known.paymentLinkUpdatedAt + 15 * 60_000) return known;
+      s.linkTries = { ...s.linkTries, [booking._id]: (s.linkTries?.[booking._id] ?? 0) + 1 };
+      if (s.linkTries[booking._id] > 10) throw fail(429, "Too many requests for this payment link. Please wait 15 minutes.");
+      const alive = known && Date.now() < known.paymentLinkUpdatedAt + 15 * 60_000;
+      if (alive && known.payment_link) return known;
+      if (alive) throw fail(409, "A payment link was already requested for this booking. Please check the email and SMS for it, or try again in a minute.");
+      if (known) throw fail(409, "The payment link for this booking has expired and cannot be renewed. If nothing was paid, please make a new booking.");
       const paymentLink = s.nextLink ?? `https://${PAY_HOST}/v3/${Math.random().toString(36).slice(2, 10)}`;
-      const row = { _id: id(300 + s.payments.length), bookingId: booking._id, amount: booking.amount, payment_status: "pending", payment_link: paymentLink, paymentLinkUpdatedAt: Date.now() };
-      if (known) Object.assign(known, row);
-      else s.payments.push(row);
+      s.payments.push({ _id: id(300 + s.payments.length), bookingId: booking._id, amount: booking.amount, payment_status: "pending", payment_link: paymentLink, paymentLinkUpdatedAt: Date.now() });
       s.linksMade = (s.linksMade ?? 0) + 1;
       return { subAmount: Number(booking.totalAmount), invoiceNumber: booking.bookingId + "00mock", paymentLink };
     },
@@ -161,26 +189,29 @@ export async function startMock(port = 0) {
       if (mock.state.customers.some((c) => c.email === b.email)) throw fail(400, "Customer with same email already exists");
       const c = { _id: id(200 + mock.state.customers.length), fullName: b.fullName, email: b.email, phone: b.phone, password: b.password, customerType: b.customerType, isOtpVerified: false, status: 1 };
       mock.state.customers.push(c);
-      sendCode(c);
+      sendCode(c, 400);
       return publicCustomer(c);
     },
     "POST /customer/login": (b) => {
-      const c = mock.state.customers.find((x) => x.email === b.email && x.password === b.password);
-      if (!c) throw fail(401, "Invalid login");
+      const c = limited(`password ${b.email}`, 5, () => {
+        const found = mock.state.customers.find((x) => x.email === b.email && x.password === b.password);
+        if (!found) throw fail(401, "Invalid login");
+        return found;
+      });
       if (!c.isOtpVerified) {
         sendCode(c);
         return { success: false, statusCode: 400, message: "Please verify OTP", data: { userId: c._id } };
       }
       return startSession(c);
     },
-    "POST /customer/verify-otp": (b) => {
+    "POST /customer/verify-otp": (b) => limited(`code ${b._id}`, 10, () => {
       const c = mock.state.customers.find((x) => x._id === b._id);
       if (!c || !(c.tries > 0)) throw denied();
       c.tries--;
       if (c.code !== b.enteredOtp) throw denied();
       c.tries = 0;
       return { ...startSession(c), success: true, message: "OTP verified successfully" };
-    },
+    }),
     "POST /customer/send-otp": (b) => {
       if (b.channel !== "web" || Object.keys(b).some((k) => k !== "_id" && k !== "channel")) throw fail(410, "Sign in again to request a login OTP");
       return { message: "If still pending, the login code will be sent again." };

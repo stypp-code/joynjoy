@@ -59,7 +59,7 @@ const browser = await load(process.env.PLAYWRIGHT_MODULE || installed("playwrigh
 /** A visitor with a browser of their own. `change` alters the next booking on its way, to get the server's own refusal. */
 async function visitor(part) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", locale: "en-IN", timezoneId: "Asia/Kolkata" });
-  const v = { change: null, outside: [], refused: [] };
+  const v = { guest: newGuest(), change: null, outside: [], refused: [] };
   await context.route("**/*", (r) => {
     const q = r.request(), url = q.url();
     if (url.startsWith(website + "/")) return r.continue();
@@ -104,7 +104,9 @@ const now = () => new Date().toISOString();
 const password = "Local-Customer-Test-1";
 const person = (name) => ({ Email: `${name}@example.invalid`, Password: password });
 const logIn = async (v, who) => { await v.page.goto(website + "/login/"); await v.fill(who); await v.press("Log in"); };
-const guest = { "Name for the booking": "Gopal Sample", "Mobile number": "90000 00301", Email: "gopal@example.invalid", "PIN code": "581334" };
+/** The server takes three unpaid bookings from one phone number or email, so every visitor here is someone else. */
+let guests = 400;
+const newGuest = () => { guests++; return { "Name for the booking": "Gopal Sample", "Mobile number": `90000 00${guests}`, Email: `gopal${guests}@example.invalid`, "PIN code": "581334" }; };
 /** Each part books on days of its own. */
 const visitDay = (weeks, weekend = false) => { const d = new Date(Date.now() + (14 + weeks * 7) * 86_400_000); while ([0, 6].includes(d.getDay()) !== weekend) d.setDate(d.getDate() + 1); return new Intl.DateTimeFormat("en-CA").format(d); };
 const asServer = (date) => date.split("-").reverse().map((x) => x.slice(-2)).join("/");
@@ -117,7 +119,7 @@ async function toExtras(v, date, more = 0) {
   await next(v);
   await v.page.getByRole("heading", { name: "Add extras" }).waitFor();
 }
-async function book(v, date, details = guest) {
+async function book(v, date, details = v.guest) {
   await v.page.goto(website + "/book/");
   await toExtras(v, date);
   await next(v);
@@ -216,7 +218,7 @@ const parts = {
     await v.see("the new password works", "Hello, Fay Fewtickets");
 
     // One ticket is left on this customer's plan, so the second one is to be paid.
-    await book(v, visitDay(1), { ...guest, Email: who.Email });
+    await book(v, visitDay(1), { ...v.guest, Email: who.Email });
     await v.see("a plan with one ticket left: saved", "Your booking is saved");
     await v.see("a plan with one ticket left: says so", "Your prepaid plan covers some of these tickets.");
     const saved = await findStored(await reference(v));
@@ -237,7 +239,7 @@ const parts = {
     await v.see("a coupon", "LOCALTEN10 added: 10% off tickets");
     await v.see("the coupon's own text, as words", "Only for the local test server.");
     await next(v);
-    await v.fill(guest);
+    await v.fill(v.guest);
     await v.press("Save booking");
     await v.see("saved", "Your booking is saved");
     // Two adults at 1000, less 10%, with food for 120 and a cap for 150.
@@ -245,10 +247,10 @@ const parts = {
     await v.see(paying ? "it can be paid" : "payment is closed", paying ? "It is not paid yet." : "Online payment is not open.");
     await v.picture("booking");
     const code = await reference(v), saved = await findStored(code);
-    check("booking: the server stored the same", amount(saved) === 2070 && saved.payment_status === "pending" && saved.email === guest.Email && String(saved.bookingDate).includes(asServer(day)) && saved.ticketMeta.totalTicketCount === 2, JSON.stringify(saved));
+    check("booking: the server stored the same", amount(saved) === 2070 && saved.payment_status === "pending" && saved.email === v.guest.Email && String(saved.bookingDate).includes(asServer(day)) && saved.ticketMeta.totalTicketCount === 2, JSON.stringify(saved));
     await v.page.reload();
     await v.see("a reload does not lose or repeat it", code);
-    check("booking: stored once", (await list("stored/bookings")).filter((b) => b.email === guest.Email && b.bookingId === code).length === 1);
+    check("booking: stored once", (await list("stored/bookings")).filter((b) => b.email === v.guest.Email && b.bookingId === code).length === 1);
     await v.press("Make another booking");
     await book(v, visitDay(2, true));
     await v.see("a weekend: saved", "Your booking is saved");
@@ -269,7 +271,7 @@ const parts = {
     await next(v);
     await v.see("enough tickets for the group coupon", "LOCALGRP20 added: 20% off tickets");
     await next(v);
-    await v.fill(guest);
+    await v.fill(v.guest);
     await v.press("Save booking");
     await v.see("the group coupon is taken off", "₹4,000");
     await v.finish();
@@ -282,7 +284,7 @@ const parts = {
     await v.page.goto(website + "/book/");
     await toExtras(v, visitDay(4));
     await next(v);
-    await v.fill(guest);
+    await v.fill(v.guest);
     const mine = async () => (await list("stored/bookings")).filter((b) => String(b.bookingDate).includes(asServer(visitDay(4)))).length;
     for (const [change, words, moved] of [
       [{ couponCode: "NOSUCHCODE" }, "This coupon code does not exist.", true],
@@ -304,12 +306,89 @@ const parts = {
     check("refusals: saved once", (await mine()) === 1, await mine());
     await v.finish();
   },
+  async "limits"() {
+    const v = await visitor("limits");
+    const mine = async () => (await list("stored/bookings")).filter((b) => b.email === v.guest.Email).length;
+    for (let n = 1; n <= 3; n++) {
+      await book(v, visitDay(9 + n));
+      await v.see(`unpaid booking ${n} is saved`, "Your booking is saved");
+      await v.press("Make another booking");
+    }
+    await book(v, visitDay(13));
+    await v.see("the fourth unpaid booking gets the server's reason", "You already have 3 unpaid bookings. Please pay for one of them, or wait 30 minutes and try again.");
+    check("limits: the fourth is not saved", (await mine()) === 3, await mine());
+    check("limits: the details are kept", (await v.page.getByLabel("Name for the booking").inputValue()) === "Gopal Sample");
+    check("limits: it does not claim to be saved", !(await v.text()).includes("Your booking is saved"));
+    await v.picture("limits-booking");
+
+    // The server remembers wrong tries until it is stopped, so each run uses an address of its own.
+    const triesUsed = "Too many wrong tries. Please wait 15 minutes and try again.";
+    const run = Date.now();
+    for (let n = 1; n <= 6; n++) {
+      await logIn(v, { Email: `wrong${run}@example.invalid`, Password: "Not-the-password" });
+      await v.see(`wrong password ${n}`, n < 6 ? "do not match an account" : triesUsed);
+    }
+    check("limits: nobody is logged in", !(await v.text()).includes("Hello,"));
+
+    // Five wrong codes end a code. After ten in all, the right one has to wait too.
+    const tara = { "Your name": "Tara Sample", Email: `tara${run}@example.invalid`, "Mobile number": "90000 00304" };
+    const enter = async (code) => { await v.fill({ "6-digit code": code }); await v.press("Check code"); };
+    let since = now();
+    await v.page.goto(website + "/signup/");
+    await v.fill(tara);
+    await v.page.getByLabel(/^Password \(/).fill(password);
+    await v.page.getByLabel(/^Password again/).fill(password);
+    await v.press("Create account");
+    for (let round = 1; round <= 3; round++) {
+      await v.see(`code step ${round}`, "Enter your code");
+      const code = await codeFor("9000000304", since);
+      check(`limits: code ${round} was sent`, /^\d{6}$/.test(code));
+      if (round === 3) {
+        await enter(code);
+        await v.see("after ten wrong codes the server's reason is shown", triesUsed);
+        break;
+      }
+      for (let n = 1; n <= 5; n++) {
+        const answer = v.page.waitForResponse((r) => r.url().endsWith("/customer/verify-otp") && r.request().method() === "POST");
+        await enter(wrong(code));
+        check(`limits: wrong code ${n} of code ${round} is refused`, (await answer).status() === 401);
+        await v.see(`wrong code ${n} of code ${round} is explained`, n < 5 ? "That code is not right" : "Too many wrong codes. Log in to get a new one.");
+      }
+      since = now();
+      await logIn(v, { Email: tara.Email, Password: password });
+    }
+    check("limits: the right code does not log in before the wait is over", !(await v.text()).includes("Hello,"));
+
+    if (paying) {
+      const payer = await visitor("limits");
+      await book(payer, visitDay(14));
+      await payer.see("a booking to pay", "Your booking is saved");
+      const { _id } = await findStored(await reference(payer)), links = (await list("payments")).length;
+      // The same request ten times, as someone would who keeps on asking.
+      for (let n = 0; n < 10; n++) await fetch(backend + "/payments/create-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: _id, channel: "web" }) });
+      await payer.page.locator("main button", { hasText: /^Pay/ }).click();
+      await payer.see("too many requests for a payment link get the server's reason", "Too many requests for this payment link. Please wait 15 minutes.");
+      check("limits: it can be tried again, and there is one link", (await payer.page.locator("main button", { hasText: "Try again" }).count()) === 1 && (await list("payments")).length === links + 1);
+      await payer.picture("limits-payment");
+      // A booking that takes no payment any more. The server's words for that are not for visitors.
+      await payer.press("Make another booking");
+      await book(payer, visitDay(15));
+      await payer.see("another booking to pay", "Your booking is saved");
+      await payer.page.evaluate(() => { const last = JSON.parse(sessionStorage.getItem("joynjoyy-booking")); last.saved.id = "f".repeat(24); sessionStorage.setItem("joynjoyy-booking", JSON.stringify(last)); });
+      await payer.page.reload();
+      await payer.page.locator("main button", { hasText: /^Pay/ }).click();
+      await payer.see("a refusal in the server's own language is replaced", "We could not open the payment page.");
+      check("limits: words of the server's program are not shown", !/reconciliation|Conflict|Exception/i.test(await payer.text()), await payer.text());
+      await payer.finish();
+    }
+    await v.finish();
+  },
   async "prepaid plan"() {
     const v = await visitor("prepaid plan");
     const who = person("planholder"), before = await planLeft(who);
     await logIn(v, who);
     await v.see("logged in", "Hello, Prem Planholder");
-    await book(v, visitDay(5), { ...guest, Email: who.Email });
+    await book(v, visitDay(5), { ...v.guest, Email: who.Email });
     await v.see("saved", "Your booking is saved");
     await v.see("the plan pays", "Your prepaid plan covers it.");
     await v.picture("prepaid-plan");
@@ -318,13 +397,27 @@ const parts = {
     check("prepaid plan: two tickets are taken off", (await planLeft(who)) === before - 2, `${before} to ${await planLeft(who)}`);
     await v.press("Make another booking");
     await tell("whatsapp?answer=refused");
-    await book(v, visitDay(5), { ...guest, Email: who.Email });
+    await book(v, visitDay(5), { ...v.guest, Email: who.Email });
     await v.see("a message that is not sent does not undo the booking", "We could not send you a WhatsApp message");
+    // A login code that cannot be sent either, for a new account and then for its owner's next login.
+    const late = await visitor("code not sent");
+    const lena = { Email: `lena${Date.now()}@example.invalid`, Password: password };
+    await late.page.goto(website + "/signup/");
+    await late.fill({ "Your name": "Lena Sample", Email: lena.Email, "Mobile number": "90000 00305" });
+    await late.page.getByLabel(/^Password \(/).fill(password);
+    await late.page.getByLabel(/^Password again/).fill(password);
+    await late.press("Create account");
+    await late.see("the new account is saved", "Your account is saved, but we could not send the code.");
+    await logIn(late, lena);
+    await late.see("the right password is not called wrong", "We could not send your code. Try again in a few minutes");
     await tell("whatsapp?answer=accepted");
+    await logIn(late, lena);
+    await late.see("the code comes when messages work again", "Enter your code");
+    await late.finish();
     await v.finish();
     const other = await visitor("prepaid plan without a login");
     const left = await planLeft(who);
-    await book(other, visitDay(5), { ...guest, Email: who.Email });
+    await book(other, visitDay(5), { ...other.guest, Email: who.Email });
     await other.see("someone else with that email pays", "₹2,000");
     check("prepaid plan: it is not used without a login", (await planLeft(who)) === left);
     await other.finish();
@@ -334,7 +427,7 @@ const parts = {
     const day = visitDay(6), free = visitDay(7);
     const on = async () => (await list("stored/bookings")).filter((b) => String(b.bookingDate).includes(asServer(day))).length;
     const limit = JSON.parse(await get(backend + "/settings")).data.maxCount;
-    const one = (n) => fetch(backend + "/ticket-booking/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingDate: asServer(day), adult: 1, child: 0, senior: 0, disabled: 0, food: [], merchandise: [], couponCode: null, fullName: `Sample ${n}`, phoneNumber: "9000000303", email: `sample${n}@example.invalid`, pincode: "581334" }) }).then((r) => r.status);
+    const one = (n) => fetch(backend + "/ticket-booking/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingDate: asServer(day), adult: 1, child: 0, senior: 0, disabled: 0, food: [], merchandise: [], couponCode: null, fullName: `Sample ${n}`, phoneNumber: `91${String(n).padStart(8, "0")}`, email: `sample${n}@example.invalid`, pincode: "581334" }) }).then((r) => r.status);
     const answers = [];
     for (let n = 0; n < limit; n++) answers.push(await one(n));
     check(`full day: ${limit} bookings fill the day`, answers.every((s) => s === 201) && (await on()) === limit, `${answers} ${await on()}`);
@@ -344,7 +437,7 @@ const parts = {
     await v.picture("full-day");
     await toExtras(v, free);
     await next(v);
-    check("full day: the details are kept", (await v.page.getByLabel("PIN code").inputValue()) === guest["PIN code"]);
+    check("full day: the details are kept", (await v.page.getByLabel("PIN code").inputValue()) === v.guest["PIN code"]);
     await v.press("Save booking");
     await v.see("another day works", "Your booking is saved");
     await v.finish();
@@ -357,7 +450,7 @@ const parts = {
     const who = person("unpaidplan");
     await logIn(v, who);
     await v.see("logged in", "Hello, Uma Unpaidplan");
-    await book(v, visitDay(8), { ...guest, Email: who.Email });
+    await book(v, visitDay(8), { ...v.guest, Email: who.Email });
     await v.see("saved", "Your booking is saved");
     await v.see("a plan that is not paid is not used", "₹2,000");
     const code = await reference(v), saved = await findStored(code);
