@@ -10,7 +10,7 @@ export const site = {
   phoneHref: "tel:+919739777566",
   whatsappHref: "https://wa.me/919739777566",
   phones: [
-    { label: "+91 97397 77566", href: "tel:+919739777566", note: "Phone and WhatsApp" },
+    { label: "+91 97397 77566", href: "tel:+919739777566" },
     { label: "+91 63668 69961", href: "tel:+916366869961" },
     { label: "+91 63668 69958", href: "tel:+916366869958" },
   ],

@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { Slot } from "./Slot";
 import { ArrowRight, CheckGlyph, CloseGlyph } from "./glyphs";
 import { whatsappLink } from "@/lib/whatsapp";
+import { ParkLink } from "./ParkLink";
 
 /** Thrill meter, one to five. Uses ICON-thrill-bolt once supplied, plain segments until then. */
 export function ThrillMeter({ level, dark, className }: { level: number; dark?: boolean; className?: string }) {
@@ -89,8 +90,9 @@ export function RideCard({
         </div>
         {check && <RideStatusBadge {...check} />}
         {soon && (
-          <a className={enquiryOnly ? "ride-details-button" : "ride-opening"} href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}
-            target="_blank" rel="noopener noreferrer">Ask when it opens <span className="sr-only">(opens WhatsApp)</span></a>
+          <ParkLink className={enquiryOnly ? "ride-details-button" : "ride-opening"} href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}>
+            Ask when it opens <span className="sr-only">(opens WhatsApp)</span>
+          </ParkLink>
         )}
         {!enquiryOnly && <Link href={detailHref} className="ride-details-button" aria-label={`Ride details for ${ride.name}`}>
           Ride details <ArrowRight />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ArrowRight } from "./glyphs";
+import { ParkLink } from "./ParkLink";
 
 export type ButtonVariant = "primary" | "outline" | "light" | "dark" | "ghost";
 type Size = "sm" | "md" | "lg";
@@ -52,14 +53,8 @@ export function Button(props: AsLink | AsButton) {
   if (props.href !== undefined) {
     const { href, variant: _v, size: _s, arrow: _a, className: _c, children: _ch, ...rest } = props;
     void _v; void _s; void _a; void _c; void _ch;
-    const external = /^(https?:|tel:|mailto:)/.test(href);
-    if (external) {
-      return (
-        <a href={href} className={cls} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} {...rest}>
-          {inner}
-        </a>
-      );
-    }
+    if (/^https?:/.test(href)) return <ParkLink href={href} className={cls} {...rest}>{inner}</ParkLink>;
+    if (/^(tel:|mailto:)/.test(href)) return <a href={href} className={cls} {...rest}>{inner}</a>;
     return (
       <Link href={href} className={cls} {...rest}>
         {inner}

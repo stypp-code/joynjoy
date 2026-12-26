@@ -467,6 +467,97 @@ Object.assign(parts, {
   },
 });
 
+Object.assign(parts, {
+  async "park links"() {
+    const { page, mock, sent, arrived, see, finish } = await visitor("park links");
+    const s = mock.state;
+    const own = { whatsapp: "919739777566", instagram: "https://www.instagram.com/joynjoyywaterpark/", youtube: "https://www.youtube.com/@JoynjoyyWaterpark", facebook: "https://www.facebook.com/profile.php?id=61573875244052" };
+    const park = { whatsapp: "919000012345", instagram: "https://instagram.com/mockpark", youtube: "https://www.youtube.com/@mockpark", facebook: "https://m.facebook.com/profile.php?id=123" };
+    await page.addInitScript(() => { window.open = (address) => { window.qaOpened = String(address); return null; }; });
+    /** Every link to WhatsApp and the social pages, hidden ones too: { kind: [addresses] }. */
+    const links = () => page.evaluate(() => {
+      const out = { whatsapp: [], instagram: [], youtube: [], facebook: [] };
+      for (const a of document.querySelectorAll("a[href]")) {
+        const host = new URL(a.href).hostname;
+        if (host === "wa.me") out.whatsapp.push(new URL(a.href).pathname.slice(1));
+        for (const kind of ["instagram", "youtube", "facebook"]) if (host.endsWith(`${kind}.com`)) out[kind].push(a.href);
+      }
+      return out;
+    });
+    const expect = async (name, want, kinds = ["instagram", "youtube", "facebook"]) => {
+      let got;
+      const good = () => kinds.every((k) => got[k].length) && Object.entries(got).every(([k, all]) => all.every((x) => x === want[k]));
+      for (let t = 0; t < 150; t++) { got = await links(); if (good()) break; await page.waitForTimeout(50); }
+      check(`park links: ${name}`, good(), JSON.stringify(got));
+    };
+    const open = async (path_, meta) => { s.settings.socialMeta = meta; s.requests.length = 0; await page.goto(origin + path_); await arrived("/settings", 1); };
+    const given = { instagram: " http://instagram.com/mockpark ", youtube: "www.youtube.com/@mockpark", facebook: "https://m.facebook.com/profile.php?id=123", linkedIn: 9000012345, twitter: "https://x.com/mockpark" };
+    const all = ["whatsapp", "instagram", "youtube", "facebook"];
+
+    for (const [path_, kinds] of [["/", undefined], ["/stories/", all], ["/rides/", all], ["/resort/", all], ["/nearby/kandla-walk/", all], ["/contact/", undefined]]) {
+      await open(path_, given);
+      await expect(`${path_} has the admin's links`, park, kinds);
+      await page.waitForTimeout(300);
+      check(`park links: ${path_} asks for the settings once`, sent("/settings").length === 1, sent("/settings").length);
+    }
+    check("park links: each opens in a new tab and learns no address of ours", await page.locator('a[href*="mockpark"]').evaluateAll((a) => a.length > 0 && a.every((x) => x.target === "_blank" && x.rel === "noopener noreferrer")));
+    await see("the contact page has the other WhatsApp number", "+91 90000 12345 (WhatsApp)");
+    const contact = await page.locator("main address").innerText();
+    check("park links: no phone number is called the WhatsApp number then", !contact.includes("Phone and WhatsApp") && contact.includes("+91 97397 77566"), contact);
+    check("park links: calling still uses the phone numbers", await page.locator('a[href^="tel:"]').evaluateAll((a) => a.length > 2 && a.every((x) => !x.href.includes("9000012345"))));
+    const form = page.locator("main form").filter({ hasText: "ready to send to +91 90000 12345" }).first();
+    check("park links: the form names the number", (await form.count()) === 1);
+    await form.getByLabel("Your name").fill("Dev Mock");
+    await form.getByLabel("Phone number").fill("90000 00007");
+    await form.locator('button[type="submit"]:not(.sr-only)').first().click();
+    const sentTo = await page.waitForFunction(() => window.qaOpened, null, { timeout: 15000 }).then((h) => h.jsonValue(), () => "");
+    check("park links: the form's message goes to the admin's number", sentTo.startsWith("https://wa.me/919000012345?text="), sentTo);
+    await screen(page, "contact with other links");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: /menu/i }).first().click();
+    check("park links: so do the links in the menu", JSON.stringify(await page.locator("dialog[open] ul[aria-label='Follow us'] a").evaluateAll((a) => a.map((x) => x.href))) === JSON.stringify([park.instagram, park.youtube, park.facebook]));
+    await page.locator("dialog[open]").getByRole("link", { name: "Rides", exact: true }).first().click();
+    await page.waitForURL(origin + "/rides/");
+    await expect("they stay on the next page", park, all);
+    check("park links: and nothing is asked again", sent("/settings").length === 1);
+
+    await open("/contact/", null);
+    await page.waitForTimeout(500);
+    await expect("nothing set keeps the website's own", own);
+    check("park links: with its own number beside the phone number", (await page.locator("main address").innerText()).includes("(Phone and WhatsApp)") && (await page.getByText("ready to send to +91 97397 77566").count()) >= 1 && !(await page.getByText("(WhatsApp)", { exact: true }).count()));
+    await open("/stories/", { youtube: "youtu.be/mockclip", linkedIn: 919000012345 });
+    await expect("only what is set changes", { ...own, whatsapp: park.whatsapp }, ["whatsapp", "instagram", "facebook"]);
+    check("park links: a short YouTube address is used", (await page.locator('a[href="https://youtu.be/mockclip"]').count()) >= 1);
+    for (const bad of [
+      { instagram: "javascript:alert(1)", youtube: "https://youtube.com.other.test/@x", facebook: "https://other.test/facebook.com", linkedIn: 12345 },
+      { instagram: "https://instagram.com", youtube: "https://x@youtube.com/@x", facebook: "https://facebook.com:8443/x", linkedIn: "call us" },
+      { instagram: "data:text/html,x", youtube: "ftp://youtube.com/x", facebook: "@mockpark", linkedIn: { $numberDecimal: "1" } },
+      { instagram: 5, youtube: ["https://youtube.com/@x"], facebook: "   ", linkedIn: 0 },
+    ]) {
+      await open("/stories/", bad);
+      await page.waitForTimeout(300);
+      await expect(`unusable values are left out: ${JSON.stringify(bad)}`, own, all);
+    }
+    const asks = pageAsks(page, "/settings");
+    for (const [name, fault] of [["503", { status: 503 }], ["no answer", { drop: true }], ["a page that is not the backend", { html: true }]]) {
+      s.faults = faulty("/settings", fault);
+      asks.now = 0;
+      await open("/stories/", given);
+      await page.waitForTimeout(400);
+      await expect(`${name}: the website's own links stay`, own, all);
+      check(`park links: ${name}: asked once`, asks.now === 1, asks.now);
+      s.faults = [];
+    }
+    for (const path_ of ["/tickets/", "/book/"]) {
+      await open(path_, given);
+      await expect(`${path_} uses the answer it already has`, park);
+      await page.waitForTimeout(400);
+      check(`park links: ${path_} asks for the settings once`, sent("/settings").length === 1, sent("/settings").length);
+    }
+    await finish();
+  },
+});
+
 /** Made-up booking details, and a weekday and a weekend day well ahead. */
 const guest = { "Name for the booking": "Dev Mock", "Mobile number": "90000 00007", Email: "dev@example.test", "PIN code": "581335" };
 const ahead = (weekend) => { const d = new Date(Date.now() + 20 * 86_400_000); while ([0, 6].includes(d.getDay()) !== weekend) d.setDate(d.getDate() + 1); return new Intl.DateTimeFormat("en-CA").format(d); };
@@ -545,7 +636,7 @@ Object.assign(parts, {
     const built = fs.readdirSync(".next/server/app", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".html"));
     const own = built.filter((f) => /(₹|Rs |₹<!-- -->)(789|636)\b/.test(fs.readFileSync(path.join(".next/server/app", f), "utf8")));
     check("ticket prices: no built page holds the website's own ticket price", built.length > 45 && !own.length, own.join());
-    const { page, mock, see, sent, text, finish } = await visitor("ticket prices");
+    const { page, mock, see, sent, arrived, text, finish } = await visitor("ticket prices");
     const asked = () => sent("/settings").length;
     const open = async (address) => { mock.state.requests.length = 0; await page.goto(origin + address); };
     const answer = async (question) => { const b = page.getByRole("button", { name: question }); if ((await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
@@ -570,8 +661,9 @@ Object.assign(parts, {
     }
     for (const [name, fault] of [["an error", { status: 500 }], ["no answer", { drop: true }], ["a slow answer", { delay: 2500 }], ["a page instead of data", { html: true }]]) {
       for (const address of name === "an error" ? Object.keys(places) : ["/tickets/"]) {
-        // A browser repeats a dropped GET by itself, so there are enough faults for that.
-        mock.state.faults = Array.from({ length: fault.drop ? 6 : 1 }, () => ({ path: "/settings", ...fault }));
+        // A browser repeats a dropped GET by itself, so there are enough faults for that. Contact asks for the park's
+        // links first, and asks again for the prices because that failed.
+        mock.state.faults = Array.from({ length: fault.drop ? 6 : address === "/contact/" ? 2 : 1 }, () => ({ path: "/settings", ...fault }));
         await open(address);
         await ready(address);
         await see(`${address} after ${name}: says so`, /prices? (are )?unavailable right now/i);
@@ -582,6 +674,12 @@ Object.assign(parts, {
     }
     await press(page, "Try again");
     await see("trying again brings the prices", "₹811");
+    mock.state.faults.push({ path: "/settings", status: 503 });
+    await open("/contact/");
+    await arrived("/settings", 1);
+    await ready("/contact/");
+    await see("a fault from before the prices were needed is not kept", "Weekdays: ₹811 each");
+    check("ticket prices: the server was asked again for that", asked() === 2, asked());
     mock.state.faults.push({ path: "/settings", delay: 500 });
     await open("/tickets/");
     await see("while waiting, no price is guessed", "Checking today");

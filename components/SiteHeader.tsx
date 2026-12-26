@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { drawerNav, headerNav, site, type NavItem } from "@/content/site";
 import { cn } from "@/lib/cn";
+import { ParkLink, useAdminLinks } from "./ParkLink";
 import { CallIcon, CloseIcon, FacebookIcon, InstagramIcon, MenuIcon, YouTubeIcon } from "./splash/icons";
 
 function isActive(pathname: string, item: NavItem) {
@@ -26,6 +27,7 @@ function HeaderLogo({ current }: { current: boolean }) {
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
+  useAdminLinks();
   const dialog = useRef<HTMLDialogElement>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -172,15 +174,13 @@ export function SiteHeader() {
               const Ico = socialIcons[s.label];
               return (
                 <li key={s.label}>
-                  <a
+                  <ParkLink
                     href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     aria-label={`${s.label} (opens in a new tab)`}
                     className="grid size-11 place-items-center rounded-full border-2 border-sun text-sun hover:bg-sun hover:text-navy"
                   >
                     <Ico className="size-5" />
-                  </a>
+                  </ParkLink>
                 </li>
               );
             })}

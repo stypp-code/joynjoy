@@ -1,5 +1,6 @@
 import { amenities, resortRooms } from "@/content/home";
 import { whatsappText } from "@/lib/whatsapp";
+import { ParkLink } from "../ParkLink";
 import { Photo } from "./Photo";
 import { Arrow } from "./icons";
 import styles from "./VisitorSections.module.css";
@@ -36,9 +37,9 @@ export function ResortRooms() {
             <span className={styles.capacity}>{room.badge}</span>
             <h3>{room.title}</h3>
             <p>{room.line}</p>
-            <a href={whatsappText(room.whatsapp)} target="_blank" rel="noopener noreferrer" className={styles.roomAction}>
+            <ParkLink href={whatsappText(room.whatsapp)} className={styles.roomAction}>
               Ask about this room <Arrow /><span className="sr-only"> on WhatsApp about the {room.title}</span>
-            </a>
+            </ParkLink>
           </div>
         </li>
       ))}

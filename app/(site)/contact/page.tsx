@@ -7,6 +7,7 @@ import { CustomTrip } from "@/components/CustomTrip";
 import { Icon } from "@/components/Slot";
 import { MapEmbed } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
+import { OtherWhatsApp, ParkLink, WhatsAppNote } from "@/components/ParkLink";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = publicMetadata("/contact/", {
@@ -43,10 +44,11 @@ export default function ContactPage() {
                     <dd key={p.href}>
                       <a href={p.href} className="inline-flex min-h-11 items-center gap-2 font-extrabold underline underline-offset-4">
                         {p.label}
-                        {"note" in p ? <span className="text-[14px] font-bold text-slate no-underline">({p.note})</span> : null}
+                        <WhatsAppNote phone={p.href} />
                       </a>
                     </dd>
                   ))}
+                  <OtherWhatsApp phones={site.phones.map((p) => p.href)} />
                 </div>
                 <div>
                   <dt className="text-[14px] font-extrabold tracking-wide text-slate uppercase">Email</dt>
@@ -68,14 +70,12 @@ export default function ContactPage() {
               <ul className="mt-3 flex flex-wrap gap-3">
                 {site.social.map((s) => (
                   <li key={s.label}>
-                    <a
+                    <ParkLink
                       href={s.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-navy/15 bg-white px-4 font-extrabold hover:border-teal hover:bg-teal/15"
                     >
                       <Icon name={socialIcon[s.label]} size={20} /> {s.label}
-                    </a>
+                    </ParkLink>
                   </li>
                 ))}
               </ul>

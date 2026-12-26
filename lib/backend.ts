@@ -1,5 +1,6 @@
 // The only file that calls the park's backend. Every route and field here already exists there.
 import { backendUrl, online, onlinePayment, paymentHosts, photoOrigin } from "./online";
+import { setParkLinks } from "./park-links";
 import { plainLines, plainText } from "./safe-text";
 
 /**
@@ -142,8 +143,29 @@ export type BookingRules = {
 const parkDay = (v: unknown) =>
   typeof v === "number" && v > 0 ? new Date(v).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }) : "";
 
-export async function getBookingRules(): Promise<BookingRules> {
+let settingsAsked = false;
+/** The answer that the links have already brought, for prices that are asked for later on the page. */
+let early: { at: number; answer: Promise<Json> } | null = null;
+
+/** The park's settings. Every answer also brings the admin's WhatsApp number and social pages. */
+async function getSettings() {
+  settingsAsked = true;
   const settings = object(await call("GET", "/settings"));
+  setParkLinks(settings.socialMeta);
+  return settings;
+}
+
+/** Only for those links, when nothing else on the page has asked for the settings. */
+export async function loadParkLinks() {
+  if (settingsAsked) return;
+  early = { at: Date.now(), answer: getSettings() };
+  await early.answer;
+}
+
+export async function getBookingRules(): Promise<BookingRules> {
+  const kept = early && Date.now() - early.at < 5 * 60_000 ? early.answer.catch(() => null) : null;
+  early = null;
+  const settings = (await kept) ?? (await getSettings());
   const meta = object(settings.priceMeta);
   const prices = (v: unknown) => {
     const given = object(v);

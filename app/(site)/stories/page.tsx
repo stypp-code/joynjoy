@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { QuoteCard } from "@/components/QuoteCard";
 import { Button } from "@/components/Button";
+import { ParkLink } from "@/components/ParkLink";
 import { Icon } from "@/components/Slot";
 import { preOpeningQuotes } from "@/content/stories";
 import { site } from "@/content/site";
@@ -38,14 +39,12 @@ export default function StoriesPage() {
           <ul className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {site.social.map((s) => (
               <li key={s.label}>
-                <a
+                <ParkLink
                   href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="inline-flex min-h-12 w-full items-center gap-2 rounded-full border-2 border-white px-5 font-extrabold hover:bg-white hover:text-navy sm:w-auto"
                 >
                   <Icon name={socialIcon[s.label]} size={22} /> {s.label}
-                </a>
+                </ParkLink>
               </li>
             ))}
           </ul>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { whatsappLink } from "@/lib/whatsapp";
+import { WhatsAppNumber } from "./ParkLink";
 import { Button } from "./Button";
 import { Field, WhatsAppSent } from "./forms";
 
@@ -66,7 +67,7 @@ export function ManageBooking() {
         <Button variant="primary" type="submit" arrow className="w-full sm:w-auto">
           Send booking request
         </Button>
-        <p className="mt-2 text-[14px] text-slate">Opens WhatsApp with your request, ready to send to +91 97397 77566.</p>
+        <p className="mt-2 text-[14px] text-slate">Opens WhatsApp with your request, ready to send to <WhatsAppNumber />.</p>
       </div>
     </form>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { directionsHref, footerContact, footerExplore, footerLegal, footerPlan, footerSocial } from "@/content/home";
 import { site } from "@/content/site";
 import { Wave } from "./glyphs";
+import { ParkLink } from "./ParkLink";
 import { Arrow, FacebookIcon, InstagramIcon, YouTubeIcon } from "./splash/icons";
 import { EntranceMotion } from "./splash/EntranceMotion";
 import { Signup } from "./splash/Signup";
@@ -35,7 +36,7 @@ export function Footer() {
             <ul className={styles.social} aria-label="Social media">
               {footerSocial.map(({ href, label, short }) => {
                 const Icon = short === "IG" ? InstagramIcon : short === "f" ? FacebookIcon : YouTubeIcon;
-                return <li key={href}><a href={href} aria-label={label} target="_blank" rel="noopener noreferrer"><Icon /></a></li>;
+                return <li key={href}><ParkLink href={href} aria-label={label}><Icon /></ParkLink></li>;
               })}
             </ul>
           </div>

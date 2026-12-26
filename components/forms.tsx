@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 import { CheckGlyph } from "./glyphs";
 import { whatsappLink } from "@/lib/whatsapp";
+import { WhatsAppNumber } from "./ParkLink";
 
 const inputCls =
   "block w-full min-h-[52px] rounded-tile border-2 border-navy/15 bg-white px-4 text-[17px] text-navy placeholder:text-slate/70 focus:border-teal aria-[invalid=true]:border-coral aria-[invalid=true]:bg-coral/10 disabled:bg-slot";
@@ -122,7 +123,7 @@ const labels: Record<string, string> = {
 
 /**
  * Enquiry form used by Packages, Contact, Careers and Custom trip. Checks the fields in the
- * browser, then opens WhatsApp with them, ready to send to +91 97397 77566.
+ * browser, then opens WhatsApp with them, ready to send to the park.
  */
 export function EnquiryForm({
   subject,
@@ -196,7 +197,7 @@ export function EnquiryForm({
         <Button type="submit" variant="primary" arrow className="w-full sm:w-auto">
           {submitLabel}
         </Button>
-        <p className="mt-2 text-[14px] text-slate">Opens WhatsApp with your message, ready to send to +91 97397 77566.</p>
+        <p className="mt-2 text-[14px] text-slate">Opens WhatsApp with your message, ready to send to <WhatsAppNumber />.</p>
       </div>
     </form>
   );
