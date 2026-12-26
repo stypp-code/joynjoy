@@ -308,6 +308,22 @@ const parts = {
     await fill(page, { Email: asha.Email });
     await press(page, "Send code");
     await see("a known email gets the same answer", "If this email has an account");
+    for (const [name, email, refusal, says] of [
+      ["asking again at once", asha.Email, "", "Please wait 1 minute and try again."],
+      ["asking again at once, without an account", "nobody@example.test", "", "Please wait 1 minute and try again."],
+      ["asking too often", asha.Email, "You asked for a code too often. Please wait 1 hour and try again.", "Please wait 1 hour and try again."],
+      ["too many from one connection", asha.Email, "Too many requests from your connection. Please wait 15 minutes and try again.", "Please wait 15 minutes and try again."],
+      ["any other words stay hidden", asha.Email, "ThrottlerException: table recovery_asks", "did not accept this"],
+    ]) {
+      mock.state.resetRefusal = refusal;
+      await press(page, "Ask for a new code");
+      await fill(page, { Email: email });
+      await press(page, "Send code");
+      await see(name, says);
+      check(`recovery: ${name}: no code is promised`, !(await page.getByText("a code is on its way").isVisible()));
+      await press(page, "I already have a code");
+    }
+    mock.state.resetRefusal = "";
     await fill(page, { "Reset code": "000000" });
     await page.getByLabel(/^New password \(/).fill("Mock-new-pass");
     await page.getByLabel(/^New password again/).fill("Mock-new-pass");
@@ -997,7 +1013,7 @@ Object.assign(parts, {
     await finish();
   },
   async "booking while logged in"() {
-    const { page, mock, see, finish } = await visitor("booking while logged in");
+    const { page, mock, see, arrived, finish } = await visitor("booking while logged in");
     mock.state.bookings.push(...[["JOYNREFD", "refund-initiated"], ["JOYNNEWS", "a-later-status"]].map(([bookingId, payment_status]) => ({ ...mock.state.bookings[0], bookingId, payment_status })), { ...mock.state.bookings[0], bookingId: "JOYNPAIS", totalAmount: "1549.50" }, { ...mock.state.bookings[0], bookingId: "JOYNELSE", phoneNumber: "9000000055" });
     await page.goto(origin + "/login/");
     await fill(page, asha);
@@ -1026,7 +1042,12 @@ Object.assign(parts, {
     mock.state.faults.push({ path: "/ticket-booking/create", status: 500, afterSaving: true });
     await press(page, "Save booking");
     await see("a lost answer says when My bookings can help", "If you used your account’s email and mobile number, you can also look under My bookings.");
+    // The form asks for the account again. Let it have its answer before the login ends.
+    mock.state.requests.length = 0;
     await press(page, "Not saved, start again");
+    await arrived("/customer/me", 1);
+    await page.waitForTimeout(300);
+    check("the login is still there until then", !!(await token(page)));
     mock.state.customers[0].session = "mock-session-elsewhere";
     await page.goto(origin + "/book/");
     await toDetails(page, ahead(false));

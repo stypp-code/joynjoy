@@ -5,7 +5,10 @@
  * 1. Start it as its own instructions say, and allow this website: -Website http://localhost:3300
  * 2. Build: NEXT_PUBLIC_ONLINE_BOOKING=on NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:4600 npm run build
  *    To test paying as well, add NEXT_PUBLIC_ONLINE_PAYMENT=on NEXT_PUBLIC_PAYMENT_HOSTS=payu-stand-in.invalid
+ *    For the home banners, add NEXT_PUBLIC_PHOTO_ORIGIN=http://127.0.0.1:4601 (the helper page, one port higher)
+ *    For the Google login, add NEXT_PUBLIC_GOOGLE_CLIENT_ID=local-test.apps.googleusercontent.com
  * 3. With the same settings: node scripts/verify-joined.mjs [http://127.0.0.1:4600] [--only=part,part]
+ *    Start the test server anew before each run: it allows each account one reset code a minute and three an hour.
  *
  * Only addresses on this computer are accepted. The browser is kept from every other one, PayU included.
  * --rehearse tries this script against joined-rehearsal.mjs when the backend is not there. That says nothing about it.
@@ -23,6 +26,11 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{4,5}$/.test(backend)) stop(`Refused:
 const helper = `http://127.0.0.1:${+new URL(backend).port + 1}`; // its page with messages, codes and payments
 const website = "http://localhost:3300";
 const payHost = "payu-stand-in.invalid";
+/** Google's script is not loaded. This stands in for it, and the backend's test server stands in for Google's check. */
+const googleScript = `window.google = { accounts: { id: { initialize(o) { window.qaAnswer = o.callback; }, renderButton(place) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "Stand-in Google button"; b.onclick = () => window.qaAnswer({ credential: window.qaCredential }); place.append(b); } } } };`;
+const withGoogle = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID === "local-test.apps.googleusercontent.com";
+const pictures = process.env.NEXT_PUBLIC_PHOTO_ORIGIN === helper;
 const paying = process.env.NEXT_PUBLIC_ONLINE_PAYMENT === "on" && process.env.NEXT_PUBLIC_PAYMENT_HOSTS === payHost;
 
 const scripts = fs.readdirSync(".next/static", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(".next/static", f), "utf8")).join("\n");
@@ -37,6 +45,7 @@ const list = async (name) => JSON.parse(await get(`${helper}/${name}`));
 const tell = (what) => fetch(`${helper}/${what}`, { method: "POST" });
 const findStored = async (reference) => (await list("stored/bookings")).find((b) => b.bookingId === reference);
 await tell("reset");
+const bannerCategory = (await list("stored/cmscategories")).find((c) => c.name === "Hero Banner Images")?._id;
 
 const load = createRequire(import.meta.url);
 const npx = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
@@ -63,6 +72,10 @@ async function visitor(part) {
   await context.route("**/*", (r) => {
     const q = r.request(), url = q.url();
     if (url.startsWith(website + "/")) return r.continue();
+    // The park's database keeps the home banners under a fixed ID. The test server made up another one.
+    if (url === backend + "/cms/herobanner") return r.continue({ postData: JSON.stringify({ categoryId: bannerCategory }) });
+    if (pictures && url.startsWith(helper + "/files/")) return r.continue();
+    if (withGoogle && url === "https://accounts.google.com/gsi/client") return r.fulfill({ contentType: "text/javascript", body: googleScript });
     if (url.startsWith(backend + "/")) {
       if (!v.change || !url.endsWith("/ticket-booking/create") || q.method() !== "POST") return r.continue();
       const body = { ...q.postDataJSON(), ...v.change };
@@ -217,7 +230,7 @@ const parts = {
     const v = await visitor("recovery");
     const who = person("fewtickets"), since = now();
     await v.page.goto(website + "/forgot-password/");
-    await v.fill({ Email: "nobody@example.invalid" });
+    await v.fill({ Email: `nobody${Date.now()}@example.invalid` });
     await v.press("Send code");
     await v.see("an unknown email", "If this email has an account");
     await v.press("Ask for a new code");
@@ -226,6 +239,12 @@ const parts = {
     await v.see("a known email gets the same answer", "If this email has an account");
     const code = await codeFor("0000000103", since);
     check("recovery: the code was sent on WhatsApp", /^\d{6}$/.test(code));
+    await v.press("Ask for a new code");
+    await v.fill({ Email: who.Email });
+    await v.press("Send code");
+    await v.see("asking again at once says how long to wait", "You asked for a code a moment ago. Please wait 1 minute and try again.");
+    await v.press("I already have a code");
+    await v.fill({ Email: who.Email });
     await v.fill({ "Reset code": wrong(code) });
     await v.page.getByLabel(/^New password \(/).fill("Local-Changed-Test-1");
     await v.page.getByLabel(/^New password again/).fill("Local-Changed-Test-1");
@@ -405,6 +424,121 @@ const parts = {
     }
     await v.finish();
   },
+  async "paying from My bookings"() {
+    const v = await visitor("paying from My bookings");
+    const card = (code) => v.page.locator("main li", { hasText: code });
+    const pay = (code) => card(code).locator("button", { hasText: /^Pay/ });
+    const { _id: waiting } = await findStored("JOYNWAIT");
+    await logIn(v, person("asha"));
+    await v.see("logged in", "Hello, Asha Sample");
+    await v.see("an unpaid booking", "JOYNWAIT");
+    if (!paying) {
+      check("paying from My bookings: payment is closed, so nothing can be paid", !(await v.page.locator("main li button").count()));
+      return v.finish();
+    }
+    check("paying from My bookings: only the unpaid booking can be paid, with the server's total", (await pay("JOYNWAIT").innerText()).startsWith("Pay ₹2,000") && (await v.page.locator("main li button").count()) === 1);
+    check("paying from My bookings: not a failed or paid one", !(await pay("JOYNFAIL").count()) && !(await pay("JOYNPAID").count()));
+    await v.picture("my-bookings-pay");
+    const links = (await list("payments")).length;
+    const page = async () => { await v.page.waitForURL(`https://${payHost}/**`, { timeout: 15_000 }); return v.page.url(); };
+    // This booking already has its one link from the server, so no second one may be made.
+    await pay("JOYNWAIT").evaluate((b) => { for (let i = 0; i < 5; i++) b.click(); });
+    const first = await page();
+    check("paying from My bookings: the server gives the link it already had", (rehearsal || first === `https://${payHost}/pay/JOYNWAIT00LOCL`) && (rehearsal || (await list("payments")).length === links), first);
+    await v.page.goto(website + "/account/");
+    await v.see("back without a result", "If you have paid, do not pay again.");
+    check("paying from My bookings: no Pay button for it any more", !(await pay("JOYNWAIT").count()));
+    await v.page.evaluate(() => sessionStorage.removeItem("joynjoyy-payments"));
+    await v.page.reload();
+    await pay("JOYNWAIT").click();
+    check("paying from My bookings: even a browser that forgot gets the same link", (await page()) === first, v.page.url());
+
+    // A booking made now with the account's own email and number. The booking form refuses such a made-up number, so this
+    // goes to the server directly.
+    const reply = await fetch(backend + "/ticket-booking/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingDate: asServer(visitDay(9)), adult: 1, child: 0, senior: 0, disabled: 0, food: [], merchandise: [], couponCode: null, fullName: "Asha Sample", phoneNumber: "910000000101", email: "asha@example.invalid", pincode: "581334" }) });
+    check("paying from My bookings: a new booking is saved", reply.status === 201, `${reply.status} ${await reply.text()}`);
+    const mine = (await list("stored/bookings")).filter((b) => b.email === "asha@example.invalid" && b.payment_status === "pending" && b._id !== waiting);
+    check("paying from My bookings: one new unpaid booking", mine.length === 1, mine.length);
+    await v.page.goto(website + "/account/");
+    await v.see("it is listed", mine[0].bookingId);
+    await v.see("until when its place is kept", "We keep your place until");
+    const before = (await list("payments")).length;
+    await pay(mine[0].bookingId).dblclick();
+    const second = await page();
+    const made = (await list("payments")).filter((p) => p.udf.udf1 === mine[0]._id);
+    check("paying from My bookings: one new link, for the exact total", made.length === 1 && (await list("payments")).length === before + 1 && Number(made[0].amount) === amount(mine[0]) && made[0].link === second, JSON.stringify(made));
+    await v.page.goto(website + "/account/");
+    await v.see("its warning", "If you have paid, do not pay again.");
+    check("paying from My bookings: the server still says pending for both", (await list("stored/bookings")).filter((b) => [waiting, mine[0]._id].includes(b._id)).every((b) => b.payment_status === "pending"));
+    await v.finish();
+  },
+  async "home banners"() {
+    const v = await visitor("home banners");
+    const hero = v.page.locator("#hero");
+    await v.page.goto(website + "/");
+    if (!pictures) {
+      await v.page.waitForTimeout(1500);
+      check("home banners: without a picture address the page keeps its photographs", (await hero.getByRole("figure", { name: "Park photographs" }).count()) === 1);
+      return v.finish();
+    }
+    const [first, second] = JSON.parse(await (await fetch(backend + "/cms/herobanner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categoryId: bannerCategory }) })).text()).data.map((b) => b.bannerName);
+    check("home banners: the server has two", !!first && !!second && first !== second, [first, second].join());
+    const shown = async (name) => { const image = hero.getByRole("figure", { name: "Park banners" }).getByAltText(name, { exact: true }); return image.waitFor({ timeout: 15_000 }).then(() => image.evaluate((i) => i.complete && i.naturalWidth > 0), () => false); };
+    check("home banners: the server's first banner is shown", await shown(first), await hero.innerText());
+    await v.picture("home-banners");
+    await hero.getByRole("button", { name: "Next banner" }).click();
+    check("home banners: then the second", (await shown(second)) && (await hero.getByText("2 of 2").count()) === 1, await hero.innerText());
+    await v.finish();
+  },
+  async "Google login"() {
+    const v = await visitor("Google login");
+    const button = v.page.getByRole("button", { name: "Stand-in Google button" });
+    const answerWith = (credential) => v.page.evaluate((c) => { window.qaCredential = c; }, credential);
+    await v.page.goto(website + "/login/");
+    await v.see("the form", "Forgot your password?");
+    if (!withGoogle) {
+      await v.page.waitForTimeout(500);
+      check("Google login: no button without a client ID", !(await button.count()));
+      return v.finish();
+    }
+    await button.waitFor();
+    await answerWith("something else");
+    await button.click();
+    await v.see("the server refuses anything that Google did not sign", "The Google login did not work.");
+    await answerWith("local-google:asha@example.invalid");
+    await button.click();
+    await v.see("an account that is already there", "Hello, Asha Sample");
+    await v.see("its bookings", "JOYNPAID");
+    await v.see("by email alone", "Bookings made with asha@example.invalid.");
+    await v.picture("google-my-bookings");
+    await v.press("Log out");
+    await v.page.goto(website + "/signup/");
+    await button.waitFor();
+    await answerWith(`local-google:gina${Date.now()}@example.invalid`);
+    await button.click();
+    await v.see("a new customer gets an account", "Hello, Local Google");
+    await v.see("without bookings", "No bookings yet.");
+    await v.finish();
+  },
+  async "admin's links"() {
+    const v = await visitor("admin's links");
+    const links = () => v.page.locator("footer ul[aria-label='Social media'] a").evaluateAll((a) => a.map((x) => x.href));
+    await v.page.goto(website + "/account/");
+    await v.page.waitForTimeout(1500);
+    const own = await links();
+    check("admin's links: nothing is set, so the website keeps its own", own.length === 3 && own.every((x) => /joynjoyy|61573875244052/i.test(x)), own.join());
+    // As the admin page saves them, with a made-up member of staff of the test server.
+    const send = (method, path_, body, token) => fetch(backend + path_, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+    const staff = (await (await send("POST", "/user/login", { email: "admin@example.invalid", password: "Local-Staff-Test-1" })).json()).data?.token;
+    const settings = JSON.parse(await get(backend + "/settings")).data;
+    const saved = await send("PUT", `/settings/update/${settings._id}`, { instagram: "https://www.instagram.com/samplepark", facebook: "facebook.com/samplepark", youtube: "https://youtu.be/sample", linkedIn: "9000012345", activeStatus: settings.activeStatus, startDate: settings.startDate, endDate: settings.endDate }, staff);
+    check("admin's links: saved by the admin", saved.status === 200, `${saved.status} ${await saved.text()}`);
+    await v.page.reload();
+    await v.see("the WhatsApp number of the form", "ready to send to +91 90000 12345");
+    check("admin's links: all three social pages", (await links()).join() === "https://www.instagram.com/samplepark,https://facebook.com/samplepark,https://youtu.be/sample", (await links()).join());
+    await v.picture("admin-links");
+    await v.finish();
+  },
   async "prepaid plan"() {
     const v = await visitor("prepaid plan");
     const who = person("planholder"), before = await planLeft(who);
@@ -518,10 +652,11 @@ const parts = {
 };
 
 try {
-  // Two parts change what the others see, so they come last, one at a time: messages that fail, and 40 more bookings.
+  // These come last, one at a time. Two log in the customer of the part "login", and a new login ends the one before. The
+  // other two change what the others see: messages that fail, and 40 more bookings.
   const chosen = Object.entries(parts).filter(([name]) => !wanted || wanted.some((w) => name.startsWith(w)));
   const run = async ([name, part]) => { try { await part(); } catch (e) { check(`${name}: finished`, false, e.message); } };
-  const alone = ["prepaid plan", "full day"];
+  const alone = ["paying from My bookings", "Google login", "prepaid plan", "full day"];
   await Promise.all(chosen.filter(([name]) => !alone.includes(name)).map(run));
   for (const part of chosen.filter(([name]) => alone.includes(name))) await run(part);
 } finally {

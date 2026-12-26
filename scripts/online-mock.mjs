@@ -236,6 +236,11 @@ export async function startMock(port = 0) {
     },
     "POST /customer/forgot-password": (b) => {
       if (Object.keys(b).some((k) => !["email", "channel"].includes(k))) throw fail(400, "Invalid or expired recovery request");
+      // The newest server counts every address, with or without an account.
+      if (mock.state.resetRefusal) throw fail(429, mock.state.resetRefusal);
+      const asked = (mock.state.resetAsked ??= {});
+      if (Date.now() - asked[b.email] < 60_000) throw fail(429, "You asked for a code a moment ago. Please wait 1 minute and try again.");
+      asked[b.email] = Date.now();
       const c = mock.state.customers.find((x) => x.email === b.email);
       if (c) c.resetTries = 5;
       return { success: true, message: "If eligible, the account will receive recovery instructions." };

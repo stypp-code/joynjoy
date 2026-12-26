@@ -34,7 +34,8 @@ const noPrices = "Pricing information is unavailable. Please try again later.";
 const couponReasons = ["This coupon has expired.", "This coupon is not available.", "This coupon is not valid for the selected booking date.", "This coupon is only valid for a visit on 15/08/25.", "This coupon code does not exist."];
 const itemReasons = ["One of the food items is not available. Please remove it and try again.", "One of the merchandise items is not available. Please remove it and try again."];
 /** Limits that end by themselves. Each reason says how long to wait. */
-const limitReasons = ["You already have 3 unpaid bookings. Please pay for one of them, or wait 30 minutes and try again.", "Too many wrong tries. Please wait 15 minutes and try again."];
+const limitReasons = ["You already have 3 unpaid bookings. Please pay for one of them, or wait 30 minutes and try again.", "Too many wrong tries. Please wait 15 minutes and try again.",
+  "You asked for a code a moment ago. Please wait 1 minute and try again.", "You asked for a code too often. Please wait 1 hour and try again.", "Too many requests from your connection. Please wait 15 minutes and try again."];
 /** No new link was made. A server that gives one of these reasons makes one link for each booking, so asking again is safe. */
 const linkLater = ["Too many requests for this payment link. Please wait 15 minutes.", "A payment link was already requested for this booking. Please check the email and SMS for it, or try again in a minute."];
 const linkReasons = [...linkLater, "The payment link for this booking has expired and cannot be renewed. If nothing was paid, please make a new booking."];
