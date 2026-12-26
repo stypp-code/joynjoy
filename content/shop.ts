@@ -61,6 +61,13 @@ export const shopGroups: ShopGroup[] = [
   },
 ];
 
+/** One price from the list above, for the booking form. A name that is not on the list stops the build. */
+export function shopPrice(group: string, item: string) {
+  const found = shopGroups.find((g) => g.id === group)?.items.find((i) => i.name === item);
+  if (!found) throw new Error(`content/shop.ts has no price for ${item} in ${group}.`);
+  return found.price;
+}
+
 /** The three shop cards at the top of the shop section (all use the park's shop photo). */
 export const shopCards = [
   { id: "clothing", name: "Clothing", line: "T-shirts, combos, kids' wear and swimwear." },

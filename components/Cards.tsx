@@ -4,7 +4,7 @@ import type { Destination } from "@/content/destinations";
 import { byCar, byTrain, parking, fromHonnavar } from "@/content/destinations";
 import type { dining } from "@/content/dining";
 import type { ShopGroup } from "@/content/shop";
-import { inr } from "@/content/prices";
+import { exactInr } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { cn } from "@/lib/cn";
 import { Icon } from "./Slot";
@@ -41,13 +41,13 @@ export function ShopPriceCard({ g, className }: { g: ShopGroup; className?: stri
         {g.name}
       </h3>
       <dl className="mt-3 divide-y divide-navy/10 text-[16px]">
-        {g.items.map((i) => (
-          <div key={i.name} className="flex items-baseline justify-between gap-3 py-2">
-            <dt className="font-semibold">
+        {g.items.map((i, n) => (
+          <div key={n} className="flex items-baseline justify-between gap-3 py-2">
+            <dt className="min-w-0 font-semibold break-words">
               {i.name}
               {i.note ? <span className="block text-[14px] font-bold text-coral-ink">{i.note}</span> : null}
             </dt>
-            <dd className="shrink-0 font-extrabold">{inr(i.price)}</dd>
+            <dd className="shrink-0 font-extrabold">{exactInr(i.price)}</dd>
           </div>
         ))}
       </dl>

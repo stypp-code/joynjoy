@@ -221,6 +221,21 @@ const booksShown=()=>{
 };
 
 /** The same from the very first picture of a page, while its code is still on the way or never comes. */
+/** While online booking is off, the Shop page and the booking form name the same shop prices. */
+async function shopPrices(browser) {
+  const c=await context(browser,{viewport:{width:390,height:844}}),p=await c.newPage();
+  try {
+    await p.goto(origin+"/food-and-shop/#shop");await p.getByText("Rash guards").waitFor();
+    const list=await p.locator("dl > div").evaluateAll(all=>all.map(e=>[e.closest("dl").parentElement.querySelector("h3,h4")?.textContent??"",e.querySelector("dt").firstChild.textContent,e.querySelector("dd").textContent]));
+    const price=(group,item)=>list.find(([g,i])=>g===group&&i===item)?.[2];
+    await p.goto(origin+"/book/");await p.waitForLoadState("networkidle");await p.locator("#visit-date").fill("2030-01-07");
+    for(const heading of ["How many are coming?","Add extras"]){await p.getByRole("button",{name:"Continue",exact:true}).filter({visible:true}).first().click();await p.getByRole("heading",{name:heading}).waitFor();}
+    const form=(await p.locator("main").innerText()).replace(/\s+/g," ");
+    for(const [label,group,item] of [["Swim cap","Swim essentials","Caps"],["Swimsuit","Swimwear","Swimsuits"],["T-shirt (S – XXL)","T-shirts","S – XXL"],["Quick-dry towel","Swim essentials","Quick-dry towel"],["Goggles","Swim essentials","Goggles"]])
+      assert(price(group,item)&&form.includes(`${label} · ${price(group,item)} `),`the form's price for ${label} is not the Shop page's ${price(group,item)}: ${form.slice(0,900)}`);
+  } finally {await c.close();}
+  result.checks.push("The Shop page and the booking form name the same shop prices.");
+}
 async function firstPicture(browser) {
   const routes=["/tickets/","/rides/","/offers/","/about/","/faq/","/packages/","/payment-check/","/no-such-page/"],frame="new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))";
   for(const [width,height] of [[320,568],[390,844],[844,390]]){
@@ -311,7 +326,7 @@ async function lab(browser,w){
   }
   assert.deepEqual(result.runtime,[],"page errors");
   result.uniqueLocalDestinations=unique.size;delete result.links;
-  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await firstPicture(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
+  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await firstPicture(browser);await shopPrices(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
  console.log(JSON.stringify({routes:result.routes.length,layouts:result.layouts,issues:result.layoutIssues.length,broken:result.broken.length,screenshots:result.screenshots.length,performance:result.performance}));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>server?.kill());

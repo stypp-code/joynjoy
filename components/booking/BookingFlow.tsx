@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { tickets, inr, type TicketType } from "@/content/prices";
 import { outsideFoodNote } from "@/content/dining";
 import { offersNote } from "@/content/offers";
-import { pickupNote } from "@/content/shop";
+import { pickupNote, shopPrice } from "@/content/shop";
 import { whatsappLink } from "@/lib/whatsapp";
 import { Counter, Toggle } from "../Stepper";
 import { Field } from "../forms";
@@ -14,13 +14,13 @@ import { RefundBlock } from "../PriceLadder";
 import { Icon } from "../Slot";
 import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useEarlyDate, useStartingCounts, useSteps, useToday } from "./parts";
 
-/** Shop items that can be pre-ordered and collected at the park (prices from the park's list). */
+/** Shop items that can be pre-ordered and collected at the park, at the prices of the Shop page. */
 const shopExtras = [
-  { id: "cap", label: "Swim cap", note: "Required for hygiene", price: 100, icon: "cap" },
-  { id: "swimsuit", label: "Swimsuit", price: 100, icon: "swimsuit" },
-  { id: "tshirt", label: "T-shirt (S – XXL)", price: 140, icon: "t-shirt" },
-  { id: "towel", label: "Quick-dry towel", price: 100, icon: "shower" },
-  { id: "goggles", label: "Goggles", price: 150, icon: "float-toy" },
+  { id: "cap", label: "Swim cap", note: "Required for hygiene", price: shopPrice("essentials", "Caps"), icon: "cap" },
+  { id: "swimsuit", label: "Swimsuit", price: shopPrice("swimwear", "Swimsuits"), icon: "swimsuit" },
+  { id: "tshirt", label: "T-shirt (S – XXL)", price: shopPrice("tshirts", "S – XXL"), icon: "t-shirt" },
+  { id: "towel", label: "Quick-dry towel", price: shopPrice("essentials", "Quick-dry towel"), icon: "shower" },
+  { id: "goggles", label: "Goggles", price: shopPrice("essentials", "Goggles"), icon: "float-toy" },
 ];
 const parkExtras = [
   { id: "locker", label: "Locker", note: "Available for rent at the park", icon: "locker" },

@@ -59,7 +59,7 @@ export function freshState() {
     payments: [],
     /** DD/MM/YY dates that take no more bookings. */
     fullDays: new Set(),
-    /** Faults for coming requests: { path, status, delay, drop, afterSaving, html }, each used once. */
+    /** Faults for coming requests: { path, status, delay, hold (a promise), drop, afterSaving, html }, each used once. */
     faults: [],
     requests: [],
   };
@@ -249,6 +249,7 @@ export async function startMock(port = 0) {
     const at = s.faults.findIndex((f) => req.url.startsWith(f.path));
     const fault = at < 0 ? {} : s.faults.splice(at, 1)[0];
     if (fault.delay) await new Promise((r) => setTimeout(r, fault.delay));
+    if (fault.hold) await fault.hold;
     if (fault.drop) return req.socket.destroy();
     if (fault.html) return res.writeHead(502, { ...headers, "Content-Type": "text/html" }).end("<h1>Bad gateway</h1>");
     try {

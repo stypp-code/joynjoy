@@ -157,10 +157,13 @@ function extra(v: Json): Extra | null {
 }
 const extras = (v: unknown) => rows(v).map(extra).filter((x) => x !== null);
 
+/** The shop items on sale. The Shop page and the booking form both use this, so their prices cannot differ. */
+export const getShopItems = async () => extras(object(await call("GET", "/merchandise/all")).merchandise);
+
 export async function getExtras() {
-  const [shop, food, groups] = await Promise.all([call("GET", "/merchandise/all"), call("GET", "/dinning/all"), call("GET", "/dinning/category")]);
+  const [shop, food, groups] = await Promise.all([getShopItems(), call("GET", "/dinning/all"), call("GET", "/dinning/category")]);
   return {
-    shop: extras(object(shop).merchandise),
+    shop,
     food: extras(object(food).foods),
     groups: rows(groups).map((g) => ({ id: text(g._id), name: plainText(g.name) })).filter((g) => g.id && g.name),
   };

@@ -138,6 +138,16 @@ const parts = {
     for (const price of ["₹1,000", "₹1,200", "₹700", "₹900", "₹600", "₹800", "₹500"]) await v.see(`the server's ${price}`, price);
     check("prices: none of the website's own", !/₹(789|636)\b/.test(await v.text()));
     await v.picture("prices");
+    await v.page.goto(website + "/food-and-shop/#shop");
+    await v.see("the shop shows the server's item", "Swim Cap");
+    const shop = (await v.text()).replace(/\s+/g, " ");
+    const stored = (await list("stored/merchandises")).filter((m) => m.isEnabled !== false && m.status !== 0);
+    check("prices: every shop item that is on sale has the stored price", stored.length > 0 && stored.every((m) => shop.includes(m.name) && shop.includes(`₹${Number(m.price).toLocaleString("en-IN")}`)), shop);
+    check("prices: the shop shows no switched-off item and none of the website's own", !/Switched-off|Rash guards|₹1,800/.test(shop), shop);
+    await v.picture("shop-prices");
+    await v.page.goto(website + "/book/");
+    await toExtras(v, visitDay(8));
+    for (const m of stored) await v.see(`the booking form asks the same for ${m.name}`, `₹${Number(m.price).toLocaleString("en-IN")} each`);
     await v.finish();
   },
   async "sign-up"() {

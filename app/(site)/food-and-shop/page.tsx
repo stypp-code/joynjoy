@@ -1,12 +1,16 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import Image from "next/image";
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { Container, PageHero, SectionHeading } from "@/components/Section";
 import { Tabs } from "@/components/Tabs";
 import { DiningCard, PickupNote, ShopPriceCard } from "@/components/Cards";
 import { Icon } from "@/components/Slot";
 import { dining, outsideFoodNote } from "@/content/dining";
 import { shopCards, shopGroups, shopPhoto } from "@/content/shop";
+
+// Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
+const LiveShop = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("@/components/LiveShop").then((m) => m.LiveShop)) : null;
 
 export const metadata: Metadata = publicMetadata("/food-and-shop/", {
   title: "Food and shop",
@@ -66,11 +70,15 @@ export default function FoodShopPage() {
                     </div>
                   </section>
                   <SectionHeading className="mt-12" title="Shop price list" line="Prices in rupees." />
-                  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                    {shopGroups.map((g) => (
-                      <ShopPriceCard key={g.id} g={g} />
-                    ))}
-                  </div>
+                  {LiveShop ? (
+                    <LiveShop />
+                  ) : (
+                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                      {shopGroups.map((g) => (
+                        <ShopPriceCard key={g.id} g={g} />
+                      ))}
+                    </div>
+                  )}
                 </>
               ),
             },

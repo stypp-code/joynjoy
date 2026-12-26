@@ -72,7 +72,9 @@ async function visitor(part, { width = 390, direct = false } = {}) {
   page.on("pageerror", (e) => check(`${part}: no page error`, false, e.message));
   const sent = (path_) => mock.state.requests.filter((q) => q.url.startsWith(path_));
   const text = () => page.locator("main").innerText();
-  const see = async (name, words) => check(`${part}: ${name}`, await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 6000 }).then(() => true, () => false), await text());
+  /** Waits until that many requests have arrived, because a busy computer can take a while to send the first one. */
+  const arrived = async (path_, count) => { for (let t = 0; t < 300 && sent(path_).length < count; t++) await page.waitForTimeout(50); };
+  const see = async (name, words) => check(`${part}: ${name}`, await page.getByText(words).filter({ visible: true }).first().waitFor({ timeout: 15000 }).then(() => true, () => false), await text());
   const finish = async ({ payments = 0 } = {}) => {
     check(`${part}: no other host is contacted`, !outside.length, outside.join());
     const asked = mock.state.requests.filter((q) => /payment/.test(q.url) && !q.url.startsWith("/payments/status/")).map((q) => q.url);
@@ -86,7 +88,7 @@ async function visitor(part, { width = 390, direct = false } = {}) {
     await context.close();
     await mock.close();
   };
-  return { page, context, mock, sent, see, text, finish, paid };
+  return { page, context, mock, sent, arrived, see, text, finish, paid };
 }
 
 /** Every width, plus accessibility and pictures at phone and desktop size. `known`: rules that this page breaks in every build. */
@@ -492,6 +494,63 @@ Object.assign(parts, {
     await see("the booking form says so too", "Ticket prices are unavailable.");
     await finish();
   },
+  async "shop prices"() {
+    // With booking on, no built page may hold the website's own shop prices. The Shop page and the booking form ask the server.
+    const built = ["food-and-shop.html", "index.html"].map((f) => fs.readFileSync(path.join(".next/server/app", f), "utf8"));
+    check("shop prices: no built page holds the website's own", !built.some((h) => /Rash guards<|Keychains (&amp;|&) magnets<|(₹|₹<!-- -->)(140|1,800)\b/.test(h)));
+    const { page, mock, see, sent, text, finish } = await visitor("shop prices");
+    const item = (n, name, price, more) => ({ _id: `${n}`.padStart(24, "0"), name, price, type: "souveniors", size: [], isEnabled: true, status: 1, ...more });
+    mock.state.merchandise.push(item(901, "Mock magnet", 49.5, { size: ["One size"] }), item(902, "Mock hidden towel", 77, { type: "towels", isEnabled: false }), item(903, "Mock swim cap", 0, { type: "constructor" }));
+    // Going to the same address with a # does not load the page again, so leave it first.
+    const open = async () => { await page.goto("about:blank"); mock.state.requests.length = 0; await page.goto(origin + "/food-and-shop/#shop"); };
+    const list = async () => (await text()).replace(/\s+/g, " ");
+    /** What the booking form asks for each shop item. */
+    const sold = async () => {
+      await page.goto(origin + "/book/");
+      await toDetails(page, ahead(false));
+      await page.getByText("Mock magnet").first().waitFor();
+      return page.locator("main").innerText().then((t) => t.replace(/\s+/g, " "));
+    };
+    await open();
+    await see("the server's items are shown", "Mock T-shirt");
+    const shown = await list();
+    check("shop prices: names, sizes and prices are the server's", /CAPS Mock swim cap ₹111 /i.test(shown) && /Mock T-shirt Sizes: S, M, L ₹222 /.test(shown) && /SOUVENIRS Mock magnet One size ₹49\.50/i.test(shown) && /Mock swim cap ₹0/.test(shown), shown);
+    check("shop prices: a switched-off item is not shown", !shown.includes("hidden towel"));
+    check("shop prices: none of the website's own", !/Rash guards|Beach towel|₹140|₹1,800/.test(shown));
+    check("shop prices: the shop is asked for once", sent("/merchandise/all").length === 1, sent("/merchandise/all").length);
+    await screen(page, "shop prices");
+    const form = await sold();
+    check("shop prices: the booking form asks the same", ["₹111", "₹222", "₹49.50"].every((p) => form.includes(`${p} each`)), form);
+    // The park changes a price. A visitor who goes back must not see the old one.
+    mock.state.merchandise[1].price = 230;
+    await page.goBack();
+    await see("a changed price is there on the next visit", "₹230");
+    check("shop prices: the old price is gone", !(await text()).includes("₹222"));
+    check("shop prices: the form has the new one too", (await sold()).includes("₹230 each"));
+    for (const [name, fault] of [["an error", { status: 500, message: "MongoServerError at MerchandiseService" }], ["no answer", { drop: true }], ["a page instead of data", { html: true }]]) {
+      mock.state.faults = Array.from({ length: fault.drop ? 6 : 1 }, () => ({ path: "/merchandise/all", ...fault }));
+      await open();
+      await see(`after ${name} the page says so`, "Shop prices are unavailable right now.");
+      check(`shop prices: after ${name} no price and no internal words`, !/₹\d|Mongo|Service/.test(await text()), await text());
+      if (name === "an error") await screen(page, "shop unavailable");
+      mock.state.faults = [];
+    }
+    await press(page, "Try again");
+    await see("trying again brings the prices", "₹230");
+    // The answer waits until the page was looked at, however slow the computer is.
+    await page.addInitScript(() => { window.qaPatient = true; });
+    let answer;
+    mock.state.faults.push({ path: "/merchandise/all", hold: new Promise((r) => { answer = r; }) });
+    await open();
+    await see("while waiting, no price is guessed", "Checking today");
+    check("shop prices: nothing is shown before the answer", !/₹\d/.test(await text()));
+    answer();
+    await see("then the prices come", "₹230");
+    mock.state.merchandise = [];
+    await open();
+    await see("an empty shop is explained", "No shop items are on sale online right now.");
+    await finish();
+  },
   async "booking on a slow phone"() {
     const { page, context, see, finish } = await visitor("booking on a slow phone");
     let arrive;
@@ -560,7 +619,7 @@ Object.assign(parts, {
     await finish();
   },
   async "booking faults"() {
-    const { page, context, mock, see, sent, finish } = await visitor("booking faults");
+    const { page, context, mock, see, sent, arrived, finish } = await visitor("booking faults");
     const day = ahead(false);
     mock.state.faults.push({ path: "/settings", status: 503 });
     await page.goto(origin + "/book/");
@@ -600,9 +659,10 @@ Object.assign(parts, {
       await next(page);
       await fill(page, guest);
     }
-    mock.state.faults.push({ path: "/ticket-booking/create", delay: 700 });
+    mock.state.faults.push({ path: "/ticket-booking/create", delay: 2000 });
+    const before = sent("/ticket-booking/create").length;
     await press(page, "Save booking");
-    await page.waitForTimeout(150);
+    await arrived("/ticket-booking/create", before + 1);
     await page.reload();
     await see("leaving while it is being sent", "Your booking may already be saved");
     await finish();
@@ -915,7 +975,7 @@ Object.assign(parts, {
     await finish();
   },
   async "return from payment"() {
-    const { page, mock, see, sent, text, finish } = await visitor("return from payment");
+    const { page, mock, see, sent, arrived, text, finish } = await visitor("return from payment");
     const booking = mock.state.bookings[0];
     const asked = () => sent("/payments/status/").length;
     const open = async (way, id = booking._id) => { mock.state.requests.length = 0; await page.goto(`${origin}/${way}/${id}`); };
@@ -930,6 +990,7 @@ Object.assign(parts, {
     for (const [name, status] of [["pending", "pending"], ["a status this site does not know", "a-later-status"]]) {
       booking.payment_status = status;
       await open("paymentsuccess");
+      await arrived("/payments/status/", 1);
       await page.waitForTimeout(600);
       await see(`${name}: claims nothing`, "Your payment is being checked");
       check(`${name}: no result in words`, !/is paid|is not paid|refund was/i.test(await text()));
@@ -941,6 +1002,7 @@ Object.assign(parts, {
     await see("a result that comes later appears by itself", "This booking is paid");
     for (const [name, id, times] of [["an unknown booking", "f".repeat(24), 1], ["not an ID", "abc", 0], ["an ID with more behind it", booking._id + "0", 0], ["no ID", "", 0]]) {
       await open("paymentsuccess", id);
+      await arrived("/payments/status/", times);
       await page.waitForTimeout(600);
       await see(`${name}: claims nothing`, "Your payment is being checked");
       check(`${name}: asked ${times} times`, asked() === times, asked());
@@ -1098,7 +1160,7 @@ if (paying) Object.assign(parts, {
     await finish({ payments: asked });
   },
   async "payment faults"() {
-    const { page, context, mock, see, sent, finish, paid } = await visitor("payment faults");
+    const { page, context, mock, see, sent, arrived, finish, paid } = await visitor("payment faults");
     await page.goto(origin + "/book/");
     let asked = 0;
     for (const [name, fault] of [["503", { status: 503 }], ["409", { status: 409 }], ["400", { status: 400 }], ["429", { status: 429 }], ["a made link, then an error", { status: 503, afterSaving: true }], ["no answer in time", { delay: 5000 }], ["a page that is not the backend", { html: true }]]) {
@@ -1113,11 +1175,11 @@ if (paying) Object.assign(parts, {
       await press(page, "Make another booking");
     }
     await bookOne(page, see);
-    mock.state.faults.push({ path: "/payments/create-link", delay: 800 });
+    mock.state.faults.push({ path: "/payments/create-link", delay: 2000 });
     await payButton(page).click();
-    await page.waitForTimeout(150);
-    await page.reload();
     asked++;
+    await arrived("/payments/create-link", asked);
+    await page.reload();
     await see("leaving while it is asked", "We could not open the payment page.");
     check("leaving while it is asked: no Pay button", !(await payButton(page).count()));
     await press(page, "Make another booking");
