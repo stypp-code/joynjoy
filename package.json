@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "preview:start": "node scripts/preview.mjs start",
+    "preview:phone": "node scripts/preview.mjs phone",
     "preview:stop": "node scripts/preview.mjs stop",
     "lint": "eslint"
   },

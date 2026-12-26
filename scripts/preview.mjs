@@ -2,12 +2,14 @@
  * Previews on this computer. Nothing here reaches the live website, the real database, WhatsApp or PayU.
  *
  *   npm run preview:start   the website with login and online booking, joined to the backend's local test server
- *   npm run preview:stop    stops what the first one started, and nothing else
+ *   npm run preview:phone   the website with both switches off, for a phone on the same Wi-Fi
+ *   npm run preview:stop    stops what these two started, and nothing else
  *
- * It has its own build in .next-preview, so the normal build in .next stays as it is. The test server and the website
- * accept connections from this computer only.
+ * Each preview has its own build in .next-preview, so the normal build in .next stays as it is. Only the phone preview
+ * can be opened by other devices. The test server and the website that uses it accept connections from this computer only.
  */
 import { spawn, spawnSync } from "node:child_process";
+import dgram from "node:dgram";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -20,7 +22,7 @@ const folder = path.join(root, ".next-preview");
 const notesFile = path.join(folder, "running.json");
 const next = path.join(root, "node_modules/next/dist/bin/next");
 const container = "joynjoy-local-server";
-const ports = { online: 4300 };
+const ports = { online: 4300, phone: 4310 };
 const [action, ...options] = process.argv.slice(2);
 
 class Stop extends Error {}
@@ -137,19 +139,42 @@ async function start() {
   if (!options.includes("--no-open")) spawnSync("cmd", ["/c", "start", "", `http://localhost:${ports.online}`], { windowsHide: true });
 }
 
+/** This computer's address on the Wi-Fi. Asking for a route sends nothing: the address is reserved for documents. */
+const wifiAddress = () => new Promise((done) => {
+  const socket = dgram.createSocket("udp4").once("error", () => done(""));
+  socket.connect(9, "192.0.2.1", () => { const { address } = socket.address(); socket.close(); done(address); });
+});
+
+async function phone() {
+  const host = await wifiAddress();
+  if (!/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) throw new Stop("This computer is not on a home or office Wi-Fi. Connect it to the same Wi-Fi as the phone and try again.");
+  if (websiteRuns("phone") && readNotes().phone.host === host) say("The phone preview is already running.");
+  else {
+    stopWebsite("phone");
+    await needPort("phone", host);
+    say("Starting. This takes about half a minute.");
+    try { await serve("phone", host, await build("phone")); } catch (error) { stopWebsite("phone"); throw error; }
+  }
+  say("", "Ready. On your phone, use the same Wi-Fi as this computer and type this address:", "",
+    `  http://${host}:${ports.phone}`, "",
+    "It has no login and no online booking. Bookings go through WhatsApp: do not send the message at the end.",
+    "Everyone on this Wi-Fi can open it. Stop it when you are done:  npm run preview:stop");
+}
+
 async function stop() {
-  const { server, online } = readNotes();
-  if (!server && !online) say("No preview was started from here.");
+  const { server, online, phone: mobile } = readNotes();
+  if (!server && !online && !mobile) say("No preview was started from here.");
   stopWebsite("online");
+  stopWebsite("phone");
   const others = await stopServer();
-  if (server || online) say(server ? "Stopped. The made-up bookings of the preview are forgotten." : "Stopped.");
+  if (server || online || mobile) say(server ? "Stopped. The made-up bookings of the preview are forgotten." : "Stopped.");
   if (others) say("The test server that is running now belongs to another session, so it was left alone.");
 }
 
-const actions = { start, stop };
+const actions = { start, phone, stop };
 try {
   if (process.platform !== "win32") throw new Stop("These previews are written for Windows.");
-  if (!actions[action]) throw new Stop("Use npm run preview:start or preview:stop.");
+  if (!actions[action]) throw new Stop("Use npm run preview:start, preview:phone or preview:stop.");
   await actions[action]();
 } catch (error) {
   console.error(error instanceof Stop ? error.message : error);
