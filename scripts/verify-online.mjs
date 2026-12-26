@@ -669,12 +669,14 @@ Object.assign(parts, {
   },
   async "booking while logged in"() {
     const { page, mock, see, finish } = await visitor("booking while logged in");
-    mock.state.bookings.push(...[["JOYNREFD", "refund-initiated"], ["JOYNNEWS", "a-later-status"]].map(([bookingId, payment_status]) => ({ ...mock.state.bookings[0], bookingId, payment_status })));
+    mock.state.bookings.push(...[["JOYNREFD", "refund-initiated"], ["JOYNNEWS", "a-later-status"]].map(([bookingId, payment_status]) => ({ ...mock.state.bookings[0], bookingId, payment_status })), { ...mock.state.bookings[0], bookingId: "JOYNPAIS", totalAmount: "1549.50" }, { ...mock.state.bookings[0], bookingId: "JOYNELSE", phoneNumber: "9000000055" });
     await page.goto(origin + "/login/");
     await fill(page, asha);
     await press(page, "Log in");
     await see("logged in", "JOYNMOCK");
     await see("a booking with a refund under way is shown", "Refund started");
+    await see("paise are written in full", "₹1,549.50");
+    check("a booking with another mobile number is not listed, and the page says so", !(await page.locator("main").innerText()).includes("JOYNELSE") && (await page.getByText("A booking with another email or mobile number is not listed here.").count()) === 1);
     await see("a status this site does not know is shown safely", "Ask the park");
     await page.getByRole("link", { name: "Book another visit" }).click();
     await page.waitForURL("**/book/");
@@ -687,9 +689,17 @@ Object.assign(parts, {
     await page.locator("main").getByRole("link", { name: "My bookings" }).last().click();
     await see("the new booking is under My bookings", mock.state.bookings.at(-1).bookingId);
     await see("and it is not paid", "Not paid yet");
-    mock.state.customers[0].session = "mock-session-elsewhere";
     await page.goto(origin + "/book/");
     await press(page, "Make another booking");
+    await toDetails(page, ahead(false));
+    await next(page);
+    await fill(page, { "PIN code": "581335" });
+    mock.state.faults.push({ path: "/ticket-booking/create", status: 500, afterSaving: true });
+    await press(page, "Save booking");
+    await see("a lost answer says when My bookings can help", "If you used your account’s email and mobile number, you can also look under My bookings.");
+    await press(page, "Not saved, start again");
+    mock.state.customers[0].session = "mock-session-elsewhere";
+    await page.goto(origin + "/book/");
     await toDetails(page, ahead(false));
     await next(page);
     await see("an ended login is explained", "Your login has ended. You can still book here");

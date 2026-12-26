@@ -231,7 +231,9 @@ export async function startMock(port = 0) {
     "POST /customer/me": (_b, token) => {
       const c = token && mock.state.customers.find((x) => x.session === token);
       if (!c) throw fail(401, "Session expired. Please sign in again.");
-      return { customer: publicCustomer(c), bookings: mock.state.bookings.filter((b) => b.email === c.email).reverse(), bookingLogs: [], bookingSubscription: [] };
+      // The newest server lists only what was booked with the account's email and its proven mobile number.
+      const own = (b) => b.email === c.email && String(b.phoneNumber).slice(-10) === c.phone.slice(-10);
+      return { customer: publicCustomer(c), bookings: mock.state.bookings.filter(own).reverse(), bookingLogs: [], bookingSubscription: [] };
     },
   };
 

@@ -38,7 +38,7 @@ const stages: Record<Stage, { title: string; line: string; submit: string; input
     title: "Create an account", line: "We send a code to your mobile number to check it.", submit: "Create account",
     inputs: [
       { name: "name", label: "Your name", autoComplete: "name", check: (v) => !v.name && "Enter your name." },
-      { ...email, hint: "Your bookings are found by this email." },
+      { ...email, hint: "Your bookings are found by this email and your mobile number." },
       { name: "phone", label: "Mobile number", type: "tel", inputMode: "tel", autoComplete: "tel", hint: "We send the code to this number on WhatsApp.", check: (v) => !mobileDigits(v.phone) && mobileHelp },
       ...newPassword.map((i) => ({ ...i, label: i.label.replace("New password", "Password") })),
     ],

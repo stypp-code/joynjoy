@@ -315,7 +315,7 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
       <div className={`grid gap-5 ${card}`}>
         <Field label="Name for the booking" name="name" autoComplete="name" required error={errors.name} />
         <Field label="Mobile number" name="phone" type="tel" inputMode="tel" autoComplete="tel" required error={errors.phone} />
-        <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" required hint="Use your account's email to see this booking under My bookings." error={errors.email} />
+        <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" required hint="Use your account's email and mobile number to see this booking under My bookings." error={errors.email} />
         <Field label="PIN code" name="pincode" inputMode="numeric" autoComplete="postal-code" required error={errors.pincode} />
       </div>
       {problem ? <Problem>{problem}</Problem> : null}
@@ -444,7 +444,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
       <section className={`max-w-2xl scroll-mt-28 rounded-card bg-white p-5 md:p-8 ${shadow}`}>
         {title("Please check before you book again")}
         <p className="mt-4 text-[17px] leading-relaxed">We did not get a clear answer from the park&rsquo;s system. <strong>Your booking may already be saved.</strong> Nothing has been charged.</p>
-        <p className="mt-3 text-[17px] leading-relaxed">Call the park on <Call /> and ask them to check{session ? <>, or look under <Link href="/account/" className={link}>My bookings</Link></> : null}. A coupon that has ended can also cause this.</p>
+        <p className="mt-3 text-[17px] leading-relaxed">Call the park on <Call /> and ask them to check. {session ? <>If you used your account&rsquo;s email and mobile number, you can also look under <Link href="/account/" className={link}>My bookings</Link>. </> : null}A coupon that has ended can also cause this.</p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row [&_button]:min-h-14!">
           <Button href={site.phoneHref} size="lg">Call the park</Button>
           <Button variant="outline" size="lg" onClick={startAgain}>Not saved, start again</Button>

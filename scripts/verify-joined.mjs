@@ -172,6 +172,18 @@ const parts = {
     await v.press("Check code");
     await v.see("finishes logged in", "Hello, Maya Sample");
     await v.see("has no bookings", "No bookings yet.");
+    // My bookings lists what was booked with this email and this proven mobile number. The form fills in both.
+    await book(v, visitDay(14), { "PIN code": "581334" });
+    await v.see("a booking without typing the details again", "Your booking is saved");
+    const first = await reference(v), stored = await findStored(first);
+    check("sign-up: it holds the account's email and number", stored?.email === maya.Email && String(stored?.phoneNumber).endsWith("9000000302"), JSON.stringify(stored));
+    const other = await fetch(backend + "/ticket-booking/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingDate: asServer(visitDay(14)), adult: 1, child: 0, senior: 0, disabled: 0, food: [], merchandise: [], couponCode: null, fullName: "Someone Else", phoneNumber: "9000000399", email: maya.Email, pincode: "581334" }) }).then((r) => r.json());
+    await v.page.goto(website + "/account/");
+    await v.see("the booking is under My bookings", first);
+    check("sign-up: My bookings says that it is not paid", (await v.page.locator("main li", { hasText: first }).innerText()).includes("Not paid yet"));
+    check("sign-up: a booking with this email and another number is not listed", !!other.data?.bookingId && !(await v.text()).includes(other.data.bookingId), JSON.stringify(other));
+    await v.see("and the page says so", "A booking with another email or mobile number is not listed here.");
+    await v.picture("my-bookings");
     await v.press("Log out");
     await form();
     await v.see("the same email cannot sign up twice", "already has an account");
@@ -489,9 +501,6 @@ const parts = {
       await v.see("payment is closed", "Online payment is not open.");
       check("unpaid: no way to pay is offered", !(await v.page.locator("main button", { hasText: /^Pay/ }).count()));
     }
-    await v.page.goto(website + "/account/");
-    await v.see("it is under My bookings", code);
-    check("unpaid: My bookings says that it is not paid", (await v.page.locator("main li", { hasText: code }).innerText()).includes("Not paid yet"));
     for (const [name, words] of [["JOYNPAID", "This booking is paid"], ["JOYNFAIL", "This booking is not paid"], ["JOYNWAIT", "Your payment is being checked"]]) {
       // Both addresses give the same answer: the stored status decides, not the word in the address.
       for (const way of ["paymentsuccess", "paymentfailed"]) {

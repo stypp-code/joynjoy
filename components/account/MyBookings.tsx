@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { inr } from "@/content/prices";
+import { exactInr } from "@/content/prices";
 import { site } from "@/content/site";
 import { BackendError, explain, getAccount, type Account, type BookingStatus } from "@/lib/backend";
 import { endSession, useSession } from "@/lib/session";
@@ -57,7 +57,7 @@ export function MyBookings() {
     body = (
       <>
         <p className="mt-3 text-[17px] leading-relaxed" role={ended ? "status" : undefined}>
-          {ended ? "Your login has ended. Please log in again to see your bookings." : "Log in to see the bookings made with your email."}
+          {ended ? "Your login has ended. Please log in again to see your bookings." : "Log in to see the bookings made with your email and mobile number."}
         </p>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
           <Button href="/login/">Log in</Button>
@@ -76,7 +76,7 @@ export function MyBookings() {
     const { bookings } = mine.account;
     body = (
       <>
-        <p className="mt-2 text-[16px] break-words text-slate">Bookings made with {mine.account.email}.</p>
+        <p className="mt-2 text-[16px] break-words text-slate">Bookings made with {mine.account.email} and your mobile number.</p>
         {bookings.length ? (
           <ul className="mt-5 grid gap-4 md:grid-cols-2">
             {bookings.map((b) => (
@@ -88,7 +88,7 @@ export function MyBookings() {
                 <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[16px]">
                   <dt className="text-slate">Booking</dt><dd className="font-extrabold">{b.reference}</dd>
                   <dt className="text-slate">Tickets</dt><dd className="font-extrabold">{b.ticketCount}</dd>
-                  <dt className="text-slate">Total</dt><dd className="font-extrabold">{inr(b.total)}</dd>
+                  <dt className="text-slate">Total</dt><dd className="font-extrabold">{exactInr(b.total)}</dd>
                 </dl>
               </li>
             ))}
@@ -97,7 +97,7 @@ export function MyBookings() {
           <p className="mt-5 text-[17px] font-bold">No bookings yet.</p>
         )}
         <p className="mt-4 text-[15px] text-slate">
-          Something missing? Call{" "}
+          Something missing? A booking with another email or mobile number is not listed here. Call{" "}
           <a href={site.phoneHref} className="font-extrabold whitespace-nowrap underline underline-offset-4">{site.phone}</a>
         </p>
       </>
