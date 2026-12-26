@@ -1,35 +1,32 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import { findBookLinks, keepFlag } from "@/lib/watch-book-links";
+import { useLayoutEffect } from "react";
+import { findBookLinks, keepFlag, watchPage } from "@/lib/watch-book-links";
+
+const takeOver = "joynjoyy-one-book-button";
+const onServer = typeof window === "undefined";
+/** The same rule as text, for the moment before the page's code has arrived. */
+const firstScript = onServer ? `addEventListener("${takeOver}",(${watchPage})(${findBookLinks},${keepFlag}),{once:true})` : "";
 
 /**
  * Pages other than the homepage (its dock has its own rule). data-page-book on <html> says where a Book
  * button is on screen: "page", "footer" or "none". On phones the header's button then yields to either
  * (park.css), and the footer's yields to the page's (Footer.module.css).
+ * The script in the page does this from the first picture on. The component then takes over from it.
  */
 export function OneBookButton() {
   const pathname = usePathname();
 
-  useEffect(() => {
-    let stop = () => {};
-    const start = () => {
-      stop();
-      const book = findBookLinks();
-      stop = keepFlag("pageBook", () => {
-        const onScreen = book.onScreen();
-        return onScreen.some((a) => a.closest("main")) ? "page" : onScreen.length ? "footer" : "none";
-      }, book.links, book.rootMargin);
-    };
-    start();
-    window.addEventListener("resize", start);
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event(takeOver));
+    const stop = watchPage(findBookLinks, keepFlag);
     return () => {
-      window.removeEventListener("resize", start);
       stop();
       delete document.documentElement.dataset.pageBook;
     };
   }, [pathname]);
 
-  return null;
+  // It runs only while the browser reads the page, so in the browser itself it is plain text.
+  return <script type={onServer ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: firstScript }} />;
 }

@@ -212,6 +212,42 @@ async function slowPhone(browser) {
   } finally {await c.close();}
 }
 
+/** How many Book buttons a visitor sees now. Those in the page and footer count as one, because they scroll past together. */
+const booksShown=()=>{
+  const seen=e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).visibility!=="hidden"&&r.width>0&&r.bottom>0&&r.top<innerHeight;};
+  const header=document.querySelector(".park-header")?.getBoundingClientRect().bottom??0;
+  const inPage=[...document.querySelectorAll('main a[href^="/book"],footer a[href^="/book"]')].some(a=>/book/i.test(a.textContent)&&seen(a)&&a.getBoundingClientRect().bottom>header+1);
+  return Number(inPage)+[...document.querySelectorAll('.park-nav-actions .park-button,nav[aria-label="Park shortcuts"] a[href^="/book"]')].filter(seen).length;
+};
+
+/** The same from the very first picture of a page, while its code is still on the way or never comes. */
+async function firstPicture(browser) {
+  const routes=["/tickets/","/rides/","/offers/","/about/","/faq/","/packages/","/payment-check/","/no-such-page/"],frame="new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))";
+  for(const [width,height] of [[320,568],[390,844],[844,390]]){
+    for(const comes of [true,false]){
+      const c=await context(browser,{viewport:{width,height}});let arrive;const code=new Promise(r=>{arrive=r;});
+      await c.route(/\/_next\/static\/.*\.js/,async r=>{if(!comes)return r.abort();await code;await r.continue().catch(()=>{});});
+      await c.addInitScript(`window.booksShown=${booksShown};window.qaBooks=[];(function look(){if(document.querySelector("footer"))qaBooks.push(booksShown());requestAnimationFrame(look);})()`);
+      const p=await c.newPage();
+      try {
+        for(const route of comes?routes.slice(0,2):routes){
+          const name=`${route} at ${width}px, ${comes?"while its code is on the way":"without its code"}`;
+          await p.goto(origin+route,{waitUntil:"commit"});await p.locator("footer").waitFor({state:"attached"});await p.evaluate(frame);
+          const top=await p.evaluate("booksShown()");assert.equal(top,1,`${top} Book buttons when it opens: ${name}`);
+          for(const part of [.3,.6,1,0]){await p.evaluate(y=>scrollTo({top:y*document.documentElement.scrollHeight,behavior:"instant"}),part);await p.evaluate(frame);}
+          if(comes){arrive();await p.waitForLoadState("networkidle");await p.evaluate(frame);}
+          const most=await p.evaluate("Math.max(...qaBooks)");assert.equal(most,1,`${most} Book buttons at some moment: ${name}`);
+        }
+      } finally {arrive();await c.close();}
+    }
+  }
+  const plain=await context(browser,{viewport:{width:390,height:844},javaScriptEnabled:false}),p=await plain.newPage();
+  try {
+    for(const route of routes){await p.goto(origin+route);assert(await p.locator(".park-nav-actions .park-button").isVisible(),`no Book button in the header of ${route} in a browser without scripts`);}
+  } finally {await plain.close();}
+  result.checks.push("One Book button from the first picture of a page, before its code arrives, without it and in a browser without scripts.");
+}
+
 /** Phones show one Book button at a time, also in the first picture that is drawn after a sudden jump down or up the page. */
 async function suddenJumps(browser) {
   for(const [width,height] of [[360,740],[320,568],[844,390]]){
@@ -275,7 +311,7 @@ async function lab(browser,w){
   }
   assert.deepEqual(result.runtime,[],"page errors");
   result.uniqueLocalDestinations=unique.size;delete result.links;
-  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
+  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await firstPicture(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
  console.log(JSON.stringify({routes:result.routes.length,layouts:result.layouts,issues:result.layoutIssues.length,broken:result.broken.length,screenshots:result.screenshots.length,performance:result.performance}));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>server?.kill());

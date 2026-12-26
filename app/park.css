@@ -45,6 +45,10 @@
 @media (max-width: 47.99rem), (max-height: 30rem) {
   html:is([data-page-book="page"], [data-page-book="footer"]) .park-nav-actions .park-button { visibility: hidden; }
 }
+/* While the page is still arriving, it waits until this is known. Without scripts it just stays. */
+@media (scripting: enabled) and (max-width: 47.99rem), (scripting: enabled) and (max-height: 30rem) {
+  html:not([data-page-book]):has(.visitor-main) .park-nav-actions .park-button { visibility: hidden; }
+}
 .park-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem; font-weight: 850; }
 .park-nav-link:hover, .park-nav-link[aria-current="page"] { color: var(--park-ocean); text-decoration: underline; text-underline-offset: .4em; }
 .park-account { display: none; }
