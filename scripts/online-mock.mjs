@@ -147,6 +147,7 @@ export async function startMock(port = 0) {
       phoneNumber: b.phoneNumber, pincode: b.pincode, status: 1, payment_status: all > 0 ? "pending" : "success", amount: decimal(all), totalAmount: all.toFixed(2),
       totalAmountBeforeDiscount: before, discountAmount: discount ? Number(discount.toFixed(2)) : 0, foodTotal: food, merchadiseTotal: shop,
       gstAmount: ((tickets * 18) / 118).toFixed(2), totalBeforeTax: ((tickets * 100) / 118 + food + shop).toFixed(2), ticketMeta: { totalTicketCount: count }, isSubscriptionBooking: !!plan, isLinkSharable: false,
+      createdBy: null, createdAt: new Date().toISOString(),
     };
     s.bookings.push(saved);
     return { ...saved, messageStatus: all > 0 ? undefined : s.messages };

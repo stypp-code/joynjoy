@@ -7,7 +7,7 @@ import { exactInr as money, tickets as ticketTypes } from "@/content/prices";
 import { pickupNote } from "@/content/shop";
 import { site } from "@/content/site";
 import {
-  BackendError, canAskLinkAgain, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, getPaymentPage, isCouponRefused, isDayFull, isItemRefused, isPaymentPage, linkRefusal, ticketKinds,
+  BackendError, createBooking, explain, findCoupon, getAccount, getBookingRules, getExtras, isCouponRefused, isDayFull, isItemRefused, ticketKinds,
   type BookingRules, type Coupon, type Extra, type SavedBooking, type TicketKind,
 } from "@/lib/backend";
 import { emailHelp, isEmail, mobileDigits, mobileHelp } from "@/lib/contact-details";
@@ -19,17 +19,15 @@ import { Field } from "../forms";
 import { ChevronDown } from "../glyphs";
 import { RefundBlock } from "../PriceLadder";
 import { Counter } from "../Stepper";
-import { paymentWords, usePaymentStatus } from "./PaymentResult";
+import { AskedToPay, paymentWords, usePaymentStatus } from "./PaymentResult";
 import { BookingFrame, DateStep, dateProblem, hoursFor, iso, shadow, StepHeading, useEarlyDate, useStartingCounts, useSteps, useToday } from "./parts";
+import { usePayment } from "./use-payment";
 
 /**
  * The last booking sent from this tab: saved, or sent without a clear answer. It outlives a reload, so that a
  * booking is not sent twice. It holds no name, phone number or email.
- * `payment` is there once a payment page was asked for: its address, or "" when no usable answer came. The server is
- * then not asked again for this booking, because a second link could take a second payment.
- * `refusal` is the server's own reason for giving no page. After some of them it may be asked again.
  */
-type LastBooking = { saved: SavedBooking; couponCode?: string; payment?: string; refusal?: string } | { unsure: true };
+type LastBooking = { saved: SavedBooking; couponCode?: string } | { unsure: true };
 const store = tabStore("joynjoyy-booking");
 const remember = (last: LastBooking | null) => store.write(last ? JSON.stringify(last) : "");
 
@@ -371,65 +369,16 @@ function BookingForm({ sending, setSending }: { sending: boolean; setSending: (s
   );
 }
 
-/** Paying a saved booking on PayU's page. One link for each booking, however often the buttons are pressed. */
-function usePayment(last: LastBooking) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const busyNow = useRef(false);
-  const settle = () => {
-    busyNow.current = false;
-    setBusy(false);
-  };
-  // The Back button can bring this page back as it was left.
-  useEffect(() => {
-    window.addEventListener("pageshow", settle);
-    return () => window.removeEventListener("pageshow", settle);
-  }, []);
-  if ("unsure" in last) return null;
-  const { payment, refusal, ...booking } = last;
-  const again = canAskLinkAgain(refusal);
-  const leave = (page: string) => {
-    if (isPaymentPage(page)) window.location.assign(page);
-    else settle();
-  };
-  return {
-    busy,
-    problem,
-    asked: payment !== undefined && !(busy && !payment && !refusal),
-    refusal,
-    again,
-    canReopen: !!payment && isPaymentPage(payment),
-    open: async () => {
-      if (busyNow.current) return;
-      busyNow.current = true;
-      setBusy(true);
-      setProblem("");
-      if (payment !== undefined && !again) return leave(payment);
-      remember({ ...last, payment: "" });
-      try {
-        const page = await getPaymentPage(last.saved.id);
-        remember({ ...booking, payment: page });
-        leave(page);
-      } catch (e) {
-        if (e instanceof BackendError && e.trouble === "offline") {
-          remember(last);
-          setProblem(explain(e));
-        } else remember({ ...booking, payment: "", refusal: linkRefusal(e) });
-        settle();
-      }
-    },
-  };
-}
-
 /** The server's own rule for an unpaid booking from the website. The booking itself stays saved. */
 const held = "We keep your place for 30 minutes after you book. Then someone else can take it.";
 
 /** What the server saved, or what to do when its answer never came. Then the payment, when that is open. */
 function AfterBooking({ last }: { last: LastBooking }) {
   const session = useSession();
-  const pay = usePayment(last);
+  const id = "saved" in last ? last.saved.id : "";
+  const pay = usePayment(id);
   // After a visit to PayU's page, ask the server for the result. Until it knows, the customer is told not to pay again.
-  const result = usePaymentStatus((pay?.canReopen || pay?.refusal) && !pay.busy && !("unsure" in last) ? last.saved.id : "");
+  const result = usePaymentStatus((pay.canReopen || pay.refusal) && !pay.busy ? id : "");
   const settled = result && paymentWords[result.status];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -455,7 +404,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
 
   const { saved, couponCode } = last;
   const nothingToPay = saved.total === 0 || saved.status === "success";
-  const canPay = onlinePayment && !!pay && !nothingToPay && saved.status === "pending" && !!saved.id;
+  const canPay = onlinePayment && !nothingToPay && saved.status === "pending" && !!saved.id;
   const [d, m, y] = saved.date.split("/");
   const amounts: [string, number | null][] = [
     ["Ticket price", saved.tickets],
@@ -478,16 +427,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
             <p className="mt-1">{settled.text}</p>
           </div>
         ) : canPay && pay.asked ? (
-          <div role="status" className="mt-4 rounded-tile bg-sun/25 p-4 text-[17px] leading-relaxed">
-            <p className="font-extrabold">{pay.canReopen ? "If you have paid, do not pay again." : "We could not open the payment page."}</p>
-            {pay.canReopen ? (
-              <p className="mt-1">We do not have the result of your payment yet. Call the park on <Call /> with your booking number, and our team checks it.</p>
-            ) : pay.refusal ? (
-              <p className="mt-1">{pay.refusal} If you need help, call the park on <Call /> with your booking number.</p>
-            ) : (
-              <p className="mt-1">Your booking is still saved. Call the park on <Call /> with your booking number, and our team tells you how to pay. If a payment link reaches you, ask them before you use it.</p>
-            )}
-          </div>
+          <AskedToPay canReopen={pay.canReopen} refusal={pay.refusal} />
         ) : canPay ? (
           <div className="mt-4 rounded-tile bg-sun/25 p-4 text-[17px] leading-relaxed">
             <p className="font-extrabold">It is not paid yet.</p>
@@ -501,7 +441,7 @@ function AfterBooking({ last }: { last: LastBooking }) {
         )}
         {!nothingToPay && saved.plan ? <p className="mt-4 text-[16px]">Your prepaid plan covers some of these tickets. The total is for the rest.</p> : null}
         {saved.messageFailed ? <p className="mt-4 text-[16px] font-bold">We could not send you a WhatsApp message about this booking. Please write down your booking number. Do not book again.</p> : null}
-        {pay?.problem ? <div className="mt-4"><Problem>{pay.problem}</Problem></div> : null}
+        {pay.problem ? <div className="mt-4"><Problem>{pay.problem}</Problem></div> : null}
         {/* The site's rule for small touch targets would make the buttons lower than the links beside them. */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&_button]:min-h-14!">
           {canPay && !pay.asked ? <Button size="lg" arrow loading={pay.busy} onClick={() => void pay.open()}>Pay {money(saved.total)}</Button> : null}

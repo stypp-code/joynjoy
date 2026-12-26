@@ -357,7 +357,23 @@ export const forgotPassword = (email: string) => call("POST", "/customer/forgot-
 export const resetPassword = (a: { email: string; code: string; password: string }) =>
   call("POST", "/customer/reset-password", { body: { email: a.email, code: a.code, password: a.password, confirmPassword: a.password } });
 
-export type Account = { name: string; email: string; phone: string; bookings: SavedBooking[] };
+/**
+ * A booking in the customer's list. `payUntil` is there while it waits for a payment for a day that is still to come. It
+ * is the time (ms) until which it can be paid online: 0 when it cannot, and Infinity for one made by the park's staff. An
+ * unpaid booking from the website keeps its place for 30 minutes. After that a payment could buy a place that is gone.
+ */
+export type ListedBooking = SavedBooking & { payUntil?: number };
+
+function payUntil(b: Json, saved: SavedBooking) {
+  const [d, m, y] = saved.date.split("/");
+  if (saved.status !== "pending" || !saved.total || `20${y}-${m}-${d}` < parkDay(Date.now())) return;
+  // `amount` is what the server charges. Never offer to pay a total that differs from it.
+  if (!saved.id || money(b.amount) !== saved.total) return 0;
+  if (text(b.createdBy) || b.isLinkSharable === true) return Infinity;
+  return (Date.parse(text(b.createdAt)) || 0) + 30 * 60_000;
+}
+
+export type Account = { name: string; email: string; phone: string; bookings: ListedBooking[] };
 
 export async function getAccount(token: string): Promise<Account> {
   const reply = object(await call("POST", "/customer/me", { token }));
@@ -369,7 +385,9 @@ export async function getAccount(token: string): Promise<Account> {
     // An old record that cannot be read must not hide the others.
     bookings: rows(reply.bookings).flatMap((b) => {
       try {
-        return b.status === 0 ? [] : [savedBooking(b)];
+        if (b.status === 0) return [];
+        const saved = savedBooking(b);
+        return [{ ...saved, payUntil: payUntil(b, saved) }];
       } catch {
         return [];
       }

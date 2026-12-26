@@ -1299,6 +1299,109 @@ if (paying) Object.assign(parts, {
     check("payment reasons: after a lost answer it is not asked again", !(await again().count()) && !(await payButton(page).count()));
     await finish({ payments: asked });
   },
+  async "paying from My bookings"() {
+    const { page, context, mock, see, sent, text, finish, paid } = await visitor("paying from My bookings");
+    const s = mock.state, minutes = 60_000;
+    const day = ahead(false).slice(2).split("-").reverse().join("/");
+    let made = 0;
+    /** An unpaid booking of Asha that was saved some minutes ago. */
+    const add = (bookingId, age, more = {}) => {
+      const booking = { _id: (0xa00 + made++).toString(16).padStart(24, "0"), bookingId, bookingDate: day, email: asha.Email, fullName: "Asha Mock", phoneNumber: "9000000001", status: 1, payment_status: "pending", amount: { $numberDecimal: "1622.50" }, totalAmount: "1622.50",
+        ticketMeta: { totalTicketCount: 2 }, isLinkSharable: false, createdBy: null, createdAt: new Date(Date.now() - age * minutes).toISOString(), ...more };
+      s.bookings.push(booking);
+      return booking;
+    };
+    const card = (booking) => page.locator("main li", { hasText: booking.bookingId });
+    const pay = (booking) => card(booking).locator("button", { hasText: /^Pay/ });
+    const status = (booking) => card(booking).locator("span").first().innerText();
+    const asked = () => sent("/payments/create-link").length;
+    const back = async () => { await page.waitForURL(`https://${PAY_HOST}/**`); await page.goto(origin + "/account/"); await see("the list after a visit to the payment page", "JOYNFRSH"); };
+
+    const fresh = add("JOYNFRSH", 5), second = add("JOYNSCND", 10);
+    const staff = add("JOYNDESK", 3 * 24 * 60, { createdBy: "b".repeat(24), isLinkSharable: true });
+    const never = [
+      add("JOYNLATE", 31), add("JOYNNOTM", 5, { createdAt: undefined }), add("JOYNDIFF", 5, { totalAmount: "1700.00" }), add("JOYNNULL", 5, { amount: { $numberDecimal: "0.00" }, totalAmount: "0.00" }),
+      add("JOYNGONE", 5, { bookingDate: "01/01/26" }), add("JOYNPAID", 5, { payment_status: "success" }), add("JOYNFAIL", 5, { payment_status: "failure" }), add("JOYNBACK", 5, { payment_status: "refund-initiated" }),
+    ];
+    await page.goto(origin + "/login/");
+    await fill(page, asha);
+    await press(page, "Log in");
+    await see("the unpaid booking is listed", "JOYNFRSH");
+    check("paying from My bookings: the button names the server's total", (await pay(fresh).innerText()).trim().startsWith("Pay ₹1,622.50"), await pay(fresh).innerText());
+    check("paying from My bookings: offered while the place is kept, and for a booking by the park", (await pay(second).count()) === 1 && (await pay(staff).count()) === 1);
+    const until = new Date(Date.parse(fresh.createdAt) + 30 * minutes).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+    check("paying from My bookings: it says until when the place is kept", (await card(fresh).innerText()).includes(`until ${until}`) && !(await card(staff).innerText()).includes("keep your place"), await card(fresh).innerText());
+    for (const b of never) check(`paying from My bookings: ${b.bookingId} cannot be paid`, (await card(b).count()) === 1 && !(await pay(b).count()), await card(b).innerText());
+    check("paying from My bookings: a booking that lost its place says what to do", /cannot be paid online now/.test(await card(never[0]).innerText()));
+    check("paying from My bookings: a day that has passed gets no advice to book", !/paid online/.test(await card(never[4]).innerText()), await card(never[4]).innerText());
+    check("paying from My bookings: the long ID is not shown", !(await page.locator("main").innerHTML()).includes(fresh._id) && !page.url().includes(fresh._id));
+    await screen(page, "account 3 pay");
+
+    // Clicked wildly, on two bookings at once: one question, one payment page.
+    s.faults.push({ path: "/payments/status", delay: 400 }, { path: "/payments/create-link", delay: 400 });
+    await page.evaluate(() => { const all = [...document.querySelectorAll("main li button")].filter((b) => /^Pay/.test(b.textContent) && /JOYNFRSH|JOYNSCND/.test(b.closest("li").textContent)); for (let i = 0; i < 5; i++) all.forEach((b) => b.click()); });
+    await page.waitForURL(`https://${PAY_HOST}/**`);
+    check("paying from My bookings: many clicks ask once", asked() === 1 && s.linksMade === 1 && sent("/payments/status/").length === 1, `${asked()} links, ${sent("/payments/status/").length} questions`);
+    const opened_ = s.bookings.find((b) => b._id === sent("/payments/create-link")[0].body.orderId);
+    check("paying from My bookings: the request uses the agreed fields", JSON.stringify(sent("/payments/create-link")[0].body) === JSON.stringify({ orderId: opened_._id, channel: "web" }));
+    await back();
+    check("paying from My bookings: coming back warns against paying twice", /If you have paid, do not pay again/.test(await card(opened_).innerText()) && !(await pay(opened_).count()), await card(opened_).innerText());
+    const other = opened_ === fresh ? second : fresh;
+    check("paying from My bookings: the other booking can still be paid", (await pay(other).count()) === 1);
+    await screen(page, "account 4 opened");
+    await card(opened_).getByRole("button", { name: "Not paid, open it again" }).click();
+    await back();
+    check("paying from My bookings: opening it again uses the same page and asks for nothing", asked() === 1 && new Set(paid.map((p) => p.url)).size === 1);
+    opened_.payment_status = "success";
+    await page.reload();
+    await see("a confirmed payment shows as confirmed", "JOYNFRSH");
+    check("paying from My bookings: a paid booking has no button", (await status(opened_)) === "Confirmed" && !(await card(opened_).locator("button").count()), await card(opened_).innerText());
+
+    // Paid somewhere else after this list was loaded.
+    other.payment_status = "success";
+    await pay(other).click();
+    await see("a payment made elsewhere is found first", "We have received your payment.");
+    check("paying from My bookings: nothing was asked for a paid booking", asked() === 1 && (await status(other)) === "Confirmed" && !(await card(other).locator("button").count()));
+
+    // The check itself fails: nothing is asked for, and the button stays.
+    s.faults.push({ path: "/payments/status", status: 503 });
+    await pay(staff).click();
+    await see("a check that fails is explained", "not available right now");
+    await context.setOffline(true);
+    await pay(staff).click();
+    await see("offline is explained", "You are offline");
+    await context.setOffline(false);
+    check("paying from My bookings: then nothing was asked", asked() === 1 && (await pay(staff).count()) === 1);
+    s.payments.push({ bookingId: staff._id, payment_status: "pending", payment_link: `https://${PAY_HOST}/v3/old`, paymentLinkUpdatedAt: Date.now() - 16 * minutes });
+    await pay(staff).click();
+    await see("the server's reason is shown", "has expired and cannot be renewed");
+    check("paying from My bookings: an ended link cannot be asked for again", asked() === 2 && !(await card(staff).locator("button").count()));
+
+    // The booking page and My bookings know the same.
+    await page.goto(origin + "/book/");
+    await bookOne(page, see);
+    const last = s.bookings.at(-1);
+    Object.assign(last, { email: asha.Email, phoneNumber: "9000000001" });
+    await page.goto(origin + "/account/");
+    await see("the new booking is listed", last.bookingId);
+    await pay(last).click();
+    await back();
+    await page.goto(origin + "/book/");
+    await see("the booking page knows that the page was opened", "If you have paid, do not pay again.");
+    check("paying from My bookings: the booking page does not offer to pay again", !(await payButton(page).count()) && asked() === 3);
+    await press(page, "Make another booking");
+    await page.goto(origin + "/account/");
+    await see("the list still knows it", "If you have paid, do not pay again.");
+
+    // The 30 minutes end while the list is open.
+    const ending = add("JOYNENDS", 30 - 0.15);
+    await page.reload();
+    await see("a booking near its end", "JOYNENDS");
+    check("paying from My bookings: it can be paid until its time ends", (await pay(ending).count()) === 1);
+    check("paying from My bookings: then the button goes away", await pay(ending).waitFor({ state: "detached", timeout: 40_000 }).then(() => true, () => false));
+    check("paying from My bookings: no token or long ID in the page's text", !(await text()).includes(last._id));
+    await finish({ payments: 3 });
+  },
   async "payment screens"() {
     const { page, mock, see, finish } = await visitor("payment screens");
     await page.goto(origin + "/book/");

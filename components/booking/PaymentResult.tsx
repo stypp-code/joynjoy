@@ -42,6 +42,23 @@ export const paymentWords: Partial<Record<PaymentStatus["status"], { title: stri
   "refund-initiated": { title: "A refund was started", text: "Call the park if you have a question about it, and give your booking number." },
 };
 
+/** Once a payment page was asked for, and the result is not known: what to do now. */
+export function AskedToPay({ canReopen, refusal }: { canReopen: boolean; refusal?: string }) {
+  const call = <a href={site.phoneHref} className="font-extrabold whitespace-nowrap underline underline-offset-4">{site.phone}</a>;
+  return (
+    <div role="status" className="mt-4 rounded-tile bg-sun/25 p-4 text-[17px] leading-relaxed">
+      <p className="font-extrabold">{canReopen ? "If you have paid, do not pay again." : "We could not open the payment page."}</p>
+      {canReopen ? (
+        <p className="mt-1">We do not have the result of your payment yet. Call the park on {call} with your booking number, and our team checks it.</p>
+      ) : refusal ? (
+        <p className="mt-1">{refusal} If you need help, call the park on {call} with your booking number.</p>
+      ) : (
+        <p className="mt-1">Your booking is still saved. Call the park on {call} with your booking number, and our team tells you how to pay. If a payment link reaches you, ask them before you use it.</p>
+      )}
+    </div>
+  );
+}
+
 /** The long booking ID at the end of the address. */
 const idInAddress = () => /\/([a-f\d]{24})\/?$/i.exec(window.location.pathname)?.[1] ?? "";
 
