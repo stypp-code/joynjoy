@@ -439,7 +439,7 @@ Object.assign(parts, {
       await ready(address);
       for (const w of words) await see(`${address} shows the server's ${w}`, w);
       check(`ticket prices: ${address} asks the server once, and shows no other ticket price`, asked() === 1 && !/₹(789|636)\b/.test(await text()), asked());
-      await screen(page, `prices ${address === "/" ? "home" : address.replaceAll("/", " ").trim()}`, address === "/faq/" ? ["heading-order"] : []);
+      await screen(page, `prices ${address === "/" ? "home" : address.replaceAll("/", " ").trim()}`);
     }
     for (const [name, fault] of [["an error", { status: 500 }], ["no answer", { drop: true }], ["a slow answer", { delay: 1500 }], ["a page instead of data", { html: true }]]) {
       for (const address of name === "an error" ? Object.keys(places) : ["/tickets/"]) {

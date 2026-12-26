@@ -104,3 +104,4 @@
 .signup button { background: #ffd532; }
 /* Phones: one Book button at a time, so this one waits while the page's own is on screen. */
 @media (max-width:47.99rem), (max-height:30rem) { :global(html[data-page-book="page"]) .book { visibility:hidden; } }
+@media (prefers-reduced-motion:reduce) { .book, .book * { transition-property:none; } }

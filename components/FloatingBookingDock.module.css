@@ -49,4 +49,6 @@
   .dock a:hover { transform:translateY(-1px); }
   .book:hover svg { transform:translateX(2px); }
 }
+/* With reduced motion, globals.css gives everything a very short transition, which would show the dock one frame too long. */
+@media (prefers-reduced-motion:reduce) { .dock, .dock * { transition-property:none; } }
 @media print { .clearance { display:none; } }

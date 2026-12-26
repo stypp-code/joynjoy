@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "./glyphs";
 import { iconPaths } from "./icons";
-import { watchBookLinks } from "@/lib/watch-book-links";
+import { findBookLinks, keepFlag } from "@/lib/watch-book-links";
 import styles from "./FloatingBookingDock.module.css";
 
 function DockIcon({ kind }: { kind: "slide" | "tag" }) {
@@ -38,14 +38,15 @@ export function FloatingBookingDock() {
       stop();
       const { bottom, height } = getComputedStyle(nav);
       const dockTop = Math.floor(window.innerHeight - parseFloat(bottom) - parseFloat(height) - 8);
-      const overCards = new IntersectionObserver(([entry]) => {
-        flags.homeCards = String(entry.isIntersecting);
-      }, { rootMargin: `${-Math.max(0, dockTop)}px 0px 0px 0px` });
-      overCards.observe(cards);
+      const stopCards = keepFlag("homeCards", () => {
+        const { top, bottom: end } = cards.getBoundingClientRect();
+        return String(end >= dockTop && top <= window.innerHeight);
+      }, [cards], `${-Math.max(0, dockTop)}px 0px 0px 0px`);
 
-      const stopLinks = watchBookLinks((onScreen) => { flags.homeBook = String(onScreen.length > 0); });
+      const book = findBookLinks();
+      const stopLinks = keepFlag("homeBook", () => String(book.onScreen().length > 0), book.links, book.rootMargin);
       stop = () => {
-        overCards.disconnect();
+        stopCards();
         stopLinks();
       };
     };

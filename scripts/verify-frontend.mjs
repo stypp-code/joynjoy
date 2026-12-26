@@ -19,7 +19,9 @@ const probe = process.argv.includes("--probe");
 const result = { widths, layouts:0, routes:[], layoutIssues:[], accessibility:{}, links:[], broken:[], runtime:[], screenshots:[], performance:[], checks:[] };
 const built = path.join(root,".next/server/app");
 const html = fs.readdirSync(built,{recursive:true}).filter(f=>f.endsWith(".html"));
-const routes = html.map(f=>f === "index.html" ? "/" : "/"+f.slice(0,-5).split(path.sep).join("/")+"/");
+// What a visitor gets when the server fails (pages/500.tsx). It has no address of its own, so it gets a made-up one here.
+const errorPage = "/server-error/";
+const routes = [...html.map(f=>f === "index.html" ? "/" : "/"+f.slice(0,-5).split(path.sep).join("/")+"/"),errorPage];
 function driver() {
   const npmCache = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
   const candidates = [process.env.PLAYWRIGHT_MODULE,"playwright","playwright-core"];
@@ -48,7 +50,7 @@ async function context(browser, options = {}) {
   await c.route("**/*",r=>{
     const url=new URL(r.request().url());
     if(url.origin!==origin){blocked.add(url.host);return r.abort();}
-    if(url.pathname==="/_global-error/")return r.fulfill({path:path.join(built,"_global-error.html"),contentType:"text/html"});
+    if(url.pathname===errorPage)return r.fulfill({path:path.join(root,".next/server/pages/500.html"),contentType:"text/html"});
     return r.continue();
   });
   await c.addInitScript(()=>{
@@ -210,6 +212,33 @@ async function slowPhone(browser) {
   } finally {await c.close();}
 }
 
+/** Phones show one Book button at a time, also in the first picture that is drawn after a sudden jump down or up the page. */
+async function suddenJumps(browser) {
+  for(const [width,height] of [[360,740],[320,568],[844,390]]){
+    const c=await context(browser,{viewport:{width,height}}),p=await c.newPage();
+    try {
+      for(const route of ["/","/tickets/","/rides/","/offers/","/about/"]){
+        await p.goto(origin+route,{waitUntil:"load"});await p.waitForFunction(()=>["true","false"].includes(document.documentElement.dataset.homeBook)||document.documentElement.dataset.pageBook);
+        const wrong=await p.evaluate(async()=>{
+          const seen=e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).visibility!=="hidden"&&r.width>0&&r.bottom>0&&r.top<innerHeight;};
+          const header=document.querySelector(".park-header").getBoundingClientRect().bottom,out=[];
+          const inPage=[...document.querySelectorAll('main a[href^="/book"],footer a[href^="/book"]')].filter(a=>/book/i.test(a.textContent));
+          const fixed=[...document.querySelectorAll('.park-nav-actions .park-button,nav[aria-label="Park shortcuts"] a[href^="/book"]')];
+          const end=document.documentElement.scrollHeight-innerHeight,step=Math.round(innerHeight/4);
+          for(let y=0;y<=end;y+=step)for(const to of [y,(y+Math.round(end/2))%end]){
+            scrollTo({top:to,behavior:"instant"});await new Promise(requestAnimationFrame);
+            const n=inPage.filter(a=>seen(a)&&a.getBoundingClientRect().bottom>header+1).length?1+fixed.filter(seen).length:fixed.filter(seen).length;
+            if(n>1)out.push(to);
+          }
+          return out;
+        });
+        assert.deepEqual(wrong,[],`two Book buttons after a jump on ${route} at ${width}px, at these positions`);
+      }
+    } finally {await c.close();}
+  }
+  result.checks.push("One Book button at a time in the first frame after a sudden jump, on five pages at 320, 360 and 844px.");
+}
+
 async function lab(browser,w){
   const c=await context(browser),p=await c.newPage();await p.setViewportSize({width:w,height:height(w)});await p.goto(origin+"/",{waitUntil:"networkidle"});
   const initial=await p.evaluate(()=>({...window.qaMetrics,jsTransfer:[...performance.getEntriesByType("resource")].filter(e=>e.name.includes(".js")).reduce((s,e)=>s+e.transferSize,0),navigation:performance.getEntriesByType("navigation")[0].domContentLoadedEventEnd}));
@@ -240,13 +269,13 @@ async function lab(browser,w){
   for(const page of result.links)for(const l of page.links){unique.add(l);const [to,hash]=l.split("#");const target=ids.get(to)||ids.get(to+"/");if(!target || (hash&&!target.has(hash)&&![...target].some(id=>id.endsWith("-tab-"+hash))))result.broken.push({from:page.route,link:l});}
   const listed=new Set(result.sitemapEntries.map(e=>new URL(e).pathname));
   for(const {route,robots:tag,canonical,share} of result.routes){
-    if(route==="/_global-error/")continue;
+    if(route===errorPage)continue;
     assert.equal(/noindex/.test(tag??""),!open||!listed.has(route),"search tag on "+route);
     if(listed.has(route)){assert.equal(canonical,"https://joynjoyy.com"+route);assert(fs.existsSync("public"+new URL(share).pathname),"sharing picture of "+route);}
   }
   assert.deepEqual(result.runtime,[],"page errors");
   result.uniqueLocalDestinations=unique.size;delete result.links;
-  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);for(const w of [390,1440])await lab(browser,w);}
+  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
  console.log(JSON.stringify({routes:result.routes.length,layouts:result.layouts,issues:result.layoutIssues.length,broken:result.broken.length,screenshots:result.screenshots.length,performance:result.performance}));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>server?.kill());

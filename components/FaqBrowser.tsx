@@ -60,7 +60,7 @@ export function FaqBrowser() {
 
       {query ? (
         hits.length ? (
-          <Accordion key={query} items={toItems(hits)} />
+          <Accordion key={query} heading="h2" items={toItems(hits)} />
         ) : (
           <div className="rounded-card bg-white p-6 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-8">
             <p className="font-splash text-[30px] leading-none uppercase">No answer for that yet</p>
@@ -82,7 +82,7 @@ export function FaqBrowser() {
           tabs={faqGroups.map((g) => ({
             id: g.id,
             label: g.label,
-            content: <Accordion items={toItems(faqs.filter((f) => f.group === g.id))} />,
+            content: <Accordion heading="h2" items={toItems(faqs.filter((f) => f.group === g.id))} />,
           }))}
         />
       )}

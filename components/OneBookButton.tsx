@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { watchBookLinks } from "@/lib/watch-book-links";
+import { findBookLinks, keepFlag } from "@/lib/watch-book-links";
 
 /**
  * Pages other than the homepage (its dock has its own rule). data-page-book on <html> says where a Book
@@ -13,20 +13,21 @@ export function OneBookButton() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const flags = document.documentElement.dataset;
     let stop = () => {};
     const start = () => {
       stop();
-      stop = watchBookLinks((onScreen) => {
-        flags.pageBook = onScreen.some((a) => a.closest("main")) ? "page" : onScreen.length ? "footer" : "none";
-      });
+      const book = findBookLinks();
+      stop = keepFlag("pageBook", () => {
+        const onScreen = book.onScreen();
+        return onScreen.some((a) => a.closest("main")) ? "page" : onScreen.length ? "footer" : "none";
+      }, book.links, book.rootMargin);
     };
     start();
     window.addEventListener("resize", start);
     return () => {
       window.removeEventListener("resize", start);
       stop();
-      delete flags.pageBook;
+      delete document.documentElement.dataset.pageBook;
     };
   }, [pathname]);
 

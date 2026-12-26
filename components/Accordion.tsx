@@ -6,14 +6,16 @@ import { ChevronDown } from "./glyphs";
 
 export type AccordionItem = { id: string; title: string; body: ReactNode };
 
-/** One item open at a time by default; the first is open. */
+/** One item open at a time by default; the first is open. Set heading to the level that follows the heading above it. */
 export function Accordion({
   items,
   defaultOpen,
+  heading: Heading = "h3",
   className,
 }: {
   items: AccordionItem[];
   defaultOpen?: string | null;
+  heading?: "h2" | "h3";
   className?: string;
 }) {
   const [open, setOpen] = useState<string | null>(defaultOpen === undefined ? items[0]?.id ?? null : defaultOpen);
@@ -25,7 +27,7 @@ export function Accordion({
         const panel = `${base}-${it.id}`;
         return (
           <li key={it.id} className={cn("rounded-tile bg-white transition-shadow", isOpen ? "shadow-[0_12px_32px_rgb(11_31_77/0.10)]" : "shadow-[0_4px_14px_rgb(11_31_77/0.05)]")}>
-            <h3>
+            <Heading>
               <button
                 type="button"
                 aria-expanded={isOpen}
@@ -43,7 +45,7 @@ export function Accordion({
                   <ChevronDown />
                 </span>
               </button>
-            </h3>
+            </Heading>
             <div id={panel} hidden={!isOpen} className="px-4 pb-5 text-[16px] leading-[1.6] text-navy md:px-5 md:text-[17px]">
               {it.body}
             </div>

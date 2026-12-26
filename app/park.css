@@ -121,7 +121,7 @@
   .park-brand img { height: 2.75rem; }
   .park-hero { padding-top: calc(4.5rem + env(safe-area-inset-top)); }
 }
-@media (prefers-reduced-motion: reduce) { .park-button, .drawer, .drawer-item { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .park-button, .park-button *, .drawer, .drawer-item { transition: none; animation: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .park-nav-link, .park-menu-toggle { transition: color 160ms ease-out, background-color 160ms ease-out; }
   .park-button-primary svg { transition: transform 180ms ease-out; }
