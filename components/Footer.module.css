@@ -58,6 +58,7 @@
 .social a:hover { background: #20516a; }
 .book { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 46px; padding: .55rem .95rem; border-radius: var(--park-pill); font-weight: 700; color: #092c48; background: #ffd43b; }
 .book:hover { background: #ffe36c; }
+@media (max-width:22.5rem) { .book { padding-inline: .7rem; font-size: .875rem; white-space: nowrap; } }
 .book svg, .directions svg { width: 1rem; height: 1rem; flex: none; }
 .column, .contact { min-width: 0; }
 .columns h2, .column summary { color: #fff; font: 750 1.22rem/1.2 var(--font-montserrat),sans-serif; }

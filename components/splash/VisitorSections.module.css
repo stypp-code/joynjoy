@@ -109,7 +109,8 @@
 .shopping .shopPhoto { border-radius: .98rem .98rem 0 0; overflow: hidden; }
 .shopping .card:last-child .shopPhoto { background: #59cbcb; }
 .shopping .card:last-child .shopPhoto::after { content: ""; position: absolute; right: 6%; top: 8%; width: 22%; aspect-ratio: 1; background: url("/assets/pool-accessories/illustrated-yellow-ring.webp") center/contain no-repeat; }
-.shopping .link { color: #092e4f; background: #ffd532; padding: .4rem .95rem; border-radius: 4rem; }
+.shopping .link { color: #092e4f; background: #ffd532; padding: .4rem .95rem; border-radius: 4rem; white-space: nowrap; }
+@media (min-width:48rem) and (max-width:63.99rem) { .shopping .link { padding-inline: .75rem; font-size: .875rem; } }
 .groups { background: #092e4f; }
 .groupLayout { display: grid; gap: clamp(1.4rem,3vw,3rem); margin-top: 2rem; }
 .groupPhotos { position: relative; width: 100%; max-width: 40rem; min-height: clamp(13rem,42vw,21rem); margin: auto; }

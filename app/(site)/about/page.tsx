@@ -62,7 +62,7 @@ export default function AboutPage() {
             <span className="grid size-11 place-items-center rounded-full bg-teal/25 text-navy">
               <Icon name={f.icon} size={24} />
             </span>
-            <span className="font-splash text-[32px] leading-none">{f.big}</span>
+            <span className="font-splash text-[clamp(24px,7.6vw,32px)] leading-none whitespace-nowrap">{f.big}</span>
             <span className="text-[15px] font-bold">{f.line}</span>
           </li>
         ))}
@@ -72,7 +72,7 @@ export default function AboutPage() {
         <SectionHeading id="gallery" title="Gallery" line="Photos from the park." />
         <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           {gallery.slice(1).map((g, i) => (
-            <li key={g.src} className={i === 0 ? "col-span-2 row-span-2" : undefined}>
+            <li key={g.src} className={i === 0 ? "col-span-2 row-span-2" : i === gallery.length - 2 ? "col-span-2" : undefined}>
               <div className={`relative h-full overflow-hidden rounded-card ${i === 0 ? "aspect-[4/3]" : "aspect-[4/3] lg:aspect-auto lg:min-h-[140px]"}`}>
                 <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
               </div>
@@ -127,7 +127,7 @@ export default function AboutPage() {
 
   return (
     <>
-      <PageHero edition="park" photo="/assets/attractions/castle-entrance.webp"
+      <PageHero edition="park" photo="/assets/attractions/castle-entrance.webp" photoPosition="50% 62%"
         title="About us"
         highlight="us"
         line="A water park on the Sharavati river, built for families, schools and teams from the coast and beyond."

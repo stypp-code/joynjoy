@@ -92,6 +92,16 @@ body .visitor-main:has([data-edition="policy"]) article h3 { margin-top: 1.75rem
     justify-content: start;
   }
 }
+/* The buttons of a dark band keep their words on one line, and a phone number is never split */
+body .visitor-main a[href^="tel:"] { white-space:nowrap; }
+@media (min-width:48rem) {
+  body .visitor-main .rounded-card.bg-navy.md\:flex-row > :is(.park-action,div:has(>.park-action)) { flex-shrink:0; white-space:nowrap; }
+}
+@media (max-width:22.5rem) {
+  body .visitor-main .park-action[href^="tel:"] { padding-inline:.75rem; }
+}
+/* Nearby places: the cream ground fills very wide screens too */
+body .visitor-main:has(.destination-stop) { background:#fffcf4; }
 /* Shown when the map is blocked */
 body .park-map-fallback {
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; width:100%; min-height:20rem; padding:1.5rem; text-align:center; color:#092e4f;

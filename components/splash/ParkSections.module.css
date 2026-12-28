@@ -238,7 +238,9 @@
 .ticketStub img { object-fit: fill; }
 .ticketBody { padding: .95rem .5rem 0; gap: .55rem; text-align: center; align-items: center; }
 .ticketBody p { max-width: 38ch; }
-.ticketAction { background: var(--park-ocean); color: white; margin-top: .25rem; }
+.ticketAction { background: var(--park-ocean); color: white; white-space: nowrap; }
+.ticketBody > :nth-last-child(2) { margin-bottom: .25rem; }
+@media (min-width:48rem) and (max-width:63.99rem) { .ticketAction { font-size: .875rem; } }
 @media (max-width:47.99rem) { .tickets { max-width: 30rem; margin-inline: auto; } .ticketHeading h3 { font-size: clamp(1.85rem,8vw,3rem); } }
 
 .rides { background: #092e4f; color: white; }
