@@ -11,7 +11,8 @@ export function HeightTable() {
   return (
     <div>
       <HeightCheck value={band} onChange={setBand} />
-      <div className="mt-5 overflow-x-auto rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
+      {/* It scrolls sideways on a phone, so the keyboard must be able to reach it. */}
+      <div role="region" aria-label="Height limits by ride" tabIndex={0} className="mt-5 overflow-x-auto rounded-card bg-white shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
         <table className="w-full min-w-[520px] text-left text-[16px]">
           <caption className="sr-only">Height limits by ride</caption>
           <thead>
