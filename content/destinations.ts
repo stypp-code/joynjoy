@@ -17,7 +17,7 @@ export const destinations: Destination[] = [
 ];
 
 // Getting here
-export const address = "Door No 75, Angadihitlu, PO Mavinakurva, Honnavara, North Kanara, Karnataka 581335";
+export const address = "Door No 75, Angadihitlu, PO Mavinakurva, Honnavar, North Kanara, Karnataka 581335";
 export const fromHonnavar = "2.5 km from Honnavar";
 export const mapEmbed = "https://www.google.com/maps?q=14.2720495,74.4605375&z=15&output=embed";
 export const directionsHref = "https://www.google.com/maps/dir/?api=1&destination=14.2720495,74.4605375";

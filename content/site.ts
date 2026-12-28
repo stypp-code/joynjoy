@@ -5,7 +5,7 @@ export const site = {
   short: "Joy n Joyy",
   tagline: "Ride the Wave of Excitement!",
   address:
-    "Door No 75, Angadihitlu, PO Mavinakurva, Honnavara, North Kanara, Karnataka 581335",
+    "Door No 75, Angadihitlu, PO Mavinakurva, Honnavar, North Kanara, Karnataka 581335",
   phone: "+91 97397 77566",
   phoneHref: "tel:+919739777566",
   whatsappHref: "https://wa.me/919739777566",

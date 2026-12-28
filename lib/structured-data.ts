@@ -16,7 +16,7 @@ export const park = {
   telephone: site.phone,
   email: site.email,
   // site.address, in the parts that search engines ask for.
-  address: { "@type": "PostalAddress", streetAddress: "Door No 75, Angadihitlu, PO Mavinakurva", addressLocality: "Honnavara", addressRegion: "Karnataka", postalCode: "581335", addressCountry: "IN" },
+  address: { "@type": "PostalAddress", streetAddress: "Door No 75, Angadihitlu, PO Mavinakurva", addressLocality: "Honnavar", addressRegion: "Karnataka", postalCode: "581335", addressCountry: "IN" },
   image: abs("/images/photos/01-castle-entrance-gate.jpg"),
 };
 
