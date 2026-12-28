@@ -41,15 +41,17 @@ function PackageCard({
   children?: ReactNode;
 }) {
   return (
-    <article className={cn("package-option relative flex h-full flex-col rounded-card p-5 md:p-6", shadow, best ? "bg-navy text-white" : "bg-white text-navy")}>
+    <article className={cn("package-option @container relative flex h-full flex-col rounded-card p-5 md:p-6", shadow, best ? "bg-navy text-white" : "bg-white text-navy")}>
       {best ? (
-        <Badge tone="sun" size="sm" className="mb-3 w-fit">
+        // On the top edge, so that the name and price stay level with the cards beside it.
+        <Badge tone="sun" size="sm" className="absolute -top-4 left-5 w-fit">
           Most chosen
         </Badge>
       ) : null}
       <h3 className="font-splash text-[22px] leading-none uppercase">{name}</h3>
       {sub ? <p className={cn("mt-1 text-[15px] font-bold", best ? "text-white/80" : "text-slate")}>{sub}</p> : null}
-      <p className={cn("mt-4 font-splash text-[40px] leading-none", best && "text-sun")}>{price}</p>
+      {/* A price stays on one line: it gets smaller when the card is narrow. */}
+      <p className={cn("mt-4 font-splash text-[clamp(1.5rem,17cqi,2.5rem)] leading-none", typeof price === "string" && "whitespace-nowrap", best && "text-sun")}>{price}</p>
       {rows ? (
         <dl className={cn("mt-5 divide-y border-y text-[16px]", best ? "divide-white/15 border-white/15" : "divide-navy/10 border-navy/10")}>
           {rows.map((r) => (

@@ -11,12 +11,18 @@ const LivePriceCards = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic
 
 export const priceCards = "ticket-prices grid min-[420px]:grid-cols-2 gap-3 md:grid-cols-4 md:gap-5";
 
+/** A price stays on one line: four cards side by side on a tablet leave less room, so it gets smaller there. */
+export const priceText = "mt-1 font-splash text-[38px] leading-none whitespace-nowrap md:text-[clamp(32px,33cqi,56px)]";
+
+/** Keeps "5:30" and "PM" together when the hours need two lines. */
+const hours = (text: string) => text.replace(/ (?=[AP]M)/g, "\u00a0");
+
 /** One ticket. The price goes inside. */
 export function PriceCard({ ticket: t, first, children }: { ticket: (typeof tickets)[number]; first: boolean; children: ReactNode }) {
   return (
     <li
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-card p-4 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-6",
+        "@container relative flex flex-col overflow-hidden rounded-card p-4 shadow-[0_12px_32px_rgb(11_31_77/0.08)] md:p-6",
         first ? "bg-[#d7eeef] text-navy" : "bg-white text-navy",
       )}
     >
@@ -37,7 +43,7 @@ export function PriceLadder({ className }: { className?: string }) {
       <ol className={priceCards} aria-label="Day ticket prices">
         {tickets.map((t, i) => (
           <PriceCard key={t.id} ticket={t} first={i === 0}>
-            <p className="mt-1 font-splash text-[38px] leading-none md:text-[56px]">{inr(t.price)}</p>
+            <p className={priceText}>{inr(t.price)}</p>
           </PriceCard>
         ))}
       </ol>
@@ -91,13 +97,13 @@ export function SeasonTable({ dark, className }: { dark?: boolean; className?: s
             <p className="font-splash text-[24px] leading-none uppercase">{s.name}</p>
             <p className={cn("text-[14px] font-bold", dark ? "text-white/80" : "text-slate")}>{s.months}</p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-[15px]">
-              <div className={cn("rounded-tile px-3 py-2", dark ? "bg-white/10" : "bg-ground")}>
-                <dt className="text-[14px] font-extrabold tracking-wide uppercase opacity-75">Weekdays</dt>
-                <dd className="font-bold">{s.weekday}</dd>
+              <div className={cn("rounded-tile px-2 py-2 min-[390px]:px-3", dark ? "bg-white/10" : "bg-ground")}>
+                <dt className="text-[14px] font-extrabold uppercase opacity-75 min-[390px]:tracking-wide">Weekdays</dt>
+                <dd className="font-bold">{hours(s.weekday)}</dd>
               </div>
-              <div className={cn("rounded-tile px-3 py-2", dark ? "bg-white/10" : "bg-sun/30")}>
-                <dt className="text-[14px] font-extrabold tracking-wide uppercase opacity-75">Weekends & holidays</dt>
-                <dd className="font-bold">{s.weekend}</dd>
+              <div className={cn("rounded-tile px-2 py-2 min-[390px]:px-3", dark ? "bg-white/10" : "bg-sun/30")}>
+                <dt className="text-[14px] font-extrabold uppercase opacity-75 min-[390px]:tracking-wide">Weekends & holidays</dt>
+                <dd className="font-bold">{hours(s.weekend)}</dd>
               </div>
             </dl>
           </li>
@@ -120,8 +126,8 @@ export function SeasonTable({ dark, className }: { dark?: boolean; className?: s
                   <span className="block font-extrabold">{s.name}</span>
                   <span className={cn("text-[14px] font-bold", dark ? "text-white/80" : "text-slate")}>{s.months}</span>
                 </th>
-                <td className="px-5 py-4 align-top">{s.weekday}</td>
-                <td className="px-5 py-4 align-top">{s.weekend}</td>
+                <td className="px-5 py-4 align-top">{hours(s.weekday)}</td>
+                <td className="px-5 py-4 align-top">{hours(s.weekend)}</td>
               </tr>
             ))}
           </tbody>

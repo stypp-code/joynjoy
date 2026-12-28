@@ -6,7 +6,7 @@ import { site } from "@/content/site";
 import { getBookingRules, type TicketPrices } from "@/lib/backend";
 import { Button } from "./Button";
 import { CheckGlyph } from "./glyphs";
-import { PriceCard, priceCards } from "./PriceLadder";
+import { PriceCard, priceCards, priceText } from "./PriceLadder";
 
 // Ticket prices from the park's backend, used in place of content/prices.ts while online booking is on. When the
 // server does not answer, the page says so and never falls back to the website's own prices.
@@ -68,7 +68,7 @@ export function LivePrice({ kinds, named, weekday, after = "" }: { kinds: Ticket
 const Day = ({ name, price }: { name: string; price?: number }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-x-2">
     <dt className="text-[14px] font-bold text-navy/70">{name}</dt>
-    <dd className="font-splash text-[28px] leading-tight lg:text-[34px]">{price === undefined ? "Not sold" : exactInr(price)}</dd>
+    <dd className="font-splash text-[clamp(20px,24cqi,28px)] leading-tight whitespace-nowrap lg:text-[clamp(24px,20cqi,34px)]">{price === undefined ? "Not sold" : exactInr(price)}</dd>
   </div>
 );
 
@@ -96,9 +96,9 @@ export function LivePriceCards() {
         {sold.map((t, i) => (
           <PriceCard key={t.id} ticket={t} first={i === 0}>
             {!prices ? (
-              <p aria-hidden className="mt-1 font-splash text-[38px] leading-none text-navy/30 md:text-[56px]">₹…</p>
+              <p aria-hidden className={`${priceText} text-navy/30`}>₹…</p>
             ) : same(prices, [t.id]) ? (
-              <p className="mt-1 font-splash text-[38px] leading-none md:text-[56px]">{exactInr(prices.weekday[t.id]!)}</p>
+              <p className={priceText}>{exactInr(prices.weekday[t.id]!)}</p>
             ) : (
               <dl className="mt-1"><Day name="Weekdays" price={prices.weekday[t.id]} /><Day name="Weekends" price={prices.weekend[t.id]} /></dl>
             )}
