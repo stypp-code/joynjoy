@@ -6,6 +6,8 @@ import { Icon } from "@/components/Slot";
 import { Button } from "@/components/Button";
 import { services } from "@/content/services";
 import { site } from "@/content/site";
+import { JsonLd } from "@/components/JsonLd";
+import { parkWithServices } from "@/lib/structured-data";
 
 // Written out in full here: this is what keeps the code out of a build that has the switch off (lib/online.ts).
 const LivePrice = process.env.NEXT_PUBLIC_ONLINE_BOOKING === "on" ? dynamic(() => import("@/components/LivePrices").then((m) => m.LivePrice)) : null;
@@ -18,6 +20,7 @@ export const metadata: Metadata = publicMetadata("/guest-services/", {
 export default function ServicesPage() {
   return (
     <>
+      <JsonLd data={parkWithServices} />
       <PageHero edition="guide"
         title="Guest services"
         highlight="services"

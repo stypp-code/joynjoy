@@ -9,6 +9,8 @@ import { MapEmbed } from "@/components/ParkMap";
 import { Button } from "@/components/Button";
 import { OtherWhatsApp, ParkLink, WhatsAppNote } from "@/components/ParkLink";
 import { site } from "@/content/site";
+import { JsonLd } from "@/components/JsonLd";
+import { park } from "@/lib/structured-data";
 
 export const metadata: Metadata = publicMetadata("/contact/", {
   title: "Contact and custom trip",
@@ -22,6 +24,7 @@ const socialIcon: Record<string, string> = { Instagram: "instagram", YouTube: "y
 export default function ContactPage() {
   return (
     <>
+      <JsonLd data={park} />
       <PageHero edition="guide"
         title="Contact us"
         highlight="us"

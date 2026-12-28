@@ -5,6 +5,8 @@ import { Container, PageHero } from "@/components/Section";
 import { Button } from "@/components/Button";
 import { dryFeatures, dryGames, dryGamesCount, type DryGame } from "@/content/dry-games";
 import { site } from "@/content/site";
+import { JsonLd } from "@/components/JsonLd";
+import { dryGamesData } from "@/lib/structured-data";
 
 export const metadata: Metadata = publicMetadata("/dry-games/", {
   title: "Dry Games & Adventure",
@@ -29,6 +31,7 @@ function GameCard({ g }: { g: DryGame }) {
 export default function DryGamesPage() {
   return (
     <>
+      <JsonLd data={dryGamesData} />
       <PageHero edition="adventure" photo="/images/photos/220-dry-zipline.jpg"
         title="Dry Games & Adventure"
         highlight="Adventure"

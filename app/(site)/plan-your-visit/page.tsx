@@ -11,6 +11,8 @@ import { Button } from "@/components/Button";
 import { CheckGlyph, CloseGlyph } from "@/components/glyphs";
 import { dressCode } from "@/content/rides";
 import { address, directionsHref, fromHonnavar, parking } from "@/content/destinations";
+import { JsonLd } from "@/components/JsonLd";
+import { parkWithHours } from "@/lib/structured-data";
 
 export const metadata: Metadata = publicMetadata("/plan-your-visit/", {
   title: "Plan your visit",
@@ -47,6 +49,7 @@ function Block({ id, title, icon, children }: { id: string; title: string; icon?
 export default function PlanPage() {
   return (
     <>
+      <JsonLd data={parkWithHours()} />
       <PageHero edition="guide" photo="/assets/attractions/castle-entrance.webp"
         title="Plan your visit"
         highlight="visit"

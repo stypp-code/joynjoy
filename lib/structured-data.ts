@@ -1,6 +1,8 @@
+import { dryFeatures, dryGames } from "@/content/dry-games";
 import { faqs } from "@/content/faq";
 import { rides, type Ride } from "@/content/rides";
 import { seasons } from "@/content/seasons";
+import { services } from "@/content/services";
 import { site } from "@/content/site";
 import { imageFor } from "@/lib/assets";
 import { publicOrigin } from "@/lib/public-metadata";
@@ -18,7 +20,13 @@ export const park = {
   // site.address, in the parts that search engines ask for.
   address: { "@type": "PostalAddress", streetAddress: "Door No 75, Angadihitlu, PO Mavinakurva", addressLocality: "Honnavar", addressRegion: "Karnataka", postalCode: "581335", addressCountry: "IN" },
   image: abs("/images/photos/01-castle-entrance-gate.jpg"),
+  // The footer of every page shows both.
+  sameAs: site.social.map(({ href }) => href),
+  parentOrganization: { "@type": "Organization", name: site.company },
 };
+
+/** The fifteen guest services, for the page that lists them. */
+export const parkWithServices = { ...park, amenityFeature: services.map(({ name }) => ({ "@type": "LocationFeatureSpecification", name, value: true })) };
 
 /** The name that search engines show for the whole site. */
 export const website = { "@type": "WebSite", "@id": abs("/#website"), name: site.name, alternateName: site.short, url: abs("/") };
@@ -58,6 +66,13 @@ export function openRidesData() {
       .map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.name, url: abs(`/rides/${r.slug}/`) })),
   };
 }
+
+/** The dry games have no pages of their own, so they are only named. */
+export const dryGamesData = {
+  "@type": "ItemList",
+  name: "Dry games and adventures",
+  itemListElement: [...dryFeatures, ...dryGames].map(({ name }, i) => ({ "@type": "ListItem", position: i + 1, name })),
+};
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const weekend = ["Saturday", "Sunday", "PublicHolidays"];

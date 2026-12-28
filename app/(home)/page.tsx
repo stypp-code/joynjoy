@@ -1,6 +1,5 @@
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
-import { site } from "@/content/site";
 import { online } from "@/lib/online";
 import { park, website } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
@@ -23,7 +22,7 @@ export const metadata: Metadata = publicMetadata("/", {
 export default function HomePage() {
   return (
     <>
-      <JsonLd data={{ ...park, sameAs: site.social.map(({ href }) => href) }} />
+      <JsonLd data={park} />
       <JsonLd data={website} />
       <Hero />
       <PickYourSplash />
