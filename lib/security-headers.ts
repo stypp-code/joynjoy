@@ -16,7 +16,8 @@ export function securityHeaders(development: boolean) {
     "script-src": `'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}${google("client")}`,
     "style-src": `'self' 'unsafe-inline'${google("style")}`,
     "img-src": `'self' data:${photoOrigin ? ` ${photoOrigin}` : ""}`,
-    "connect-src": online ? `'self' ${new URL(backendUrl).origin}${google("")}` : "'self'",
+    // The map's own address: components/MapEmbed.tsx asks for it once, to see whether the browser can reach the map.
+    "connect-src": `'self' https://www.google.com/maps${online ? ` ${new URL(backendUrl).origin}${google("")}` : ""}`,
     "frame-src": `https://www.google.com https://maps.google.com${google("")}`,
     "object-src": "'none'",
     "base-uri": "'self'",

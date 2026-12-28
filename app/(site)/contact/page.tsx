@@ -5,7 +5,7 @@ import { Tabs } from "@/components/Tabs";
 import { EnquiryForm } from "@/components/forms";
 import { CustomTrip } from "@/components/CustomTrip";
 import { Icon } from "@/components/Slot";
-import { MapEmbed } from "@/components/ParkMap";
+import { MapEmbed } from "@/components/MapEmbed";
 import { Button } from "@/components/Button";
 import { OtherWhatsApp, ParkLink, WhatsAppNote } from "@/components/ParkLink";
 import { site } from "@/content/site";
@@ -45,7 +45,7 @@ export default function ContactPage() {
                   <dt className="text-[14px] font-extrabold tracking-wide text-slate uppercase">Phone</dt>
                   {site.phones.map((p) => (
                     <dd key={p.href}>
-                      <a href={p.href} className="inline-flex min-h-11 items-center gap-2 font-extrabold underline underline-offset-4">
+                      <a href={p.href} className="inline-flex min-h-11 flex-wrap items-center gap-x-2 font-extrabold whitespace-nowrap underline underline-offset-4">
                         {p.label}
                         <WhatsAppNote phone={p.href} />
                       </a>

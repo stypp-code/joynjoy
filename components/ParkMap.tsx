@@ -1,24 +1,8 @@
 import Link from "next/link";
-import { mapEmbed, directionsHref, address } from "@/content/destinations";
-import { cn } from "@/lib/cn";
+import { directionsHref, address } from "@/content/destinations";
 import { Button } from "./Button";
+import { MapEmbed } from "./MapEmbed";
 import { Icon } from "./Slot";
-
-/** Google map of the park's location (loads only when scrolled near). */
-export function MapEmbed({ className, title = "Map: Joy n Joyy Water Park, near Honnavar" }: { className?: string; title?: string }) {
-  return (
-    <div className={cn("overflow-hidden rounded-card bg-navy/5 shadow-[0_12px_32px_rgb(11_31_77/0.08)]", className)}>
-      <iframe
-        src={mapEmbed}
-        title={title}
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-        className="block aspect-[4/3] w-full border-0 md:aspect-[16/7]"
-        allowFullScreen
-      />
-    </div>
-  );
-}
 
 const inside = [
   { icon: "water-slide", label: "Rides and pools", href: "/rides/" },
@@ -37,7 +21,7 @@ export function ParkMap({ showButton, className }: { showButton?: boolean; class
       <p className="mt-4 flex items-start gap-2 text-[16px] font-semibold">
         <Icon name="map-pin" size={22} className="mt-0.5 text-coral" /> {address}
       </p>
-      <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+      <ul className="mt-6 grid gap-3 min-[360px]:grid-cols-2 md:grid-cols-3">
         {inside.map((x) => (
           <li key={x.label}>
             <Link

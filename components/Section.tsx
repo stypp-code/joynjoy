@@ -62,6 +62,7 @@ export function PageHero({
   children,
   photo,
   photoAlt = "",
+  photoPosition,
   band,
   edition,
 }: {
@@ -75,6 +76,8 @@ export function PageHero({
   photo?: string;
   /** What the photo shows. Leave it out when the photo only decorates. */
   photoAlt?: string;
+  /** The part of the photo to keep in view, as in CSS object-position. */
+  photoPosition?: string;
   next?: "ground" | "white" | "navy";
 }) {
   return (
@@ -89,7 +92,7 @@ export function PageHero({
         </div>
         {photo && (
           <div className="visitor-hero-photo">
-            <Image src={photo} alt={photoAlt} fill loading="eager" sizes="(min-width: 1472px) 670px, (min-width: 768px) 47vw, 92vw" className="object-cover" />
+            <Image src={photo} alt={photoAlt} fill loading="eager" sizes="(min-width: 1472px) 670px, (min-width: 768px) 47vw, 92vw" className="object-cover" style={{ objectPosition: photoPosition }} />
           </div>
         )}
       </Container>

@@ -92,6 +92,11 @@ body .visitor-main:has([data-edition="policy"]) article h3 { margin-top: 1.75rem
     justify-content: start;
   }
 }
+/* Shown when the map is blocked */
+body .park-map-fallback {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; width:100%; min-height:20rem; padding:1.5rem; text-align:center; color:#092e4f;
+  background:radial-gradient(ellipse at center,#fffcf4 0 38%,#fffcf4b3 70%),repeating-radial-gradient(ellipse at 80% 68%,#fffcf4 0 15px,#59cbcb 16px,#fffcf4 17px 34px);
+}
 /* Contact: the map is as tall as the cards beside it */
 body .contact-map { display: flex; }
 body .contact-map iframe { flex: 1; aspect-ratio: auto; min-height: 20rem; }
@@ -130,7 +135,8 @@ body .visitor-main:has(.destination-stop) .max-w-content:has(.destination-stop) 
 body .visitor-main:has([data-edition="guide"]) section.scroll-mt-28:nth-of-type(3n),
 body .visitor-main [aria-labelledby="policy-h"],body .visitor-main #custom-trip,
 body .visitor-main .visitor-accordion > li:nth-of-type(3n),body .visitor-main .package-enquiry { background:#f0faff; }
-body .visitor-main [aria-labelledby="write"],body .visitor-main section.scroll-mt-28.border-b { padding-inline:clamp(.9rem,2vw,2rem); }
+body .visitor-main section.scroll-mt-28.border-b { padding-inline:clamp(.9rem,2vw,2rem); }
+body .visitor-main [aria-labelledby="write"] { padding:clamp(1rem,3vw,2.5rem); border-left:.35rem solid #59cbcb; }
 body .visitor-main .visitor-accordion > li:nth-of-type(3n+2) { background:#fffcf4; }
 body .visitor-main :is(.bg-teal,.bg-aqua,.bg-coral,.bg-sun):not(button):not(a) { color:#092e4f; }
 body .visitor-main .bg-aqua { background-color:#59cbcb; }
@@ -232,3 +238,9 @@ body .visitor-main :is(.park-action,.ride-details-button,.park-filter-strip butt
 }
 
 body .visitor-main .visitor-ride-card .ride-information > p { font-size:.90625rem; line-height:1.4; }
+/* The smallest phones: both enquiry tabs fit without scrolling */
+@media (max-width:22.5rem) {
+  body .visitor-main [aria-labelledby="write"] .park-filter-strip button { padding-inline:.6rem; font-size:.875rem; }
+  body .visitor-main [aria-labelledby="write"] { padding-inline:.5rem; }
+  body .visitor-main [aria-labelledby="write"] > .rounded-card { padding:.9rem; }
+}

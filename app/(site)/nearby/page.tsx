@@ -2,7 +2,7 @@ import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/Section";
 import { DestinationCard } from "@/components/Cards";
-import { MapEmbed } from "@/components/ParkMap";
+import { MapEmbed } from "@/components/MapEmbed";
 import { Button } from "@/components/Button";
 import { destinations } from "@/content/destinations";
 

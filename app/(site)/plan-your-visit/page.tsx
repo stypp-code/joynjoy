@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Container, PageHero } from "@/components/Section";
 import { RouteCards } from "@/components/Cards";
 import { Icon } from "@/components/Slot";
-import { MapEmbed } from "@/components/ParkMap";
+import { MapEmbed } from "@/components/MapEmbed";
 import { RainNote, SeasonTable, TicketExtras } from "@/components/PriceLadder";
 import { HeightTable } from "@/components/HeightTable";
 import { Button } from "@/components/Button";
@@ -50,7 +50,7 @@ export default function PlanPage() {
   return (
     <>
       <JsonLd data={parkWithHours()} />
-      <PageHero edition="guide" photo="/assets/attractions/castle-entrance.webp"
+      <PageHero edition="guide" photo="/assets/attractions/castle-entrance.webp" photoPosition="50% 62%"
         title="Plan your visit"
         highlight="visit"
         line="Directions, dress code and wet-weather information."
@@ -59,12 +59,12 @@ export default function PlanPage() {
       <Container className="grid gap-8 py-12 md:py-16 lg:grid-cols-[240px_1fr] lg:gap-10">
         <nav aria-label="On this page" className="lg:sticky lg:top-28 lg:self-start">
           <p className="mb-2 text-[14px] font-extrabold tracking-[0.14em] text-slate uppercase">On this page</p>
-          <ul className="no-scrollbar edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-1 lg:px-0">
+          <ul className="no-scrollbar edge-fade flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1">
             {jump.map((j) => (
               <li key={j.id} className="shrink-0">
                 <a
                   href={`#${j.id}`}
-                  className="flex min-h-11 items-center rounded-full border-2 border-navy/15 bg-white px-4 text-[15px] font-extrabold whitespace-nowrap hover:border-teal hover:bg-teal/15 lg:rounded-tile lg:border-transparent lg:bg-transparent"
+                  className="flex min-h-11 items-center rounded-full border-2 border-navy/15 bg-white px-4 text-[15px] font-extrabold whitespace-nowrap hover:border-teal hover:bg-teal/15 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:hover:bg-transparent lg:hover:underline"
                 >
                   {j.label}
                 </a>
@@ -78,7 +78,7 @@ export default function PlanPage() {
             <p className="mb-5 max-w-2xl text-[17px] leading-relaxed">
               {address}. The park is {fromHonnavar}.
             </p>
-            <MapEmbed className="mb-4" />
+            <MapEmbed className="mb-5" />
             <Button href={directionsHref} variant="outline" arrow className="mb-6">
               Get directions
             </Button>
