@@ -175,6 +175,8 @@ export async function startMock(port = 0) {
       if (!/^[a-f0-9]{24}$/i.test(b.orderId ?? "") || !["admin", "web"].includes(b.channel)) throw fail(400, "Invalid payment link request");
       const booking = s.bookings.find((x) => x._id === b.orderId && x.status === 1 && x.payment_status === "pending");
       if (!booking) throw fail(409, "Payment requires reconciliation");
+      const [day, month, year] = booking.bookingDate.split("/"), today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+      if (`20${year}-${month}-${day}` < today) throw fail(409, "The visit date of this booking has passed, so it can no longer be paid. Please make a new booking.");
       const known = s.payments.find((p) => p.bookingId === booking._id);
       s.linkTries = { ...s.linkTries, [booking._id]: (s.linkTries?.[booking._id] ?? 0) + 1 };
       if (s.linkTries[booking._id] > 10) throw fail(429, "Too many requests for this payment link. Please wait 15 minutes.");

@@ -38,7 +38,8 @@ const limitReasons = ["You already have 3 unpaid bookings. Please pay for one of
   "You asked for a code a moment ago. Please wait 1 minute and try again.", "You asked for a code too often. Please wait 1 hour and try again.", "Too many requests from your connection. Please wait 15 minutes and try again."];
 /** No new link was made. A server that gives one of these reasons makes one link for each booking, so asking again is safe. */
 const linkLater = ["Too many requests for this payment link. Please wait 15 minutes.", "A payment link was already requested for this booking. Please check the email and SMS for it, or try again in a minute."];
-const linkReasons = [...linkLater, "The payment link for this booking has expired and cannot be renewed. If nothing was paid, please make a new booking."];
+const linkReasons = [...linkLater, "The payment link for this booking has expired and cannot be renewed. If nothing was paid, please make a new booking.",
+  "The visit date of this booking has passed, so it can no longer be paid. Please make a new booking."];
 /** These are written for customers, so they are shown as they are. An older server answers with a general error instead. */
 const showable = [...couponReasons, ...itemReasons, ...limitReasons, ...linkReasons, "Please choose a visit date.", "Please choose a valid visit date.", "Please choose today or a later date.", "The park is closed on the selected date. Please try a different date.", "Please choose at least one ticket, in whole numbers.", "This prepaid plan was just used for another booking. Please try again.", "Please check the food items and their quantities.", "Please check the merchandise items and their quantities.", "Some details are not valid. Please check them and try again."];
 

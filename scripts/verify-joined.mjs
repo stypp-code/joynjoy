@@ -45,7 +45,8 @@ const list = async (name) => JSON.parse(await get(`${helper}/${name}`));
 const tell = (what) => fetch(`${helper}/${what}`, { method: "POST" });
 const findStored = async (reference) => (await list("stored/bookings")).find((b) => b.bookingId === reference);
 await tell("reset");
-const bannerCategory = (await list("stored/cmscategories")).find((c) => c.name === "Hero Banner Images")?._id;
+// The fixed ID in lib/backend.ts. The visitor's own request is not changed, so the server must know it.
+const bannerCategory = "66f186046ac06aadbb1b2799";
 
 const load = createRequire(import.meta.url);
 const npx = path.join(process.env.USERPROFILE || "", "AppData/Local/npm-cache/_npx");
@@ -72,8 +73,6 @@ async function visitor(part) {
   await context.route("**/*", (r) => {
     const q = r.request(), url = q.url();
     if (url.startsWith(website + "/")) return r.continue();
-    // The park's database keeps the home banners under a fixed ID. The test server made up another one.
-    if (url === backend + "/cms/herobanner") return r.continue({ postData: JSON.stringify({ categoryId: bannerCategory }) });
     if (pictures && url.startsWith(helper + "/files/")) return r.continue();
     if (withGoogle && url === "https://accounts.google.com/gsi/client") return r.fulfill({ contentType: "text/javascript", body: googleScript });
     if (url.startsWith(backend + "/")) {
@@ -420,6 +419,16 @@ const parts = {
       await payer.page.locator("main button", { hasText: /^Pay/ }).click();
       await payer.see("a refusal in the server's own language is replaced", "We could not open the payment page.");
       check("limits: words of the server's program are not shown", !/reconciliation|Conflict|Exception/i.test(await payer.text()), await payer.text());
+      // The booking page was left open until the visit day had passed: the same page, with a stored booking of yesterday.
+      await payer.press("Make another booking");
+      await book(payer, visitDay(16));
+      await payer.see("a third booking to pay", "Your booking is saved");
+      const { _id: missed } = await findStored("JOYNMISS"), before = (await list("payments")).length;
+      await payer.page.evaluate((id) => { const last = JSON.parse(sessionStorage.getItem("joynjoyy-booking")); last.saved.id = id; sessionStorage.setItem("joynjoyy-booking", JSON.stringify(last)); }, missed);
+      await payer.page.reload();
+      await payer.page.locator("main button", { hasText: /^Pay/ }).click();
+      await payer.see("a past visit gets the server's reason", "The visit date of this booking has passed, so it can no longer be paid. Please make a new booking.");
+      check("limits: a past visit gets no link and cannot be asked for again", (await list("payments")).length === before && !(await payer.page.locator("main button", { hasText: /^Pay|Try again/ }).count()));
       await payer.finish();
     }
     await v.finish();
@@ -481,8 +490,8 @@ const parts = {
       check("home banners: without a picture address the page keeps its photographs", (await hero.getByRole("figure", { name: "Park photographs" }).count()) === 1);
       return v.finish();
     }
-    const [first, second] = JSON.parse(await (await fetch(backend + "/cms/herobanner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categoryId: bannerCategory }) })).text()).data.map((b) => b.bannerName);
-    check("home banners: the server has two", !!first && !!second && first !== second, [first, second].join());
+    const [first, second, ...more] = JSON.parse(await (await fetch(backend + "/cms/herobanner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categoryId: bannerCategory }) })).text()).data.map((b) => b.bannerName);
+    check("home banners: the server has two that are switched on", !!first && !!second && first !== second && !more.length, [first, second, ...more].join());
     const shown = async (name) => { const image = hero.getByRole("figure", { name: "Park banners" }).getByAltText(name, { exact: true }); return image.waitFor({ timeout: 15_000 }).then(() => image.evaluate((i) => i.complete && i.naturalWidth > 0), () => false); };
     check("home banners: the server's first banner is shown", await shown(first), await hero.innerText());
     await v.picture("home-banners");

@@ -1631,6 +1631,24 @@ if (paying) Object.assign(parts, {
     check("payment reasons: an expired link cannot be asked for again", !(await again().count()) && !(await payButton(page).count()) && (await seen(page, "Make another booking").count()) === 1);
     await press(page, "Make another booking");
 
+    // The page was left open until the visit day had passed: final too. The visit day itself can still be paid.
+    const past = "The visit date of this booking has passed, so it can no longer be paid. Please make a new booking.", daysBack = (n) => new Date(Date.now() + 330 * 60_000 - n * 86_400_000).toISOString().slice(2, 10).split("-").reverse().join("/");
+    booking = await newBooking();
+    booking.bookingDate = daysBack(1);
+    await press_(payButton(page));
+    await see("the visit day has passed", past);
+    check("payment reasons: a past visit cannot be asked for again", !(await again().count()) && !(await payButton(page).count()) && (await seen(page, "Make another booking").count()) === 1);
+    check("payment reasons: no link was made for a past visit", s.linksMade === 1);
+    await page.reload();
+    await see("the reason for a past visit stays after a reload", past);
+    await press(page, "Make another booking");
+    booking = await newBooking();
+    booking.bookingDate = daysBack(0);
+    await press_(payButton(page));
+    await back();
+    check("payment reasons: a visit today can be paid", s.linksMade === 2);
+    await press(page, "Make another booking");
+
     // Words of a program, first and after a reason.
     for (const [status, message] of [[409, "Payment requires reconciliation"], [400, "Invalid payment link request"], [503, "Payment verification unavailable"], [500, "Payment provider unavailable"]]) {
       booking = await newBooking();

@@ -23,7 +23,7 @@ function madeUp(state, helper) {
   state.merchandise = [{ ...food(911, "Swim Cap", 150), size: ["Free size"] }, { ...food(912, "Switched-off Towel", 300, false), size: ["Free size"] }];
   state.coupons = [coupon(921, "LOCALTEN10", 10), coupon(922, "LOCALGRP20", 20, { minTickets: 5 }), coupon(923, "LOCALOFF30", 30, { isEnabled: false }), coupon(924, "LOCALEND40", 40, { startDate: Date.now() - 60 * DAY, endDate: Date.now() - 30 * DAY })];
   state.customers = [customer(101, "asha", "Asha Sample"), customer(102, "planholder", "Prem Planholder"), customer(103, "fewtickets", "Fay Fewtickets"), customer(104, "newcustomer", "Nora Newcustomer", false), customer(106, "unpaidplan", "Uma Unpaidplan")];
-  state.bookings = [booking(931, "JOYNPAID", "success", 3090), booking(932, "JOYNWAIT", "pending", 2000), booking(933, "JOYNFAIL", "failure", 1000)];
+  state.bookings = [booking(931, "JOYNPAID", "success", 3090), booking(932, "JOYNWAIT", "pending", 2000), booking(933, "JOYNFAIL", "failure", 1000), { ...booking(934, "JOYNMISS", "pending", 2000), bookingDate: "01/01/26", email: "missed@example.test", phoneNumber: "9000000099" }];
   state.plans = [{ email: "planholder@example.invalid", left: 188 }, { email: "fewtickets@example.invalid", left: 1 }];
 }
 
@@ -55,7 +55,6 @@ export async function rehearse({ backend, helper, website }) {
       "/messages": () => s.customers.filter((c) => c.code || c.resetTries > 0).map((c) => ({ at, to: c.phone, template: "otp_auth", code: c.resetTries > 0 ? RESET_CODE : CODE })),
       "/payments": () => s.payments.map((p) => { const b = s.bookings.find((x) => x._id === p.bookingId); return { at, invoice: `${b.bookingId}00mock`, amount: b.totalAmount, link: p.payment_link, udf: { udf1: b._id, udf2: "web", udf3: "false", udf4: "false" } }; }).reverse(),
       "/stored/bookings": () => s.bookings,
-      "/stored/cmscategories": () => [{ _id: "66f186046ac06aadbb1b2799", name: "Hero Banner Images" }],
       "/stored/bookingssubscriptions": () => s.plans.map((p) => ({ email: p.email, bookingData: { noOfTickets: p.left } })),
       "/stored/dinnings": () => s.foods,
       "/stored/merchandises": () => s.merchandise,
