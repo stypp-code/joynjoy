@@ -1,4 +1,5 @@
 // Full policy texts, copied from joynjoyy.com (crawled 20 Nov 2026). Do not reword: these are the park's own policies.
+// The one addition is "1.3 Google Login" in the privacy text.
 // Markup, one string per line: "## " heading, "### " subheading, "- " list item ("Label: text" shows a bold label),
 // "@@NAME@@" an inline block (height table, dress code pictures); anything else is a paragraph.
 //
@@ -313,6 +314,12 @@ export const policyTexts: Record<string, PolicyText> = {
       "- Information regarding your interaction with our website, including pages visited and preferences (collected via cookies).",
       "- Device data, such as IP address, browser type, and device information.",
       "We only collect personally identifiable information when you choose to provide it, such as during online bookings, inquiries, or when subscribing to our communications.",
+      // Added for the park on 27 December 2026. It must match what the backend reads from Google's confirmation (googleLogin).
+      "### 1.3 Google Login",
+      "If you choose to log in or sign up with your Google account, Google sends us a signed confirmation. We use two details from it:",
+      "- Email address: We accept it only if Google has verified it. We use it to find your account or to create one, and to show you the bookings made with it.",
+      "- Name: We save it only when we create a new account for you, so that the account has a name.",
+      "The confirmation also holds other details, such as your Google account number and a link to your profile picture. We do not use or save them. We never receive your Google password.",
       "## 2. How We Use Your Information",
       "- Processing Transactions: To process your bookings and provide entry to the park, and handle customer service needs, including ticket modifications.",
       "- Communications: To communicate booking confirmations, service updates, promotions, and offers (with your consent).",
