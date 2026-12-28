@@ -50,7 +50,7 @@ export function RidesBrowser() {
         <div id="ride-grid" className="rounded-card bg-white p-8 text-center shadow-[0_12px_32px_rgb(11_31_77/0.08)]">
           <p className="font-splash text-[30px] leading-none uppercase">No rides match</p>
           <p className="mx-auto mt-2 max-w-md text-[17px] text-slate">
-            Nothing in this group suits that height. Try another group, or clear the filters to see all eight.
+            Nothing in this group suits that height. Try another group, or clear the filters to see all.
           </p>
           <Button
             variant="outline"
