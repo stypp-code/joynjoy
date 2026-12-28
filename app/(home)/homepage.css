@@ -11,17 +11,19 @@
 .joy-home .park-gallery { position: absolute; inset: 0; min-height: 0; aspect-ratio: auto; border-radius: 0; background: #092e4f; }
 .park-panels, .park-panel { position: absolute; inset: 0; overflow: hidden; }
 .park-panels { isolation: isolate; }
+.park-panel { container-type: size; }
 .park-panel:nth-child(2) { left: 24%; right: 24%; }
 .park-panel:first-child { right: 69%; clip-path: polygon(0 0,100% 0,79% 100%,0 100%); z-index: 1; }
 .park-panel:last-child { left: 69%; clip-path: polygon(21% 0,100% 0,100% 100%,0 100%); }
 .park-panels::after {
   content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none;
-  background: linear-gradient(0deg,#092e4f 0%,transparent 39%), radial-gradient(ellipse at 50% 53%,#0212319c 0%,#041c3655 40%,transparent 73%), linear-gradient(180deg,#061e3855,transparent 35%);
+  background: linear-gradient(0deg,#092e4f 0%,transparent 39%), radial-gradient(ellipse 48% 62% at 50% 58%,#041c36d9 0%,#041c36b3 48%,transparent 100%), linear-gradient(180deg,#061e3855,transparent 35%);
 }
 .joy-home .park-hero-copy { position: relative; z-index: 2; text-align: center; padding: 0; pointer-events: none; }
 .joy-home .park-hero-copy a { pointer-events: auto; }
 .joy-home .park-location, .joy-home .park-hours { justify-content: center; color: #fff; text-shadow: 0 1px 4px #021a34; }
-.joy-home .park-location { width: fit-content; margin: 0 auto 1rem; padding: .35rem .9rem; border-radius: 3rem; background: #062746eb; }
+.joy-home :is(.park-location,.park-hours) { width: fit-content; margin-inline: auto; padding: .35rem .9rem; border-radius: 3rem; background: #062746eb; }
+.joy-home .park-location { margin-bottom: 1rem; }
 .joy-home .park-hero h1 {
   margin: 0; max-width: none; color: white;
   font-family: var(--font-montserrat),sans-serif; font-weight: 800;
@@ -42,6 +44,6 @@
   .joy-home .park-hero h1 { font-size: clamp(3.65rem, 14vw, 5.6rem); }
   .park-panel:nth-child(2) { inset: 0; }
   .park-panel:first-child, .park-panel:last-child { display: none; }
-  .park-panels::after { background: linear-gradient(0deg,#092e4f,transparent 52%), linear-gradient(90deg,#061a3966,#061a397d,#061a3955); }
+  .park-panels::after { background: linear-gradient(0deg,#092e4f 12%,#07264aeb 44%,#07264a73 62%,#07264a26 100%); }
   .joy-home .park-gallery-controls { right: 50%; transform: translateX(50%); bottom: .55rem; white-space: nowrap; }
 }

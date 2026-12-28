@@ -8,9 +8,13 @@ import { afterLoad } from "@/lib/after-load";
 import type { Banner } from "@/lib/backend";
 import { photoOrigin } from "@/lib/online";
 
+// The sign on the castle stays below the headline, text and buttons: its top is at 54% of the photo, which is placed
+// so that this point meets the lower edge of the panel (cqw and cqh: the panel's width and height).
+const castle = "50% min(0px, calc(90cqh - 88.4cqw))";
+
 const photos = [
   { ...heroPanels[0], src: "/assets/attractions/slide-tower.webp", label: "The slide tower", pos: "50% 66%" },
-  { ...heroPanels[1], src: "/assets/attractions/castle-entrance.webp", label: "The castle entrance", pos: "50% 50%" },
+  { ...heroPanels[1], src: "/assets/attractions/castle-entrance.webp", label: "The castle entrance", pos: castle },
   { ...heroPanels[2], label: "On the tube slide", pos: "50% 64%" },
 ];
 
