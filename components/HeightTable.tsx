@@ -1,9 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { rides, type HeightBand } from "@/content/rides";
+import { rides, type HeightBand, type Ride } from "@/content/rides";
 import { HeightCheck } from "./HeightCheck";
 import { RideStatusBadge } from "./RideCard";
+
+/** One ride's answer. A ride that is not open yet, or that only the team can answer for, says so whatever the height. */
+function Answer({ ride, band }: { ride: Ride; band: HeightBand | null }) {
+  if (band || ride.comingSoon || ride.askTeam) return <RideStatusBadge ride={ride} band={band ?? "120plus"} />;
+  return <span className="text-slate">Pick a height</span>;
+}
 
 /** Height check with every ride's limit and, once a band is picked, the answer for each ride. */
 export function HeightTable() {
@@ -27,10 +33,10 @@ export function HeightTable() {
               <tr key={r.slug} className="border-b border-navy/10 last:border-0">
                 <th scope="row" className="px-4 py-3 font-extrabold">
                   {r.name}
-                  {r.comingSoon ? <span className="ml-2 text-[14px] font-bold text-slate">(coming soon)</span> : null}
                 </th>
-                <td className="px-4 py-3">{r.height}</td>
-                <td className="px-4 py-3">{band ? <RideStatusBadge {...r.bands[band]} /> : <span className="text-slate">Pick a height</span>}</td>
+                {r.askTeam ? null : <td className="px-4 py-3">{r.height}</td>}
+                {/* For a ride whose limit the park has not given, one answer fills both columns. */}
+                <td colSpan={r.askTeam ? 2 : undefined} className="px-4 py-3"><Answer ride={r} band={band} /></td>
               </tr>
             ))}
           </tbody>

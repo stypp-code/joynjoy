@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import type { Ride, RideStatus } from "@/content/rides";
-import { statusText } from "@/content/rides";
+import type { HeightBand, Ride, RideStatus } from "@/content/rides";
 import { imageFor } from "@/lib/assets";
 import { cn } from "@/lib/cn";
 import { Slot } from "./Slot";
@@ -48,19 +47,28 @@ const statusTone: Record<RideStatus, string> = {
   ask: "bg-ground",
 };
 
-export function RideStatusBadge({ status, note }: { status: RideStatus; note: string }) {
+/** The answer for one height, said once. A ride that is not open yet says so first; `full` adds the reason, or the answer for later. */
+export function RideStatusBadge({ ride, band, full }: { ride: Ride; band: HeightBand; full?: boolean }) {
+  const { status, answer, why } = ride.bands[band];
+  if (ride.comingSoon) {
+    return (
+      <span className="inline-flex rounded-2xl bg-sun/45 px-3 py-1 text-[14px] font-extrabold">
+        {full ? `Not open yet. When it opens: ${answer[0].toLowerCase()}${answer.slice(1)}.` : "Not open yet"}
+      </span>
+    );
+  }
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1 text-[14px] font-extrabold", statusTone[status])}>
       {status === "no" ? <CloseGlyph className="size-4" /> : status === "ask" ? null : <CheckGlyph className="size-4" />}
-      {statusText[status]}
-      <span className="font-bold">· {note}</span>
+      {answer}
+      {full && why ? <span className="font-bold">· {why}</span> : null}
     </span>
   );
 }
 
 export function RideCard({
   ride,
-  check,
+  band,
   listing = false,
   priority,
   className,
@@ -69,7 +77,8 @@ export function RideCard({
   listing?: boolean;
   /** Load this photo first: it is on screen when the page opens. */
   priority?: boolean;
-  check?: { status: RideStatus; note: string };
+  /** The height picked in the filter: the card then shows the answer for it. */
+  band?: HeightBand;
   className?: string;
 }) {
   const soon = ride.comingSoon;
@@ -90,7 +99,7 @@ export function RideCard({
       <div className="ride-information">
         <h3>{enquiryOnly ? <Link href={detailHref}>{ride.name}</Link> : ride.name}</h3>
         <p>{ride.promise}</p>
-        {check && <RideStatusBadge {...check} />}
+        {band && <RideStatusBadge ride={ride} band={band} />}
         {!enquiryOnly && ask}
         {/* These come last, so that they are level on all the cards of a row. */}
         <div className="ride-safety">

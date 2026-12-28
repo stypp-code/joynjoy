@@ -26,14 +26,14 @@ export type Ride = {
   photoAlt?: string;
   video: string;
   icon: string;
-  /** what the "Can my child ride?" check says for each height band */
-  bands: Record<HeightBand, { status: RideStatus; note: string }>;
+  /** What the "Can my child ride?" check says for each height band. `why` is the limit, left out where it is already beside the answer. */
+  bands: Record<HeightBand, { status: RideStatus; answer: string; why?: string }>;
 };
 
 const askTeamBands: Ride["bands"] = {
-  under100: { status: "ask", note: "Before you ride" },
-  "100to119": { status: "ask", note: "Before you ride" },
-  "120plus": { status: "ask", note: "Before you ride" },
+  under100: { status: "ask", answer: "Ask our team before you ride" },
+  "100to119": { status: "ask", answer: "Ask our team before you ride" },
+  "120plus": { status: "ask", answer: "Ask our team before you ride" },
 };
 
 export const rides: Ride[] = [
@@ -53,9 +53,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-01",
     icon: "water-slide",
     bands: {
-      under100: { status: "no", note: "From 120 cm (4 ft)" },
-      "100to119": { status: "no", note: "From 120 cm (4 ft)" },
-      "120plus": { status: "yes", note: "Can ride" },
+      under100: { status: "no", answer: "Not yet", why: "From 120 cm (4 ft)" },
+      "100to119": { status: "no", answer: "Not yet", why: "From 120 cm (4 ft)" },
+      "120plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -74,9 +74,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-02",
     icon: "wave-pool",
     bands: {
-      under100: { status: "adult", note: "With adult supervision" },
-      "100to119": { status: "yes", note: "Can ride" },
-      "120plus": { status: "yes", note: "Can ride" },
+      under100: { status: "adult", answer: "With an adult" },
+      "100to119": { status: "yes", answer: "Can ride" },
+      "120plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -95,9 +95,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-03",
     icon: "lazy-river",
     bands: {
-      under100: { status: "adult", note: "With a life jacket and an adult" },
-      "100to119": { status: "yes", note: "Can ride" },
-      "120plus": { status: "yes", note: "Can ride" },
+      under100: { status: "adult", answer: "With an adult and a life jacket" },
+      "100to119": { status: "yes", answer: "Can ride" },
+      "120plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -116,9 +116,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-04",
     icon: "rain-dance",
     bands: {
-      under100: { status: "yes", note: "No height restriction" },
-      "100to119": { status: "yes", note: "No height restriction" },
-      "120plus": { status: "yes", note: "No height restriction" },
+      under100: { status: "yes", answer: "Can ride" },
+      "100to119": { status: "yes", answer: "Can ride" },
+      "120plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -137,9 +137,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-05",
     icon: "swimming-pool",
     bands: {
-      under100: { status: "yes", note: "No height restriction" },
-      "100to119": { status: "yes", note: "No height restriction" },
-      "120plus": { status: "yes", note: "No height restriction" },
+      under100: { status: "yes", answer: "Can ride" },
+      "100to119": { status: "yes", answer: "Can ride" },
+      "120plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -158,9 +158,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-06",
     icon: "kids-play",
     bands: {
-      under100: { status: "yes", note: "Kids only" },
-      "100to119": { status: "yes", note: "Kids only" },
-      "120plus": { status: "no", note: "Up to 120 cm" },
+      under100: { status: "yes", answer: "Can ride (kids only)" },
+      "100to119": { status: "yes", answer: "Can ride (kids only)" },
+      "120plus": { status: "no", answer: "Too tall", why: "Up to 120 cm" },
     },
   },
   {
@@ -213,9 +213,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-07",
     icon: "vr-headset",
     bands: {
-      under100: { status: "adult", note: "With an adult" },
-      "100to119": { status: "yes", note: "Can ride" },
-      "120plus": { status: "yes", note: "Can ride" },
+      under100: { status: "adult", answer: "With an adult" },
+      "100to119": { status: "yes", answer: "Can ride" },
+      "120plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -234,9 +234,9 @@ export const rides: Ride[] = [
     video: "VIDEO-ride-08",
     icon: "bumper-car",
     bands: {
-      under100: { status: "adult", note: "Ride with an adult" },
-      "100to119": { status: "check", note: "Drive alone from 110 cm; below that ride with an adult" },
-      "120plus": { status: "yes", note: "Can drive alone" },
+      under100: { status: "adult", answer: "With an adult" },
+      "100to119": { status: "check", answer: "Drive alone from 110 cm, below that with an adult" },
+      "120plus": { status: "yes", answer: "Can drive alone" },
     },
   },
 ];
@@ -249,17 +249,9 @@ export const heightBands: { id: HeightBand; label: string }[] = [
   { id: "120plus", label: "120 cm and taller" },
 ];
 
-export const statusText: Record<RideStatus, string> = {
-  yes: "Can ride",
-  adult: "With an adult",
-  no: "Not yet",
-  check: "Depends on height",
-  ask: "Ask our team",
-};
-
 export const heightRules = [
   "Life jackets are free at designated areas.",
-  "Questions about a ride? Ask our team: +91 97397 77566.",
+  "Questions about a ride? Ask our team: +91\u00a097397\u00a077566.",
 ];
 
 // Home "What are you here for?" cards

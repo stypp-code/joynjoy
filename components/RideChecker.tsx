@@ -21,7 +21,7 @@ export function RideChecker({ ride }: { ride: Ride }) {
       </div>
       <div aria-live="polite" className="mt-4 min-h-10">
         {band ? (
-          <RideStatusBadge {...ride.bands[band]} />
+          <RideStatusBadge ride={ride} band={band} full />
         ) : (
           <p className="text-[15px] font-bold">Pick a height to see the answer for the {ride.name}.</p>
         )}
