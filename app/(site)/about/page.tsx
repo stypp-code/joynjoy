@@ -19,8 +19,9 @@ export const metadata: Metadata = publicMetadata("/about/", {
     "North Kanara's first water park, at Mavinakurva near Honnavar. Read about the park, Atharva Adventures and Resorts Pvt. Ltd. and open jobs.",
 });
 
-const openRides = rides.filter((r) => !r.comingSoon).length;
-const soonRides = rides.length - openRides;
+// Single attractions only: the two ride groups are not counted.
+const openRides = rides.filter((r) => !r.comingSoon && !r.askTeam).length;
+const soonRides = rides.filter((r) => r.comingSoon).length;
 
 const facts = [
   { icon: "open-sign", big: "All year", line: "Open every season" },

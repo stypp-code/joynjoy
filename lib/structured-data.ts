@@ -56,13 +56,13 @@ export function rideData(ride: Ride) {
   };
 }
 
-/** Attractions that are open now; the "coming soon" ones are left out. */
+/** Attractions that are open now; the "coming soon" ones and the ride groups are left out. */
 export function openRidesData() {
   return {
     "@type": "ItemList",
     name: "Open rides and attractions",
     itemListElement: rides
-      .filter((r) => !r.comingSoon)
+      .filter((r) => !r.comingSoon && !r.askTeam)
       .map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.name, url: abs(`/rides/${r.slug}/`) })),
   };
 }

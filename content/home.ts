@@ -52,7 +52,7 @@ export const rideCategories: { id: RideCategory; label: string }[] = [
   { id: "little", label: "Little Ones" },
 ];
 
-export type RideCardData = { slug: string; title: string; tag: string; dots: number; line: string; pic: Pic; category: RideCategory };
+export type RideCardData = { slug: string; title: string; tag: string; /** Thrill level; left out where the park has not given one. */ dots?: number; line: string; pic: Pic; category: RideCategory };
 export const rideCards: RideCardData[] = [
   { category: "thrill", slug: "water-slide", title: "Water Slide", tag: "Thrill · 120 cm+", dots: 5, line: "Twists, turns and a thrilling plunge.", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "The water slide tower", pos: "50% 50%" } },
   { category: "family", slug: "wave-pool", title: "Wave Pool", tag: "Family · 100 cm+", dots: 3, line: "Ride the surf like real ocean waves.", pic: { src: "/images/photos/14-wave-pool.jpg", alt: "Visitors in the wave pool", pos: "50% 50%" } },
@@ -60,6 +60,9 @@ export const rideCards: RideCardData[] = [
   { category: "family", slug: "rain-dance", title: "Rain Dance", tag: "Party · All ages", dots: 3, line: "Dance to music under the showers.", pic: { src: "/images/photos/15-rain-dance.jpg", alt: "People dancing under the rain dance showers", pos: "50% 50%" } },
   // Not drawn in the frame: it sits to the right of the four cards, and is what "Little Ones" shows.
   { category: "little", slug: "childrens-play-area", title: "Children's Play Area", tag: "Kids · up to 120 cm", dots: 1, line: "Small slides, climbing frames and water jets for little ones.", pic: { src: "/images/photos/10-kids-play-zone.jpg", alt: "Small slides and climbing frames in the kids' play area", pos: "50% 50%" } },
+  // The brochure's two ride groups. It gives no ride names, heights or ages.
+  { category: "family", slug: "family-rides", title: "Family Rides", tag: "Family", line: "Rides to enjoy together as a family.", pic: { src: "/images/photos/12-family-rides.jpg", alt: "Two riders splashing down a slide beside the pool", pos: "50% 50%" } },
+  { category: "thrill", slug: "thrill-rides", title: "Thrill Rides", tag: "Thrill", line: "Rides for visitors who love a thrill.", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "Tall, colourful slides coming down from the tower", pos: "50% 50%" } },
 ];
 
 /* ---------- 4. Coastal Cravings (s3-food.png) ---------- */

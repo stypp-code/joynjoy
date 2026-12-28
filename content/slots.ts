@@ -26,7 +26,7 @@ const art: SlotDef[] = [
   { id: "ART-hero-poster", kind: "art", w: 1920, h: 1080, where: "Home hero while video loads" },
   { id: "ART-logo", kind: "art", w: 360, h: 120, where: "Header and footer logo (until then a text wordmark shows)" },
   ...["all", "slides", "pools", "kids", "waves", "soon"].map((s) => ({ id: `ART-exp-${s}`, kind: "art" as const, w: 460, h: 280, where: "Home experience card" })),
-  ...["slide", "wavepool", "river", "raindance", "pools", "kids", "vr", "cars"].map((s) => ({ id: `ART-ride-${s}`, kind: "art" as const, w: 800, h: 600, where: "Ride cards" })),
+  ...["slide", "wavepool", "river", "raindance", "pools", "kids", "vr", "cars", "family", "thrill"].map((s) => ({ id: `ART-ride-${s}`, kind: "art" as const, w: 800, h: 600, where: "Ride cards" })),
   ...["veg", "nonveg", "china", "snacks"].map((s) => ({ id: `ART-dining-${s}`, kind: "art" as const, w: 640, h: 400, where: "Dining card" })),
   ...["clothing", "toys", "souvenirs"].map((s) => ({ id: `ART-shop-${s}`, kind: "art" as const, w: 640, h: 400, where: "Shop card" })),
   ...["family", "campus", "corporate"].map((s) => ({ id: `ART-joy-${s}`, kind: "art" as const, w: 640, h: 480, where: "Choose your joy card" })),
@@ -42,7 +42,7 @@ const art: SlotDef[] = [
 
 const photos: SlotDef[] = [
   ...range(10).map((n) => ({ id: `PHOTO-dest-${n}`, kind: "photo" as const, w: 640, h: 400, where: "Nearby destination card" })),
-  ...range(8).map((n) => ({ id: `PHOTO-ride-${n}`, kind: "photo" as const, w: 800, h: 600, where: "Ride detail page" })),
+  ...range(10).map((n) => ({ id: `PHOTO-ride-${n}`, kind: "photo" as const, w: 800, h: 600, where: "Ride detail page" })),
   ...range(6).map((n) => ({ id: `PHOTO-team-${n}`, kind: "photo" as const, w: 480, h: 480, where: "About: team card" })),
   ...range(6).map((n) => ({ id: `PHOTO-guest-${n}`, kind: "photo" as const, w: 160, h: 160, where: "Visitor quote card" })),
   ...range(5).map((n) => ({ id: `PHOTO-gallery-${n}`, kind: "photo" as const, w: 800, h: 600, where: "About: photo gallery" })),
@@ -52,7 +52,7 @@ const videos: SlotDef[] = [
   { id: "VIDEO-hero-desktop", kind: "video", w: 1920, h: 1080, where: "Home hero, full bleed", note: "16:9, 8 to 12 s, muted loop, MP4 and WebM, under 6 MB" },
   { id: "VIDEO-hero-phone", kind: "video", w: 1080, h: 1920, where: "Home hero on a phone", note: "9:16, same clip re-framed, under 4 MB" },
   ...range(5).map((n) => ({ id: `VIDEO-reel-${n}`, kind: "video" as const, w: 1080, h: 1920, where: "See the fun row, Visitor stories", note: "9:16, 6 to 15 s" })),
-  ...range(8).map((n) => ({ id: `VIDEO-ride-${n}`, kind: "video" as const, w: 1280, h: 720, where: "Ride detail page", note: "16:9, 10 to 20 s, first-person view" })),
+  ...range(10).map((n) => ({ id: `VIDEO-ride-${n}`, kind: "video" as const, w: 1280, h: 720, where: "Ride detail page", note: "16:9, 10 to 20 s, first-person view" })),
 ];
 
 export const allSlots: SlotDef[] = [...icons, ...art, ...photos, ...videos];

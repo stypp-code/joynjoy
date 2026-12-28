@@ -132,12 +132,12 @@ export function Rides() {
                   <span className={styles.tag}>{ride.tag}</span>
                   <h3>{ride.title} <Arrow /></h3>
                   <p>{ride.line}</p>
-                  <span className={styles.intensity}>Thrill level
+                  {ride.dots === undefined ? <span className={styles.intensity}>Height and age: ask our team</span> : <span className={styles.intensity}>Thrill level
                     <span aria-hidden="true" className={styles.dots}>
-                      {[1, 2, 3, 4, 5].map((n) => <i key={n} data-filled={n <= ride.dots} />)}
+                      {[1, 2, 3, 4, 5].map((n) => <i key={n} data-filled={n <= ride.dots!} />)}
                     </span>
                     <span className="sr-only">{ride.dots} of 5</span>
-                  </span>
+                  </span>}
                 </div>
               </Link>
             </li>

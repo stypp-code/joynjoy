@@ -1,22 +1,25 @@
-// The eight attractions, with the park's height rules. Thrill levels (1 to 5) only drive the
+// The eight attractions and the brochure's two ride groups, with the park's height rules. Thrill levels (1 to 5) only drive the
 // little thrill meter on the cards.
 
 export type RideTag = "slides" | "pools" | "kids" | "calm" | "waves" | "soon";
 export type Audience = "For action fans" | "For little ones" | "For the whole family" | "Calm";
 export type HeightBand = "under100" | "100to119" | "120plus";
-export type RideStatus = "yes" | "adult" | "no" | "check";
+export type RideStatus = "yes" | "adult" | "no" | "check" | "ask";
 
 export type Ride = {
   slug: string;
   name: string;
   short: string;
   promise: string;
-  thrill: 1 | 2 | 3 | 4 | 5;
+  /** Left out where the park has not given one. */
+  thrill?: 1 | 2 | 3 | 4 | 5;
   height: string;
   age: string;
   audience: Audience;
   tags: RideTag[];
   comingSoon?: boolean;
+  /** A ride group from the park brochure, which gives no ride names, heights or ages. */
+  askTeam?: boolean;
   art: string;
   photo: string;
   /** What the big photo on the ride's own page shows. */
@@ -27,6 +30,11 @@ export type Ride = {
   bands: Record<HeightBand, { status: RideStatus; note: string }>;
 };
 
+const askTeamBands: Ride["bands"] = {
+  under100: { status: "ask", note: "Before you ride" },
+  "100to119": { status: "ask", note: "Before you ride" },
+  "120plus": { status: "ask", note: "Before you ride" },
+};
 
 export const rides: Ride[] = [
   {
@@ -156,6 +164,40 @@ export const rides: Ride[] = [
     },
   },
   {
+    slug: "family-rides",
+    name: "Family Rides",
+    short: "Family",
+    promise: "Rides to enjoy together as a family.",
+    height: "Ask our team",
+    age: "Ask our team",
+    audience: "For the whole family",
+    tags: ["slides"],
+    askTeam: true,
+    art: "ART-ride-family",
+    photo: "PHOTO-ride-09",
+    photoAlt: "Two riders splashing down a slide beside the pool",
+    video: "VIDEO-ride-09",
+    icon: "family",
+    bands: askTeamBands,
+  },
+  {
+    slug: "thrill-rides",
+    name: "Thrill Rides",
+    short: "Thrill",
+    promise: "Rides for visitors who love a thrill.",
+    height: "Ask our team",
+    age: "Ask our team",
+    audience: "For action fans",
+    tags: ["slides"],
+    askTeam: true,
+    art: "ART-ride-thrill",
+    photo: "PHOTO-ride-10",
+    photoAlt: "Tall, colourful slides coming down from the tower",
+    video: "VIDEO-ride-10",
+    icon: "thrill-bolt",
+    bands: askTeamBands,
+  },
+  {
     slug: "virtual-reality-theatre",
     name: "Virtual Reality Theatre",
     short: "VR",
@@ -212,6 +254,7 @@ export const statusText: Record<RideStatus, string> = {
   adult: "With an adult",
   no: "Not yet",
   check: "Depends on height",
+  ask: "Ask our team",
 };
 
 export const heightRules = [

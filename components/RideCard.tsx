@@ -45,12 +45,13 @@ const statusTone: Record<RideStatus, string> = {
   adult: "bg-sun/45",
   no: "bg-coral/15",
   check: "bg-ground",
+  ask: "bg-ground",
 };
 
 export function RideStatusBadge({ status, note }: { status: RideStatus; note: string }) {
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-1.5 rounded-2xl px-3 py-1 text-[14px] font-extrabold", statusTone[status])}>
-      {status === "no" ? <CloseGlyph className="size-4" /> : <CheckGlyph className="size-4" />}
+      {status === "no" ? <CloseGlyph className="size-4" /> : status === "ask" ? null : <CheckGlyph className="size-4" />}
       {statusText[status]}
       <span className="font-bold">· {note}</span>
     </span>
@@ -86,7 +87,7 @@ export function RideCard({
         <p>{ride.promise}</p>
         <div className="ride-safety">
           <span><strong>Height</strong> {ride.height}</span>
-          <ThrillMeter level={ride.thrill} />
+          {ride.thrill ? <ThrillMeter level={ride.thrill} /> : <span><strong>Age</strong> {ride.age}</span>}
         </div>
         {check && <RideStatusBadge {...check} />}
         {soon && (

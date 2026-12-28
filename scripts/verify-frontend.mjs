@@ -148,7 +148,7 @@ async function exercise(p,w){
   await p.getByRole("button",{name:"Previous park photograph"}).click();
   const group=p.getByRole("group",{name:"Filter attractions"});
   await group.getByRole("button",{name:"Little Ones"}).click();assert.equal(await p.locator("#ride-track li").count(),1);
-  await group.getByRole("button",{name:"All rides"}).click();assert.equal(await p.locator("#ride-track li").count(),5);
+  await group.getByRole("button",{name:"All rides"}).click();assert.deepEqual(await p.locator("#ride-track li h3").allInnerTexts().then(a=>a.map(t=>t.trim())),["Water Slide","Wave Pool","Lazy Crazy River","Rain Dance","Children's Play Area","Family Rides","Thrill Rides"]);
   await p.goto(origin+"/book/?adults=0&children=0");const action=()=>p.getByRole("button",{name:"Continue",exact:true});
   assert(await action().isDisabled());await p.getByLabel("Visit date",{exact:true}).fill("2020-01-01");assert(await action().isDisabled());
   await p.getByRole("button",{name:"Tomorrow",exact:true}).click();await action().click();assert(await action().isDisabled());

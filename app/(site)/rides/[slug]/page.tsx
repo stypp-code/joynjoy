@@ -40,9 +40,11 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
   const ride = rideBySlug(slug);
   if (!ride) notFound();
 
-  const related = rides
+  // The ride groups are not suggested here: they would push out rides these pages already show.
+  const single = rides.filter((r) => !r.askTeam);
+  const related = single
     .filter((r) => r.slug !== ride.slug && r.tags.some((t) => ride.tags.includes(t)))
-    .concat(rides.filter((r) => r.slug !== ride.slug))
+    .concat(single.filter((r) => r.slug !== ride.slug))
     .filter((r, i, all) => all.findIndex((x) => x.slug === r.slug) === i)
     .slice(0, 3);
 
@@ -57,7 +59,7 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
         crumbs={[{ label: "Rides", href: "/rides/" }, { label: ride.name }]}
       >
         <div className="flex flex-wrap items-center gap-2">
-          {ride.comingSoon ? <Badge tone="coral">Coming soon</Badge> : <Badge tone="aqua">Open now</Badge>}
+          {ride.comingSoon ? <Badge tone="coral">Coming soon</Badge> : ride.askTeam ? null : <Badge tone="aqua">Open now</Badge>}
           <Badge tone="white">{ride.audience}</Badge>
         </div>
       </PageHero>
@@ -85,7 +87,7 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
             <h2 id="safety-h" className="font-splash text-[28px] leading-none uppercase">Good to know</h2>
             <ul className="mt-3 space-y-2 text-[17px] leading-relaxed">
               <li className="flex gap-2">
-                <CheckGlyph className="mt-1 text-teal" /> {ride.name}: {ride.height.toLowerCase()}. {ride.age}.
+                <CheckGlyph className="mt-1 text-teal" /> {ride.askTeam ? `${ride.name}: ask our team about heights and ages before you ride.` : <>{ride.name}: {ride.height.toLowerCase()}. {ride.age}.</>}
               </li>
               {heightRules.map((r) => (
                 <li key={r} className="flex gap-2">
@@ -99,13 +101,15 @@ export default async function RidePage({ params }: PageProps<"/rides/[slug]">) {
         <aside className="lg:sticky lg:top-28" aria-label="Ride facts">
           <div className={`rounded-card bg-white p-5 md:p-6 ${shadow}`}>
             <dl className="divide-y divide-navy/10">
-              <div className="pb-4">
-                <dt className="text-[14px] font-extrabold text-slate">Thrill</dt>
-                <dd className="mt-1">
-                  <ThrillMeter level={ride.thrill} />
-                </dd>
-              </div>
-              <div className="py-4">
+              {ride.thrill ? (
+                <div className="pb-4">
+                  <dt className="text-[14px] font-extrabold text-slate">Thrill</dt>
+                  <dd className="mt-1">
+                    <ThrillMeter level={ride.thrill} />
+                  </dd>
+                </div>
+              ) : null}
+              <div className="py-4 first:pt-0">
                 <dt className="text-[14px] font-extrabold text-slate">Height</dt>
                 <dd className="font-splash text-[28px] leading-tight uppercase">{ride.height}</dd>
               </div>
