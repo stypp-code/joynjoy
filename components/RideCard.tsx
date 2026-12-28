@@ -75,6 +75,11 @@ export function RideCard({
   const soon = ride.comingSoon;
   const detailHref = `/rides/${ride.slug}/`;
   const enquiryOnly = listing && soon;
+  const ask = soon && (
+    <ParkLink className={enquiryOnly ? "ride-details-button" : "ride-opening"} href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}>
+      Ask when it opens <span className="sr-only">(opens WhatsApp)</span>
+    </ParkLink>
+  );
   return (
     <article className={cn("visitor-ride-card", soon && "ride-upcoming", className)}>
       <div className="ride-cover">
@@ -85,16 +90,14 @@ export function RideCard({
       <div className="ride-information">
         <h3>{enquiryOnly ? <Link href={detailHref}>{ride.name}</Link> : ride.name}</h3>
         <p>{ride.promise}</p>
+        {check && <RideStatusBadge {...check} />}
+        {!enquiryOnly && ask}
+        {/* These come last, so that they are level on all the cards of a row. */}
         <div className="ride-safety">
           <span><strong>Height</strong> {ride.height}</span>
           {ride.thrill ? <ThrillMeter level={ride.thrill} /> : <span><strong>Age</strong> {ride.age}</span>}
         </div>
-        {check && <RideStatusBadge {...check} />}
-        {soon && (
-          <ParkLink className={enquiryOnly ? "ride-details-button" : "ride-opening"} href={whatsappLink(`Tell me when the ${ride.name} opens`, {})}>
-            Ask when it opens <span className="sr-only">(opens WhatsApp)</span>
-          </ParkLink>
-        )}
+        {enquiryOnly && ask}
         {!enquiryOnly && <Link href={detailHref} className="ride-details-button" aria-label={`Ride details for ${ride.name}`}>
           Ride details <ArrowRight />
         </Link>}

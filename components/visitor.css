@@ -129,11 +129,11 @@
 .ride-information { display: flex; flex: 1; flex-direction: column; gap: .3rem; padding: 1rem; }
 .visitor-main .ride-information h3 { text-transform: uppercase; font-weight: 800; font-size: clamp(1.22rem,1.7vw,1.65rem); letter-spacing: -.035em; line-height: 1.06; }
 .ride-information > p { line-height: 1.42; color: #092e4f; }
-.ride-safety { display: flex; align-items: center; justify-content: space-between; gap: .45rem .8rem; flex-wrap: wrap; padding-block: .28rem; border-top: 1px solid #092e4f33; font-size: .8125rem; }
+.ride-safety { display: grid; grid-auto-rows: minmax(1.25rem,auto); align-items: center; gap: .15rem; margin-top: auto; padding-block: .45rem .35rem; border-top: 1px solid #092e4f33; font-size: .8125rem; }
 .ride-safety strong { margin-right: .15rem; }
 .ride-safety [aria-hidden] > .h-4 { width: .4rem; height: .68rem; border-width: 1px; }
 .ride-details-button {
-  display: flex; align-items: center; justify-content: center; gap: .65rem; min-height: 44px; margin-top: auto;
+  display: flex; align-items: center; justify-content: center; gap: .65rem; min-height: 44px;
   background: var(--park-ocean); color: white; border-radius: .7rem; font: 700 .90625rem/1.35 var(--font-montserrat),sans-serif;
 }
 .ride-safety [aria-hidden].text-slate { font-size:.8125rem; }
@@ -216,6 +216,5 @@
 .visitor-ride-card { container-type:inline-size; }
 @container (max-width:21rem) {
   .ride-cover { aspect-ratio:1; }
-  .ride-safety { column-gap:.35rem; }
   .ride-safety > div, .ride-safety [aria-hidden].flex { gap:.18rem; }
 }
