@@ -2,6 +2,7 @@
 //
 // TODO(confirm with park): joynjoyy.com Terms & Conditions and Refund/Return page say tickets are non-refundable, and FAQ says full refund 24h before; this conflicts with the Cancellation page used here.
 
+import { privacyDate } from "@/lib/privacy-date";
 import { ticketPolicy } from "./seasons";
 import { policyTexts, type PolicyText } from "./policy-texts";
 
@@ -12,6 +13,8 @@ export type Policy = {
   oneLine: string;
   /** What search engines show, when the title is too long for them or oneLine states terms that belong on the page only. */
   search?: { title?: string; description: string };
+  /** The day from which the text applies, when it is known. */
+  effective?: { day: string; label: string };
   text?: PolicyText;
   blocks?: PolicyBlock[];
 };
@@ -70,6 +73,7 @@ export const policies: Policy[] = [
     slug: "privacy",
     title: "Privacy",
     oneLine: "What details the park collects, how they are used and protected, and how to ask for a copy or deletion.",
+    effective: privacyDate,
     text: policyTexts["privacy"],
   },
   {

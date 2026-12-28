@@ -41,6 +41,9 @@ None of these is a secret. All are read when the site is **built**, so a change 
 | `NEXT_PUBLIC_BACKEND_URL` | The https address of the park's backend. Needed when online booking is on |
 | `NEXT_PUBLIC_ONLINE_PAYMENT` | `on` opens payment for saved bookings, when online booking is on too |
 | `NEXT_PUBLIC_PAYMENT_HOSTS` | Exact host names of PayU's payment pages, separated by commas. Payment stays closed while it is empty |
+| `NEXT_PUBLIC_PHOTO_ORIGIN` | Optional, with online booking on: where the admin's pictures come from. Shows the admin's home banners |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional, with online booking on: the public client ID for the Google login. Never the client secret |
+| `PRIVACY_EFFECTIVE_DATE` | The day from which the privacy text applies, written like `2027-01-15`. Without it the page shows no date. See `lib/privacy-date.ts` |
 
 `scripts/verify-frontend.mjs` checks the site with the switches off. `scripts/verify-online.mjs` checks login, booking and payment against a local stand-in for the backend.
 

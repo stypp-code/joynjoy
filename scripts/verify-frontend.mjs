@@ -312,6 +312,9 @@ async function lab(browser,w){
     assert(/default-src 'self'.*frame-src https:\/\/www\.google\.com .*frame-ancestors 'none'/.test(headers.get("content-security-policy")),"security policy of "+address);
     assert.equal(headers.get("x-content-type-options"),"nosniff");assert.equal(headers.get("x-powered-by"),null);
   }
+  // PRIVACY_EFFECTIVE_DATE must be set here too when the build had it.
+  const day=(await (await fetch(origin+"/policies/privacy/")).text()).match(/Effective date: (?:<!-- -->)?<time dateTime="([^"]*)"/)?.[1];
+  assert.equal(day,process.env.PRIVACY_EFFECTIVE_DATE||undefined,"date of the privacy text");
   const sitemap=await (await fetch(origin+"/sitemap.xml")).text();
   result.sitemapEntries=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
   for(const entry of result.sitemapEntries){const u=new URL(entry);assert.equal(u.origin,"https://joynjoyy.com");assert(routes.includes(u.pathname));}

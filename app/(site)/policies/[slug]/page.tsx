@@ -39,6 +39,11 @@ export default async function PolicyPage({ params }: PageProps<"/policies/[slug]
           </div>
           {p.text ? (
             <div className="mt-8">
+              {p.effective ? (
+                <p className="mb-4 text-[16px]">
+                  Effective date: <time dateTime={p.effective.day}>{p.effective.label}</time>
+                </p>
+              ) : null}
               <p className="mb-6 text-[17px] leading-[1.6] font-bold md:text-[19px]">{p.text.intro}</p>
               <PolicyBody lines={p.text.body} />
             </div>
