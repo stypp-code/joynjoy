@@ -221,6 +221,35 @@ const booksShown=()=>{
 };
 
 /** The same from the very first picture of a page, while its code is still on the way or never comes. */
+/** The height limits at their edges, in the table and on a ride's own page: "120 cm maximum" allows exactly 120 cm. */
+async function heightEdges(browser) {
+  const c=await context(browser,{viewport:{width:390,height:844}}),p=await c.newPage();
+  // Which button a visitor picks for a height, read from the buttons' own words.
+  const pick=async(box,cm)=>{
+    const all=await box.getByRole("button").allInnerTexts();
+    const fits=all.filter(t=>{const [a,b]=t.match(/\d+/g).map(Number);return /^Under/.test(t)?cm<a:/taller/.test(t)?cm>=a:b?cm>=a&&cm<=b:cm===a;});
+    assert.equal(fits.length,1,`${cm} cm fits one button: ${fits}`);
+    const chip=box.getByRole("button",{name:fits[0],exact:true});if(await chip.getAttribute("aria-pressed")!=="true")await chip.click();
+  };
+  const slide={119:"Not yet",120:"Can ride",121:"Can ride"},play={119:"Can ride (kids only)",120:"Can ride (kids only)",121:"Too tall"};
+  try {
+    await p.goto(origin+"/plan-your-visit/",{waitUntil:"networkidle"});
+    const table=p.getByRole("region",{name:"Height limits by ride"}),row=async name=>(await table.locator("tr",{has:p.getByRole("rowheader",{name,exact:true})}).locator("td").allInnerTexts()).map(t=>t.trim());
+    for(const cm of [119,120,121]){
+      await pick(p.getByRole("group",{name:"Child's height"}),cm);
+      assert.deepEqual(await row("Water Slide"),["120 cm (4 ft) minimum",slide[cm]],`Water Slide at ${cm} cm`);
+      assert.deepEqual(await row("Children's Play Area"),["120 cm maximum",play[cm]],`play area at ${cm} cm`);
+      for(const name of ["Family Rides","Thrill Rides"])assert.deepEqual(await row(name),["Ask our team","Ask our team before you ride"],`${name} at ${cm} cm`);
+    }
+    await p.goto(origin+"/rides/childrens-play-area/",{waitUntil:"networkidle"});
+    const group=p.getByRole("group",{name:"Child's height"});
+    for(const cm of [119,120,121]){await pick(group,cm);const said=await group.locator("xpath=following-sibling::*[@aria-live]").innerText();assert(said.trim().startsWith(play[cm]),`the play area's page at ${cm} cm: ${said}`);}
+    await p.goto(origin+"/rides/",{waitUntil:"networkidle"});await p.getByRole("button",{name:/^Height & safety/}).click();
+    for(const cm of [119,120,121]){await pick(p.getByRole("group",{name:"Child's height"}),cm);assert.equal(await p.locator("#ride-grid h3",{hasText:"Children's Play Area"}).count(),cm>120?0:1,`the play area among the rides for ${cm} cm`);}
+    result.checks.push("119, 120 and 121 cm get the right answer in the height table, on the play area's page and in the ride filter.");
+  } finally {await c.close();}
+}
+
 /** While online booking is off, the Shop page and the booking form name the same shop prices. */
 async function shopPrices(browser) {
   const c=await context(browser,{viewport:{width:390,height:844}}),p=await c.newPage();
@@ -329,7 +358,7 @@ async function lab(browser,w){
   }
   assert.deepEqual(result.runtime,[],"page errors");
   result.uniqueLocalDestinations=unique.size;delete result.links;
-  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await firstPicture(browser);await shopPrices(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
+  if(!probe){console.log("Route matrix complete. Testing booking and customer interactions.");const p=await c.newPage();for(const w of [390,1440])await exercise(p,w);await p.close();await c.close();await touchCheck(browser);await slowPhone(browser);await heightEdges(browser);await firstPicture(browser);await shopPrices(browser);await suddenJumps(browser);for(const w of [390,1440])await lab(browser,w);}
  }finally{result.blockedExternalHosts=[...blocked];fs.writeFileSync(path.join(output,probe?"probe.json":recheck?"recheck.json":"results.json"),JSON.stringify(result,null,2));await browser.close();}
  console.log(JSON.stringify({routes:result.routes.length,layouts:result.layouts,issues:result.layoutIssues.length,broken:result.broken.length,screenshots:result.screenshots.length,performance:result.performance}));
 })().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>server?.kill());

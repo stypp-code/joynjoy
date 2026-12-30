@@ -7,7 +7,7 @@ import { RideStatusBadge } from "./RideCard";
 
 /** One ride's answer. A ride that is not open yet, or that only the team can answer for, says so whatever the height. */
 function Answer({ ride, band }: { ride: Ride; band: HeightBand | null }) {
-  if (band || ride.comingSoon || ride.askTeam) return <RideStatusBadge ride={ride} band={band ?? "120plus"} />;
+  if (band || ride.comingSoon || ride.askTeam) return <RideStatusBadge ride={ride} band={band ?? "121plus"} />;
   return <span className="text-slate">Pick a height</span>;
 }
 

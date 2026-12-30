@@ -3,7 +3,7 @@
 
 export type RideTag = "slides" | "pools" | "kids" | "calm" | "waves" | "soon";
 export type Audience = "For action fans" | "For little ones" | "For the whole family" | "Calm";
-export type HeightBand = "under100" | "100to119" | "120plus";
+export type HeightBand = "under100" | "100to119" | "120" | "121plus";
 export type RideStatus = "yes" | "adult" | "no" | "check" | "ask";
 
 export type Ride = {
@@ -33,7 +33,8 @@ export type Ride = {
 const askTeamBands: Ride["bands"] = {
   under100: { status: "ask", answer: "Ask our team before you ride" },
   "100to119": { status: "ask", answer: "Ask our team before you ride" },
-  "120plus": { status: "ask", answer: "Ask our team before you ride" },
+  "120": { status: "ask", answer: "Ask our team before you ride" },
+  "121plus": { status: "ask", answer: "Ask our team before you ride" },
 };
 
 export const rides: Ride[] = [
@@ -55,7 +56,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "no", answer: "Not yet", why: "From 120 cm (4 ft)" },
       "100to119": { status: "no", answer: "Not yet", why: "From 120 cm (4 ft)" },
-      "120plus": { status: "yes", answer: "Can ride" },
+      "120": { status: "yes", answer: "Can ride" },
+      "121plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -76,7 +78,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "adult", answer: "With an adult" },
       "100to119": { status: "yes", answer: "Can ride" },
-      "120plus": { status: "yes", answer: "Can ride" },
+      "120": { status: "yes", answer: "Can ride" },
+      "121plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -97,7 +100,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "adult", answer: "With an adult and a life jacket" },
       "100to119": { status: "yes", answer: "Can ride" },
-      "120plus": { status: "yes", answer: "Can ride" },
+      "120": { status: "yes", answer: "Can ride" },
+      "121plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -118,7 +122,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "yes", answer: "Can ride" },
       "100to119": { status: "yes", answer: "Can ride" },
-      "120plus": { status: "yes", answer: "Can ride" },
+      "120": { status: "yes", answer: "Can ride" },
+      "121plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -139,7 +144,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "yes", answer: "Can ride" },
       "100to119": { status: "yes", answer: "Can ride" },
-      "120plus": { status: "yes", answer: "Can ride" },
+      "120": { status: "yes", answer: "Can ride" },
+      "121plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -160,7 +166,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "yes", answer: "Can ride (kids only)" },
       "100to119": { status: "yes", answer: "Can ride (kids only)" },
-      "120plus": { status: "no", answer: "Too tall", why: "Up to 120 cm" },
+      "120": { status: "yes", answer: "Can ride (kids only)" },
+      "121plus": { status: "no", answer: "Too tall", why: "Up to 120 cm" },
     },
   },
   {
@@ -215,7 +222,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "adult", answer: "With an adult" },
       "100to119": { status: "yes", answer: "Can ride" },
-      "120plus": { status: "yes", answer: "Can ride" },
+      "120": { status: "yes", answer: "Can ride" },
+      "121plus": { status: "yes", answer: "Can ride" },
     },
   },
   {
@@ -236,7 +244,8 @@ export const rides: Ride[] = [
     bands: {
       under100: { status: "adult", answer: "With an adult" },
       "100to119": { status: "check", answer: "Drive alone from 110 cm, below that with an adult" },
-      "120plus": { status: "yes", answer: "Can drive alone" },
+      "120": { status: "yes", answer: "Can drive alone" },
+      "121plus": { status: "yes", answer: "Can drive alone" },
     },
   },
 ];
@@ -246,7 +255,8 @@ export const rideBySlug = (slug: string) => rides.find((r) => r.slug === slug);
 export const heightBands: { id: HeightBand; label: string }[] = [
   { id: "under100", label: "Under 100 cm" },
   { id: "100to119", label: "100 to 119 cm" },
-  { id: "120plus", label: "120 cm and taller" },
+  { id: "120", label: "120 cm" },
+  { id: "121plus", label: "121 cm and taller" },
 ];
 
 export const heightRules = [
