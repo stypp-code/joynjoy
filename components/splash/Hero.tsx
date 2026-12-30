@@ -17,7 +17,7 @@ export function Hero() {
             <Link href="/book/" className="park-button park-button-primary">Book tickets <Arrow /></Link>
             <Link href="/rides/" className="park-button park-button-secondary">Explore rides</Link>
           </div>
-          <p className="park-hours"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Open 10:30 AM – 5:30 PM</p>
+          <p className="park-hours"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><Link href="/plan-your-visit/#timings">Opens 10:30 AM, closing time varies by season</Link></p>
         </div>
         <HeroGallery />
       </div>

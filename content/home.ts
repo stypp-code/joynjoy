@@ -24,7 +24,7 @@ export const heroPanels: Pic[] = [
   { src: "/images/photos/hero-tube-slide.png", alt: "A family on a tube shooting out of the yellow tube slide", pos: "50% 50%" },
 ];
 
-export const heroPill = "Mavinakurva, Honnavar · Open 10:30 AM – 5:30 PM";
+export const heroPill = "Mavinakurva, Honnavar · Opens 10:30 AM, closing time varies by season";
 
 export const pickYourSplash: { title: string; href: string; artwork: string; pic: Pic }[] = [
   { title: "Water Rides", artwork: "/assets/pool-accessories/lifebuoy.webp", href: "/rides/", pic: { src: "/images/photos/13-thrill-rides.jpg", alt: "", pos: "50% 50%" } },

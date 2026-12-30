@@ -452,7 +452,7 @@ Object.assign(parts, {
     check("home banners: only the picture for this screen is loaded", files().join() === "m1-117788.svg", files().join());
     check("home banners: the picture's address learns nothing", sent("/files/").every((q) => !q.referer), JSON.stringify(sent("/files/")));
     check("home banners: the first big picture is still the page's own, and nothing moves", await page.evaluate(() => window.qaPaint.every((u) => !u.includes("/files/")) && window.qaShift < 0.01), await page.evaluate(() => JSON.stringify([window.qaPaint, window.qaShift])));
-    check("home banners: the headline and both buttons stay", (await hero.getByRole("heading", { level: 1 }).innerText()).includes("SPLASH") && (await hero.getByRole("link").count()) === 2);
+    check("home banners: the headline, both buttons and the timings link stay", (await hero.getByRole("heading", { level: 1 }).innerText()).includes("SPLASH") && (await hero.getByRole("link").allInnerTexts()).map((t) => t.trim()).join("|") === "Book tickets|Explore rides|Opens 10:30 AM, closing time varies by season" && (await hero.getByRole("link", { name: /^Opens/ }).getAttribute("href")) === "/plan-your-visit/#timings");
     check("home banners: the headline is in front", await hero.getByRole("link", { name: "Explore rides" }).evaluate((a) => { const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
     const next = hero.getByRole("button", { name: "Next banner" });
     check("home banners: it says which one", (await hero.getByText("1 of 3").count()) === 1);

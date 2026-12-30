@@ -23,6 +23,8 @@
 .joy-home .park-hero-copy a { pointer-events: auto; }
 .joy-home .park-location, .joy-home .park-hours { justify-content: center; color: #fff; text-shadow: 0 1px 4px #021a34; }
 .joy-home :is(.park-location,.park-hours) { width: fit-content; margin-inline: auto; padding: .35rem .9rem; border-radius: 3rem; background: #062746eb; }
+.joy-home .park-hours a { padding-block: .3rem; color: inherit; text-decoration: underline; text-underline-offset: .2em; text-wrap: balance; }
+@media (max-width: 26.5rem) { .joy-home .park-hours { padding-inline: .6rem; font-size: .84rem; } }
 .joy-home .park-location { margin-bottom: 1rem; }
 .joy-home .park-hero h1 {
   margin: 0; max-width: none; color: white;
